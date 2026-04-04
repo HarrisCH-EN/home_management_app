@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>The Heirloom Archive - 家庭库存管理</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Plus+Jakarta+Sans:wght@200..800&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "on-secondary-container": "#586839",
+                        "surface-tint": "#77574d",
+                        "error-container": "#ffdad6",
+                        "on-secondary-fixed": "#131f00",
+                        "surface-dim": "#dddad1",
+                        "on-error": "#ffffff",
+                        "on-primary-container": "#d4ada1",
+                        "tertiary-fixed-dim": "#ffb59e",
+                        "primary": "#442a22",
+                        "on-background": "#1c1c17",
+                        "secondary-container": "#d4e7ac",
+                        "on-surface": "#1c1c17",
+                        "primary-fixed-dim": "#e7bdb1",
+                        "on-secondary": "#ffffff",
+                        "inverse-surface": "#31312b",
+                        "on-tertiary-container": "#fc9d80",
+                        "secondary": "#546435",
+                        "outline-variant": "#d4c3be",
+                        "surface": "#fcf9f0",
+                        "on-primary-fixed": "#2c160e",
+                        "outline": "#827470",
+                        "surface-bright": "#fcf9f0",
+                        "on-tertiary-fixed": "#3a0b00",
+                        "on-primary": "#ffffff",
+                        "error": "#ba1a1a",
+                        "surface-container-high": "#ebe8df",
+                        "surface-container-lowest": "#ffffff",
+                        "primary-fixed": "#ffdbd0",
+                        "secondary-fixed-dim": "#bbce95",
+                        "inverse-primary": "#e7bdb1",
+                        "on-error-container": "#93000a",
+                        "inverse-on-surface": "#f4f1e8",
+                        "surface-container-highest": "#e5e2da",
+                        "surface-variant": "#e5e2da",
+                        "on-surface-variant": "#504441",
+                        "surface-container": "#f1eee5",
+                        "surface-container-low": "#f6f3ea",
+                        "tertiary-fixed": "#ffdbd0",
+                        "background": "#fcf9f0",
+                        "on-tertiary": "#ffffff",
+                        "primary-container": "#5d4037",
+                        "tertiary": "#591d08",
+                        "tertiary-container": "#76331d",
+                        "on-primary-fixed-variant": "#5d4037",
+                        "on-secondary-fixed-variant": "#3c4c20",
+                        "on-tertiary-fixed-variant": "#76321c",
+                        "secondary-fixed": "#d6eaaf"
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.25rem",
+                        lg: "1rem",
+                        xl: "1.5rem",
+                        full: "9999px"
+                    },
+                    fontFamily: {
+                        headline: ["Newsreader", "serif"],
+                        body: ["Plus Jakarta Sans", "sans-serif"],
+                        label: ["Plus Jakarta Sans", "sans-serif"]
+                    }
+                },
+            },
+        }
+    </script>
+    <style>
+        .material-symbols-outlined { font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; }
+        .grain-texture {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 9999; opacity: 0.03;
+            background-image: url(https://lh3.googleusercontent.com/aida-public/AB6AXuDGnD_-SpqygPEIvYVi76B7T-DlGHkZR5RRVbN2RjfVI5-lDaXk0BKR2cZ4ZK_-WHPY2fgw159dBEbJ1zwweweWsfmGU3GEwmLc9wKX_FbxqW-y4D-fJ0ICUpi1f3eq_e_syHcdhSLBxj4SoSqT3LE8Df_DE3O-k7UK1PgS4mzyulK6S6rRhVXDRoVCc52jqfj6pJAnxfEYOg6a2NIZP2egJBNKO17v42IAgjJQP21ivgE5B-H5MSmMIonQCiua6JJkl3M9bFTyr5s);
+        }
+        body { min-height: max(884px, 100dvh); background-color: #fcf9f0; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .screen { display: none; opacity: 0; transform: translateY(10px); }
+        .screen.active { display: block; animation: fadeInUp 350ms ease-out forwards; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideInLeft { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+        @keyframes slideInUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        @keyframes ripple { 0% { transform: scale(1); opacity: 0.4; } 100% { transform: scale(1.6); opacity: 0; } }
+        @keyframes bounceIn { 0% { transform: scale(0); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        @keyframes staggerFade { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes progressBar { from { width: 0; } }
+        .animate-on-load { animation: staggerFade 400ms ease-out forwards; opacity: 0; }
+        .animate-on-load:nth-child(1) { animation-delay: 0ms; }
+        .animate-on-load:nth-child(2) { animation-delay: 80ms; }
+        .animate-on-load:nth-child(3) { animation-delay: 160ms; }
+        .animate-on-load:nth-child(4) { animation-delay: 240ms; }
+        .animate-on-load:nth-child(5) { animation-delay: 320ms; }
+        .animate-on-load:nth-child(6) { animation-delay: 400ms; }
+        .progress-animate { animation: progressBar 600ms ease-out forwards; }
+        .card-hover { transition: transform 250ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 250ms cubic-bezier(0.4, 0, 0.2, 1); }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 8px 25px rgba(28,28,23,0.12); }
+        .nav-tab-active { background: #442a22; color: #fcf9f0; border-radius: 1rem; transform: scale(1.05); }
+        .ripple-ring { animation: ripple 2s cubic-bezier(0, 0.2, 0.8, 1) infinite; }
+        .strikethrough-ink { position: relative; }
+        .strikethrough-ink::after {
+            content: ""; position: absolute; left: 0; top: 50%; width: 100%; height: 2px;
+            background: #5d4037; opacity: 0.4; transform: rotate(-1deg);
+        }
+        .parchment-glow { box-shadow: 0 0 40px rgba(68, 42, 34, 0.03); }
+    </style>
+</head>
+<body class="font-body text-on-surface selection:bg-secondary-fixed bg-background relative overflow-x-hidden pb-28">
+    <!-- Global Texture -->
+    <div class="grain-texture"></div>
+
+    <!-- ==================== NAVIGATION DRAWER (Overlay) ==================== -->
+    <div id="nav-drawer-scrim" class="fixed inset-0 bg-[#1c1c17]/30 backdrop-blur-[1px] z-[60] opacity-0 pointer-events-none transition-opacity duration-300" onclick="toggleDrawer()"></div>
+    <aside id="nav-drawer" class="fixed top-0 left-0 h-full w-[85%] max-w-80 bg-[#fcf9f0] rounded-r-[1.5rem] z-[70] shadow-2xl shadow-[#1c1c17]/10 flex flex-col overflow-hidden transform -translate-x-full transition-transform duration-300 ease-out">
+        <div class="flex flex-col px-8 pt-10 pb-8 bg-[#f6f3ea]">
+            <div class="w-16 h-16 rounded-2xl overflow-hidden mb-6 shadow-sm border border-outline-variant/30">
+                <img alt="Curator" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAIhpPgbJU5ihPsAGgIMo1PP8Q6jaEhMxdJm8KTqgCVxgKYZZf7hpL40H47DySYiuR3egj2_r5dNlVIxxlJT2DNVBLwHpYghEulZJhc7hbsXjt_onCCyg-H2rpzc-i_d8x0WoQFyAugWZ3jE3fTjschOQwx8bbhujhFjL8jh-JBe6ovQWSKzvEVYwU1KS84NSRkKrDUqltvrX7aHzIPLfWNcNGT9R7Hd1Jujy3ZmYhiTpCbeBk6Nm09iSYQO0v3nfcUNFKihYagYng"/>
+            </div>
+            <div class="space-y-0.5">
+                <h3 class="font-headline text-2xl font-semibold text-[#442a22]">The Curator</h3>
+                <p class="font-body text-sm text-[#5d4037]/80 italic">Eleanor Vance</p>
+                <div class="flex items-center gap-2 mt-3 opacity-60">
+                    <span class="material-symbols-outlined text-[14px]">history</span>
+                    <span class="text-[10px] font-label uppercase tracking-widest font-bold">Archive Est. 2024</span>
+                </div>
+            </div>
+        </div>
+        <nav class="flex flex-col flex-1 py-6 px-4 gap-2">
+            <a class="flex items-center gap-4 py-3.5 px-4 hover:bg-[#f6f3ea] rounded-lg transition-all cursor-pointer" onclick="toggleDrawer();showScreen('profile')">
+                <span class="material-symbols-outlined">person_book</span><span class="font-body text-sm">Profile</span>
+            </a>
+            <a class="flex items-center gap-4 py-3.5 px-4 text-[#5d4037] hover:bg-[#f6f3ea] rounded-lg transition-all cursor-pointer" onclick="toggleDrawer();showScreen('profile')">
+                <span class="material-symbols-outlined">group</span><span class="font-body text-sm">Family Archive</span>
+            </a>
+            <a class="flex items-center gap-4 py-3.5 px-4 text-[#5d4037] hover:bg-[#f6f3ea] rounded-lg transition-all cursor-pointer" onclick="toggleDrawer()">
+                <span class="material-symbols-outlined">file_export</span><span class="font-body text-sm">Export Data</span>
+            </a>
+            <a class="flex items-center gap-4 py-3.5 px-4 text-[#5d4037] hover:bg-[#f6f3ea] rounded-lg transition-all cursor-pointer" onclick="toggleDrawer()">
+                <span class="material-symbols-outlined">cloud_sync</span><span class="font-body text-sm">Backup History</span>
+            </a>
+            <a class="flex items-center gap-4 py-3.5 px-4 text-[#5d4037] hover:bg-[#f6f3ea] rounded-lg transition-all cursor-pointer" onclick="toggleDrawer()">
+                <span class="material-symbols-outlined">tune</span><span class="font-body text-sm">App Preferences</span>
+            </a>
+        </nav>
+        <div class="px-8 py-8 mt-auto border-t border-outline-variant/10">
+            <div class="flex items-center gap-3 opacity-40">
+                <span class="font-serif italic text-xl text-[#442a22]">V</span>
+                <span class="text-[11px] font-label uppercase tracking-tighter">Vance Household Ledger</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ==================== SCREEN: HOME/DASHBOARD ==================== -->
+    <div id="screen-home" class="screen active">
+        <!-- Header -->
+        <header class="bg-[#fcf9f0] dark:bg-stone-950 sticky top-0 z-40 flex justify-between items-center w-full px-6 py-4 shadow-[0_4px_24px_rgba(28,28,23,0.04)]">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleDrawer()" class="text-[#442a22] dark:text-[#d4c3be] hover:bg-[#e5e2da]/50 dark:hover:bg-stone-800/50 transition-all duration-300 p-2 rounded-full">
+                    <span class="material-symbols-outlined">menu</span>
+                </button>
+                <h1 class="text-2xl font-headline italic font-medium tracking-tight text-[#442a22] dark:text-[#d4c3be]">The Heirloom Archive</h1>
+            </div>
+            <div class="w-10 h-10 rounded-full overflow-hidden border-2 border-primary/10 transition-transform hover:scale-95 cursor-pointer" onclick="showScreen('profile')">
+                <img alt="User" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC3tTGNXtCQK38MFg8Pw6_U55C2Rd0kB6ZL55x6plJJHGbaOaazOYGBk4kUjA-UeRHnwziyG7CDa-RGJ923H_wKxjdyS2mS0fhyZ5xXFgMjo6S2D232rZ7l6Ombr_e9blIovUKoQTpAmpBSBERGMzYtnV9pIrCxBxjun3WIha3jQdltouLeCE5lbrJWprliQq53UXYRBf2rAI6pKUMVtyJWj4Zxp56dBe5ug04u2W6K8tRWwpOVqjecEiH7PVJPHwbtU3tg5SkPpYg"/>
+            </div>
+        </header>
+
+        <main class="relative z-10 max-w-6xl mx-auto px-4 pt-6">
+            <!-- Search -->
+            <section class="mb-6">
+                <div class="relative group">
+                    <div class="absolute inset-y-0 left-5 flex items-center pointer-events-none text-primary/40">
+                        <span class="material-symbols-outlined">search</span>
+                    </div>
+                    <input class="w-full bg-surface-container-low border-b-2 border-outline-variant/15 py-4 pl-14 pr-6 rounded-2xl font-headline italic text-lg focus:outline-none focus:border-primary transition-all placeholder:text-primary/30 shadow-sm" placeholder="Find an heirloom item..." type="text"/>
+                </div>
+            </section>
+
+            <!-- Quick Actions -->
+            <section class="grid grid-cols-3 gap-3 mb-6">
+                <button onclick="showScreen('barcode-scan')" class="flex flex-col items-center justify-center p-4 rounded-2xl bg-surface-container-high hover:translate-y-[-4px] transition-all duration-300">
+                    <span class="material-symbols-outlined text-2xl mb-1 text-primary">barcode_scanner</span>
+                    <span class="font-label text-[9px] font-bold uppercase tracking-widest text-primary/70">Scan</span>
+                </button>
+                <button onclick="showScreen('voice-entry')" class="flex flex-col items-center justify-center p-4 rounded-2xl bg-secondary-container hover:translate-y-[-4px] transition-all duration-300">
+                    <span class="material-symbols-outlined text-2xl mb-1 text-on-secondary-container">mic</span>
+                    <span class="font-label text-[9px] font-bold uppercase tracking-widest text-on-secondary-container">Voice</span>
+                </button>
+                <button onclick="showScreen('add-item')" class="flex flex-col items-center justify-center p-4 rounded-2xl bg-primary text-on-primary hover:translate-y-[-4px] transition-all duration-300 shadow-md">
+                    <span class="material-symbols-outlined text-2xl mb-1">add</span>
+                    <span class="font-label text-[9px] font-bold uppercase tracking-widest">Add Item</span>
+                </button>
+            </section>
+
+            <!-- Category Chips -->
+            <section class="mb-8 overflow-hidden">
+                <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 px-1">
+                    <button class="whitespace-nowrap px-5 py-2 rounded-full bg-primary text-on-primary font-label text-[11px] font-bold uppercase tracking-widest shadow-sm">All</button>
+                    <button class="whitespace-nowrap px-5 py-2 rounded-full bg-surface-container text-on-surface-variant font-label text-[11px] font-bold uppercase tracking-widest hover:bg-surface-container-high transition-colors">Food</button>
+                    <button class="whitespace-nowrap px-5 py-2 rounded-full bg-surface-container text-on-surface-variant font-label text-[11px] font-bold uppercase tracking-widest hover:bg-surface-container-high transition-colors">Medicine</button>
+                    <button class="whitespace-nowrap px-5 py-2 rounded-full bg-surface-container text-on-surface-variant font-label text-[11px] font-bold uppercase tracking-widest hover:bg-surface-container-high transition-colors">Household</button>
+                    <button class="whitespace-nowrap px-5 py-2 rounded-full bg-surface-container text-on-surface-variant font-label text-[11px] font-bold uppercase tracking-widest hover:bg-surface-container-high transition-colors">Pet</button>
+                    <button class="whitespace-nowrap px-5 py-2 rounded-full bg-surface-container text-on-surface-variant font-label text-[11px] font-bold uppercase tracking-widest hover:bg-surface-container-high transition-colors">Spices</button>
+                </div>
+            </section>
+
+            <!-- Alerts Grid -->
+            <section class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                <!-- Soon to Expire -->
+                <div class="bg-surface-container-low rounded-2xl p-5 border border-outline-variant/10">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="font-headline text-xl italic text-primary">Soon to Expire</h2>
+                        <span class="font-label text-[9px] font-bold uppercase tracking-widest text-tertiary">3 Alerts</span>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-3 p-2 bg-white/40 rounded-xl cursor-pointer hover:bg-white/60 transition-colors" onclick="showScreen('item-detail')">
+                            <div class="w-10 h-10 rounded-lg overflow-hidden bg-surface-container flex-shrink-0">
+                                <img alt="Milk" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCQID6j2m-2nfyJ1nk7f8rcOSV6y0WN7lWEh0iY6HNVGbMlia1AJLXyPx9OnCvfKoduBuUixN3oXFbIXgiF0lmYJcNh5jgblrmAQ11HKKn5YjJnP8hKChjYUUAPZLxAYSlr17p1_NhD6EnMr3eFStM_pNh72tamN56PgtHxV7S8fM25tCt3AMbzAnW-vuHoqv8CdHFbGzQ3uyLMExPwoG37Pp2kwTpvoFz4qEP1S67esrtCcoxPErwNtIvk4RRgcy27EgXhO2Byq8E"/>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="font-headline text-sm truncate">Artisan Whole Milk</p>
+                                <p class="font-label text-[10px] text-on-surface-variant">2 days left</p>
+                            </div>
+                            <div class="w-12 h-1 bg-outline-variant/20 rounded-full overflow-hidden">
+                                <div class="bg-tertiary h-full w-[85%]"></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 p-2 bg-white/40 rounded-xl cursor-pointer hover:bg-white/60 transition-colors" onclick="showScreen('item-detail')">
+                            <div class="w-10 h-10 rounded-lg overflow-hidden bg-surface-container flex-shrink-0">
+                                <img alt="Berries" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDGGkR6WlpWF_U54k5PUaZPvn4l_6X5Az1GALMPjeit0sjS_Skd1RZIxqZHhKA4Yf-FzNNyqrY16bWw21_1zh1sCaY3RJkDewhkJgIHpLE-bTw5BYu3LmKc4R5T4aB2mni1whckD5Bb7lxqmV8oX2cUG_NFQnZIBGxfL7ooZrPR3I1bjg135FJIwmr2GV3Pl29uWoUURbcjkIEB2YKD6PtaNXbaWZ5phg5JJfRVYg_VNZTuZHGR_cWxKJ5OgoeqvxyQQcYUWt7OcXQ"/>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="font-headline text-sm truncate">Fresh Raspberries</p>
+                                <p class="font-label text-[10px] text-on-surface-variant">Tomorrow</p>
+                            </div>
+                            <div class="w-12 h-1 bg-outline-variant/20 rounded-full overflow-hidden">
+                                <div class="bg-tertiary h-full w-[95%]"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Low Stock -->
+                <div class="bg-surface-container-low rounded-2xl p-5 border border-outline-variant/10">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="font-headline text-xl italic text-primary">Low Stock</h2>
+                        <span class="font-label text-[9px] font-bold uppercase tracking-widest text-secondary">Pantry</span>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-3 p-2 bg-white/40 rounded-xl cursor-pointer hover:bg-white/60 transition-colors" onclick="showScreen('item-detail')">
+                            <div class="w-10 h-10 rounded-lg overflow-hidden bg-surface-container flex-shrink-0">
+                                <img alt="Flour" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBhdeTMEWaqcyDVyaXLAmBOY_uhLeEo_wIRMsiPgdtnrxxnbfm_cZiGusy7U8P0k4MbwiCeMQZv6GY04B2c4iy6r7SmCXPYM0DbFVxwYy5otoqBptIfZ66BqHe4BrC8Dxi-32vtklf1O4WkMBN71x_mV11al9LVJIVPB3shiKGIxdjRkKK-uizQUddrindQwIJ_AO6Wy8E6s_bFXg-AFPsMwOIC_xYs4xJ7JKwKegRWYzn8rMaQTLbkLQvWDtGrP5thhkR25MxeYU8"/>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="font-headline text-sm truncate">Rye Flour</p>
+                                <p class="font-label text-[10px] text-on-surface-variant">15%</p>
+                            </div>
+                            <div class="w-12 h-1 bg-outline-variant/20 rounded-full overflow-hidden">
+                                <div class="bg-secondary h-full w-[15%]"></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 p-2 bg-white/40 rounded-xl cursor-pointer hover:bg-white/60 transition-colors" onclick="showScreen('item-detail')">
+                            <div class="w-10 h-10 rounded-lg overflow-hidden bg-surface-container flex-shrink-0">
+                                <img alt="Honey" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAE1uuj20M4viWLrry1hSpBCLwbfO7g30BmY8YfJw6xtk9SnDy6tTJ-rWWgJhbBR2T0C8bdkq_oYFM4IcFjJtuMuBgFNW435SOBHcBOLF6QqnZ9LRFRoM9Q-fOWJ8hAYncKwSOpT3M0GbuIDIBI5XtZNTKgL04UMnoBHbsM-7qA0SQ8OovrN3L5s_1j0elNdY024nDcUkrNE9Dz8o5cs5YIkUeY8IPrE01g51alJIf1yB8Z8xSMw_v2yxjUnIIjjY0E9OfagKb9H2E"/>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="font-headline text-sm truncate">Wildflower Honey</p>
+                                <p class="font-label text-[10px] text-on-surface-variant">5%</p>
+                            </div>
+                            <div class="w-12 h-1 bg-outline-variant/20 rounded-full overflow-hidden">
+                                <div class="bg-secondary h-full w-[5%]"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Recently Added -->
+            <section class="mb-12">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-headline text-2xl italic text-primary">Recently Added</h2>
+                    <button onclick="showScreen('inventory')" class="font-label text-[10px] font-bold uppercase tracking-widest text-primary border-b border-primary/20">View All</button>
+                </div>
+                <div class="flex gap-4 overflow-x-auto no-scrollbar px-1 pb-4">
+                    <div class="flex-shrink-0 w-36 bg-surface-container-low p-2 rounded-xl hover:translate-y-[-2px] transition-all cursor-pointer" onclick="showScreen('item-detail')">
+                        <div class="aspect-square rounded-lg overflow-hidden mb-2 relative">
+                            <img alt="Olive Oil" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBu9cYINihHtqll6-ftzCIY68KQI5xSgspPetchu9CdL1GYFWgx_w1gAtP8n7eLRevXPAS4Or3UwMPt3LVYx2lweDi-PooygoHZCzDAWxL4o-TXcCM_hjZtH0XcvO2H2R6tcLzBtapxwkRGJvfyw0iHn9g9w_lo5KV5CzPnWvDU_nQoix1pxjXPP6rRFuVTTcQzqw2hNWBYMdkmKn0JTLj0ve8XuMkQtMYpM8vuqMNFKxgdAl2qWR7GZrj0f6zIoh5kYt-PiFG7Ro4"/>
+                            <div class="absolute top-1 right-1 bg-secondary-fixed text-[8px] font-bold uppercase tracking-tighter px-1.5 py-0.5 rounded-full">In Stock</div>
+                        </div>
+                        <h3 class="font-headline text-base truncate leading-tight">Virgin Olive Oil</h3>
+                        <p class="text-[9px] font-bold text-on-surface-variant uppercase tracking-widest mt-1">Eleanor</p>
+                    </div>
+                    <div class="flex-shrink-0 w-36 bg-surface-container-low p-2 rounded-xl hover:translate-y-[-2px] transition-all cursor-pointer" onclick="showScreen('item-detail')">
+                        <div class="aspect-square rounded-lg overflow-hidden mb-2 relative">
+                            <img alt="Sourdough" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB-8Ea-dTZAa-Yy5Lnd7KnizCaRJwnXKv34nwLqIYGbZgiDZSsxz5SL-2iDQwFcvHLEWpZk0Zlep8RK0-TP4BSww3rh5rQrNHTQa4bII9kfP1xhU_kuY6YPDx61-EzRAW8nkCfjV5tojsxE6-UH7a0yRaHQC8ba09kWGtT0aFc927Ajhi8qCpk7w9M7rmjsuneekDU1XguJB0zmiM4-rwCw0AccnG0BPRfcNF-qBDZkQ6e-wvNb-Cr5bEJpJTJ-DDiojmCUZbg2_Ac"/>
+                            <div class="absolute top-1 right-1 bg-tertiary-fixed text-[8px] font-bold uppercase tracking-tighter px-1.5 py-0.5 rounded-full">Low</div>
+                        </div>
+                        <h3 class="font-headline text-base truncate leading-tight">Sourdough</h3>
+                        <p class="text-[9px] font-bold text-on-surface-variant uppercase tracking-widest mt-1">James</p>
+                    </div>
+                    <div class="flex-shrink-0 w-36 bg-surface-container-low p-2 rounded-xl hover:translate-y-[-2px] transition-all cursor-pointer" onclick="showScreen('item-detail')">
+                        <div class="aspect-square rounded-lg overflow-hidden mb-2 relative">
+                            <img alt="Sea Salt" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAJrMZZRmhXf8HITadrEwH40xmoiV0HM4NmMn8IHmYzQLnTKc1wWtNCKq1Bso1DL_a4pPlBMA1FyZRTTVvJhgr-gV9DekLWaNba5_G7XavGMyKkqrhaWnGhfs_K8Dmf-AwKpR0FbgIqJ-xoXkyllmlQPORoPiKsTSJMcXQ6bcKVZiOIcjJhQ6wYwi-5pe3PP91UaMTVXwiA6uxkKD71XQ6qXpBHLCu2ZUu0KrxojXy4EIZyLlTuucRQf44QGGIVQyzUyb4ETlXVxTc"/>
+                        </div>
+                        <h3 class="font-headline text-base truncate leading-tight">Maldon Salt</h3>
+                        <p class="text-[9px] font-bold text-on-surface-variant uppercase tracking-widest mt-1">Eleanor</p>
+                    </div>
+                    <div class="flex-shrink-0 w-36 bg-surface-container-low p-2 rounded-xl hover:translate-y-[-2px] transition-all cursor-pointer" onclick="showScreen('item-detail')">
+                        <div class="aspect-square rounded-lg overflow-hidden mb-2 relative">
+                            <img alt="Pasta" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAxKxUckBrWBac97wgrrBgFWuT-SIXJIfPSb7QfJts1Y5tW5KjGZ2bGZbleghjsMC2_Si85n5Bs6vOYnu07SyNharv4-uHbhbo_nr9Bi3XsuKx0-5_oxQrNvH1Q__uxt1YjwvDTTZOguoYEIRCxWfvj7Ln3U5KdiERJ0Ppz8H51Ctx5KmwSSPs1S1HWHQvADMSUiLHqFHHzgEpDU8rLd-HpQDdZvUEr57k2oFQIrpKGyZ8rKpCI873TuipaQAXawSbTCJhvi6bxAbo"/>
+                        </div>
+                        <h3 class="font-headline text-base truncate leading-tight">Tagliatelle</h3>
+                        <p class="text-[9px] font-bold text-on-surface-variant uppercase tracking-widest mt-1">James</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== SCREEN: EXPLORE ==================== -->
+    <div id="screen-explore" class="screen">
+        <header class="fixed w-full top-0 z-50 bg-[#fcf9f0]/90 backdrop-blur-md">
+            <div class="flex justify-between items-center w-full px-6 py-4">
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-[#442a22]">explore</span>
+                    <h1 class="font-headline font-bold text-[#442a22] text-xl">Explore</h1>
+                </div>
+                <div class="w-8 h-8 rounded-full bg-[#e5e2da] flex items-center justify-center">
+                    <span class="material-symbols-outlined text-sm">person</span>
+                </div>
+            </div>
+        </header>
+        <main class="pt-20 pb-24 px-4 max-w-md mx-auto">
+            <!-- Card Stack -->
+            <div class="relative w-full h-[55vh] mt-4" style="perspective: 1200px;">
+                <!-- Back Cards -->
+                <div class="absolute inset-0 -translate-y-9 scale-[0.92] z-10 opacity-40">
+                    <div class="absolute top-[-32px] left-[70%] w-24 h-10 bg-[#ebe8df] rounded-t-xl flex items-center justify-center shadow-sm"><span class="font-headline italic text-[#442a22] text-xs">Household</span></div>
+                    <div class="w-full h-full bg-[#f6f3ea] rounded-2xl shadow-lg border border-[#d4c3be]/10"></div>
+                </div>
+                <div class="absolute inset-0 -translate-y-6 scale-[0.95] z-20 opacity-60">
+                    <div class="absolute top-[-32px] left-[48%] w-24 h-10 bg-[#ebe8df] rounded-t-xl flex items-center justify-center shadow-sm"><span class="font-headline italic text-[#442a22] text-xs">Medicine</span></div>
+                    <div class="w-full h-full bg-[#f6f3ea] rounded-2xl shadow-lg border border-[#d4c3be]/10"></div>
+                </div>
+                <div class="absolute inset-0 -translate-y-3 scale-[0.98] z-30 opacity-80">
+                    <div class="absolute top-[-32px] left-[26%] w-24 h-10 bg-[#ebe8df] rounded-t-xl flex items-center justify-center shadow-sm"><span class="font-headline italic text-[#442a22] text-xs">Wardrobe</span></div>
+                    <div class="w-full h-full bg-[#f6f3ea] rounded-2xl shadow-lg border border-[#d4c3be]/10"></div>
+                </div>
+                <!-- Active Front Card -->
+                <div class="relative z-40 w-full h-full">
+                    <div class="absolute top-[-40px] left-4 w-28 h-12 bg-[#f6f3ea] rounded-t-xl shadow-lg flex items-center justify-center border-t border-x border-[#d4c3be]/20">
+                        <span class="font-headline italic text-[#442a22] text-base font-bold">Culinary</span>
+                    </div>
+                    <div class="w-full h-full bg-[#f6f3ea] rounded-2xl shadow-lg flex flex-col overflow-hidden border border-[#d4c3be]/30">
+                        <div class="flex-1 relative overflow-hidden">
+                            <img alt="Kitchen" class="w-full h-full object-cover grayscale-[10%]" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCVUdmZHYViySrdBO7eY8VMZq1YoKK5Pcirc-k5cBiARFRL7jh_8JPsf1VrXU9eUAwoCssXlvk5MArVJ9ERPB-xXX-K7FEOj5QJkhBqd3dfw86VO34sV6Q-MRvdIInjtP1DLDpV1SnA2JA_SLECNe8y_yTaYcKKYGXvFPJYEpfHoTtFhdo0uv6Ijkolmx9pkukoW3YMf8DhjTZY0kFWzKAGImXA4xnzq0h9er5B211rnDdrH8U68j_v-0liASvEvo7A_uBKiV88bU0"/>
+                            <div class="absolute inset-0 bg-gradient-to-t from-[#442a22]/80 via-transparent to-transparent"></div>
+                            <div class="absolute bottom-0 left-0 w-full p-6 text-white">
+                                <span class="font-label text-[10px] font-bold uppercase tracking-[0.2em] opacity-80 mb-1 block">Volume I — Section 01</span>
+                                <h2 class="font-headline text-3xl leading-tight mb-4">The Taste of Sunday Mornings</h2>
+                                <button onclick="showScreen('inventory')" class="w-full py-3 bg-[#fcf9f0] text-[#442a22] rounded-xl font-label font-bold uppercase tracking-widest text-xs flex items-center justify-center gap-2 active:scale-95 transition-transform">
+                                    <span>Open Archive</span>
+                                    <span class="material-symbols-outlined text-sm">arrow_forward</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Quick Filters -->
+            <div class="flex flex-wrap justify-center gap-3 mt-8">
+                <span class="font-label text-[10px] font-bold text-[#504441] uppercase mr-4 self-center tracking-tighter">Quick Filter:</span>
+                <button class="px-5 py-2 bg-[#d6eaaf] text-[#3c4c20] rounded-full text-xs font-bold font-label uppercase shadow-sm">All Artifacts</button>
+                <button class="px-5 py-2 bg-[#e5e2da] text-[#504441] rounded-full text-xs font-bold font-label uppercase">Recently Scanned</button>
+                <button class="px-5 py-2 bg-[#e5e2da] text-[#504441] rounded-full text-xs font-bold font-label uppercase">Fragile</button>
+                <button class="px-5 py-2 bg-[#e5e2da] text-[#504441] rounded-full text-xs font-bold font-label uppercase">Uncategorized</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== SCREEN: INVENTORY ==================== -->
+    <div id="screen-inventory" class="screen">
+        <header class="bg-[#fcf9f0] shadow-[0_24px_24px_-12px_rgba(28,28,23,0.04)] fixed top-0 w-full z-50">
+            <div class="flex justify-between items-center px-6 py-4 w-full max-w-7xl mx-auto">
+                <div class="flex items-center gap-4">
+                    <button class="text-[#442a22] hover:translate-y-[-2px] transition-transform duration-300" onclick="showScreen('home')">
+                        <span class="material-symbols-outlined">arrow_back</span>
+                    </button>
+                    <h1 class="font-headline italic font-medium text-2xl font-bold text-[#442a22] tracking-tight">Pantry Archive</h1>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-surface-container-highest overflow-hidden border-2 border-primary/10">
+                    <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC3tTGNXtCQK38MFg8Pw6_U55C2Rd0kB6ZL55x6plJJHGbaOaazOYGBk4kUjA-UeRHnwziyG7CDa-RGJ923H_wKxjdyS2mS0fhyZ5xXFgMjo6S2D232rZ7l6Ombr_e9blIovUKoQTpAmpBSBERGMzYtnV9pIrCxBxjun3WIha3jQdltouLeCE5lbrJWprliQq53UXYRBf2rAI6pKUMVtyJWj4Zxp56dBe5ug04u2W6K8tRWwpOVqjecEiH7PVJPHwbtU3tg5SkPpYg"/>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-grow pt-24 pb-32 px-4 md:px-8 max-w-5xl mx-auto w-full">
+            <!-- Search and Filters -->
+            <section class="mb-10 space-y-6">
+                <div class="relative group">
+                    <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-primary/40">search</span>
+                    <input class="w-full bg-surface-container-highest border-b border-outline-variant/15 focus:border-primary px-12 py-4 rounded-xl font-body text-primary placeholder:text-primary/30 transition-all outline-none" placeholder="Search the archive..." type="text"/>
+                </div>
+                <div class="flex flex-col gap-4">
+                    <div class="flex items-center gap-3 overflow-x-auto no-scrollbar pb-2">
+                        <span class="text-[11px] font-bold uppercase tracking-widest text-primary/50 whitespace-nowrap">Category:</span>
+                        <button class="bg-secondary-fixed text-on-secondary-fixed px-5 py-2 rounded-full text-sm font-semibold transition-all hover:translate-y-[-2px]">Food</button>
+                        <button class="bg-surface-container-highest text-primary/60 px-5 py-2 rounded-full text-sm font-semibold transition-all hover:bg-surface-container-high">Medicine</button>
+                        <button class="bg-surface-container-highest text-primary/60 px-5 py-2 rounded-full text-sm font-semibold transition-all hover:bg-surface-container-high">Home</button>
+                    </div>
+                    <div class="flex items-center gap-3 overflow-x-auto no-scrollbar pb-2">
+                        <span class="text-[11px] font-bold uppercase tracking-widest text-primary/50 whitespace-nowrap">Location:</span>
+                        <button class="bg-surface-container-highest text-primary px-5 py-2 rounded-full text-sm font-semibold border-b-2 border-primary/20">Kitchen</button>
+                        <button class="bg-surface-container-highest text-primary/60 px-5 py-2 rounded-full text-sm font-semibold">Pantry</button>
+                        <button class="bg-surface-container-highest text-primary/60 px-5 py-2 rounded-full text-sm font-semibold">Storage</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Inventory List -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Item Card 1 -->
+                <div class="bg-surface-container-low rounded-xl p-5 shadow-[0_4px_12px_rgba(28,28,23,0.02)] border border-outline-variant/5 hover:translate-y-[-2px] transition-all duration-300 cursor-pointer" onclick="showScreen('item-detail')">
+                    <div class="flex gap-4 mb-4">
+                        <div class="w-24 h-24 rounded-lg overflow-hidden bg-surface-container-highest flex-shrink-0">
+                            <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCBUOzvc1XK47L9wYVR3M6ydHVSI5SRW78YY7mETm3OwJCx7iEAem_FrsAwRD-PEmBZqrxEkj8JoMQbGGaTH-CPx0Lkm5OnaKRsoDuIJj8s4UEBFLo5cLPoXs8TJujUQXMKW2-dZIG0S_5SSlDiTfQ7YpbT9pfPrCyNprgu7gMxDRVp4oW-3QgRenWpVZv_Cmo--LXizYa_7A7xITNEy_msfRfF7AzI2pdux1jxlo2ksftCC9lM_Aryav2WW7FIZgTY0Czxoskdfts"/>
+                        </div>
+                        <div class="flex-grow">
+                            <div class="flex justify-between items-start">
+                                <h3 class="font-headline text-xl font-bold text-primary">Wildflower Honey</h3>
+                                <span class="bg-tertiary text-white text-[10px] px-2 py-0.5 rounded-full font-bold">LOW STOCK</span>
+                            </div>
+                            <p class="text-sm text-primary/60 font-medium mt-1 italic">Kitchen Cabinets</p>
+                            <div class="mt-3 flex items-center gap-2">
+                                <div class="w-6 h-6 rounded-full overflow-hidden">
+                                    <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBCoDrojWxTnBbpJywG58jmb_ikGlVh1c6SHuJtsTSFL55IKxoe_Ic0F8ZJoy2_3FzL158qSqXu8NAiNna_WELfRbi_cqsBCZI9ygPDI2jBOUK9WQlV14GkDhbBhK-cUBTPyMnPn6Dc1DhbCpzuDJvz8xiaiZkKi3dma66zgMGsR5ZDRPjHx9XPZA-QGkccreq42tUxn97tBOxoUG8VR-nNgHDz8dqu1EIe9eiK21u6nV4lUmKomhUjygv1FdoWbd-upX5foCp45ho"/>
+                                </div>
+                                <span class="text-[11px] font-bold uppercase tracking-widest text-primary/40">Added by Mom</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-[11px] font-bold uppercase tracking-widest text-primary/60 mb-1.5"><span>Stock Status</span><span>2/5 jars</span></div>
+                            <div class="h-2 w-full bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-tertiary rounded-full" style="width: 40%;"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[11px] font-bold uppercase tracking-widest text-primary/60 mb-1.5"><span>Expiration Progress</span><span>Exp. 12 Oct 2024</span></div>
+                            <div class="h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-secondary rounded-full" style="width: 85%;"></div></div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Item Card 2 -->
+                <div class="bg-surface-container-low rounded-xl p-5 shadow-[0_4px_12px_rgba(28,28,23,0.02)] border border-outline-variant/5 hover:translate-y-[-2px] transition-all duration-300 cursor-pointer" onclick="showScreen('item-detail')">
+                    <div class="flex gap-4 mb-4">
+                        <div class="w-24 h-24 rounded-lg overflow-hidden bg-surface-container-highest flex-shrink-0">
+                            <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAdsjn3s5tCHyBbztdl2K6WovRU_8UB2Ankckv0nWK379W3n3qyNQl4UO0N1mFeJ0lxrHJnErO_0X6DtFXi5L87ZKaBpB6vU6KHqFOBpFOq9k3D-r3PBI2IgbNBMJ8tGF-QypwvivHI8HDs_2B-semPhRg2JKJBRYNbGzrejW1-0vLKgfYBiroRydfyus7ZvHWNlFyyyYA3s1heAoIDDDEqKVk5GZlmYe9UUSs4dw45HPeHX-mq-B21cpJzRti8NPbntChhBcblpYc"/>
+                        </div>
+                        <div class="flex-grow">
+                            <div class="flex justify-between items-start">
+                                <h3 class="font-headline text-xl font-bold text-primary">Cold Pressed Olive Oil</h3>
+                                <span class="bg-secondary-container text-on-secondary-container text-[10px] px-2 py-0.5 rounded-full font-bold uppercase">Healthy</span>
+                            </div>
+                            <p class="text-sm text-primary/60 font-medium mt-1 italic">Pantry Shelf A</p>
+                            <div class="mt-3 flex items-center gap-2">
+                                <div class="w-6 h-6 rounded-full overflow-hidden">
+                                    <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAOYPyCC8d1BJYwTyW3bR0g1OJCdVmcz18iGwosbiXM6oFB0foFJCLopsi3XHEfyb_mpUVQXwiQzz9ONmsWlCdGOlG8lEZZ9NHhcS-9FXrevOKakB6cWs5arD0O2gOpWH3XqdjrGyDlQcEhEDAH3pvG2JWAibgL7-zdUtCHMJcfyBDrlikA2yjWm1mHMAvJ8_Hcdqm0SWuMpAXuOpyg81pBs8h-hmWHn_nj8U17Bnz-GtdLwO6_WNxbs2crasvgcIHRm8ULGWniXuw"/>
+                                </div>
+                                <span class="text-[11px] font-bold uppercase tracking-widest text-primary/40">Added by Dad</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-[11px] font-bold uppercase tracking-widest text-primary/60 mb-1.5"><span>Stock Status</span><span>4/4 bottles</span></div>
+                            <div class="h-2 w-full bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-secondary rounded-full" style="width: 100%;"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[11px] font-bold uppercase tracking-widest text-primary/60 mb-1.5"><span>Expiration Progress</span><span>Exp. 05 Jan 2025</span></div>
+                            <div class="h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-secondary rounded-full" style="width: 20%;"></div></div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Item Card 3 -->
+                <div class="bg-surface-container-low rounded-xl p-5 shadow-[0_4px_12px_rgba(28,28,23,0.02)] border border-outline-variant/5 hover:translate-y-[-2px] transition-all duration-300 cursor-pointer" onclick="showScreen('item-detail')">
+                    <div class="flex gap-4 mb-4">
+                        <div class="w-24 h-24 rounded-lg overflow-hidden bg-surface-container-highest flex-shrink-0">
+                            <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAw0lM5W7hL7WHP8YpV3Y3uHwnqZUt8QaCaT6xDbUrLnQsG5PpVCegnvWZVepkdhycYdRgFdMPOGE4IT-zW5EEVCYulEBi_fh0skgw28NbVYMwUSlRmHXPpT0UeiVki7d5rMHNak4o7m9d6MjRWpwWi6Ki-CRHwRQ_cbaqrz0WKdqzMQoYvOLpsXSGfCbgv45FuMP7UGF8NvVEWPll5W2Pa5fT6ZtoO_gjbYJil07_AnhZaNlq6X6-fnSNFW2cHdi3YGJHIFsqLg1A"/>
+                        </div>
+                        <div class="flex-grow">
+                            <div class="flex justify-between items-start">
+                                <h3 class="font-headline text-xl font-bold text-primary">Heritage Tomatoes</h3>
+                                <span class="bg-tertiary-container text-on-tertiary-container text-[10px] px-2 py-0.5 rounded-full font-bold uppercase">Expires Soon</span>
+                            </div>
+                            <p class="text-sm text-primary/60 font-medium mt-1 italic">Kitchen Counter</p>
+                            <div class="mt-3 flex items-center gap-2">
+                                <div class="w-6 h-6 rounded-full overflow-hidden">
+                                    <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAPN5J30-cNOgiIVfPeSVDne7jBBJW_TZIYxaAqkbyIMIJ8dX-F80hkF8G-EJlV33la3GH0SNDK8ponT-FjKSJowWRH0B2fqaMe_r9rU7Pswy-LuHSmlXY1Yxr9YAfwfjeRgobFN58_gM5bmZ4thproiTYVfMzivKxJvyt2Q8pa3hZnZKIWSTwjaoy2kFWNr-TK3r7tfR5WGl6wPtTGTqTxaL_XTYo8itQQ3DS9UuuXbr9KwH7JUexTvtETxgxlk6iwoh0Rc0hSlhc"/>
+                                </div>
+                                <span class="text-[11px] font-bold uppercase tracking-widest text-primary/40">Added by Mom</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-[11px] font-bold uppercase tracking-widest text-primary/60 mb-1.5"><span>Stock Status</span><span>8/12 units</span></div>
+                            <div class="h-2 w-full bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-secondary-container rounded-full" style="width: 66%;"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[11px] font-bold uppercase tracking-widest text-primary/60 mb-1.5"><span>Expiration Progress</span><span>Exp. Tomorrow</span></div>
+                            <div class="h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-tertiary rounded-full" style="width: 95%;"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FAB -->
+            <button onclick="showScreen('barcode-scan')" class="fixed bottom-24 right-6 w-16 h-16 bg-primary text-on-primary rounded-xl shadow-[0_24px_24px_rgba(28,28,23,0.12)] flex flex-col items-center justify-center group hover:translate-y-[-4px] transition-all duration-300 z-50">
+                <span class="material-symbols-outlined text-3xl">barcode_scanner</span>
+                <span class="text-[9px] font-bold uppercase tracking-tighter mt-1">Scan</span>
+            </button>
+        </main>
+    </div>
+
+    <!-- ==================== SCREEN: ITEM DETAIL ==================== -->
+    <div id="screen-item-detail" class="screen">
+        <header class="fixed top-0 w-full z-50 bg-[#fcf9f0] shadow-[0_24px_24px_-12px_rgba(28,28,23,0.04)] flex justify-between items-center px-6 py-4">
+            <div class="flex items-center gap-4">
+                <button class="material-symbols-outlined text-[#442a22] hover:translate-y-[-2px] transition-transform duration-300" onclick="showScreen('inventory')">arrow_back</button>
+                <h1 class="font-headline italic font-medium text-2xl text-[#442a22] tracking-tight">Pantry Archive</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <button class="material-symbols-outlined text-[#442a22] hover:translate-y-[-2px] transition-transform duration-300">search</button>
+            </div>
+        </header>
+        <main class="mt-20 px-4 md:px-8 max-w-5xl mx-auto space-y-8">
+            <!-- Hero -->
+            <section class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+                <div class="md:col-span-5 relative group">
+                    <div class="absolute -top-4 -left-4 w-24 h-24 bg-tertiary/10 rounded-full blur-3xl"></div>
+                    <div class="aspect-[4/5] rounded-xl overflow-hidden bg-surface-container-highest shadow-xl rotate-[-1deg] hover:rotate-0 transition-transform duration-500">
+                        <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDbqnWEhNpiC4nplavDqBmD9xqh4RBgsArh5pwTSeSC0N2_WLzsdAX161-Aeu4lDy65PXgGLcRSo1IhvHIqMXxkC9Vhst0pXjBp-tHde3MFcQKJa8YqmfJmgQEE6gTUcN0c4VIoI_kNQpBq_siX01jlda5f_iua2E5jNsl3s6Qmo6k6U8osKZifRpvZ1rPzm-EGv6JPfR-lXXM2nrRyU8X0znZPEXJw5Dp_aQ6xAwgtBxUkQ7k_kJGModcAFNJ3HbqLCqHC8OYjJfk"/>
+                    </div>
+                    <div class="absolute -bottom-4 -right-4 bg-secondary text-on-secondary px-6 py-3 rounded-full font-headline italic text-lg shadow-lg rotate-3">60% Stocked</div>
+                </div>
+                <div class="md:col-span-7 pt-4 space-y-6">
+                    <div>
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="px-3 py-1 bg-secondary-fixed text-on-secondary-fixed-variant rounded-full text-[10px] font-bold uppercase tracking-widest">Food</span>
+                            <span class="text-outline text-sm font-medium tracking-wide">Pantry ID: #SAU-042</span>
+                        </div>
+                        <h2 class="font-headline text-5xl font-bold text-primary tracking-tight leading-tight mb-1">Classic Soy Sauce</h2>
+                        <p class="font-headline italic text-2xl text-primary/70 mb-4">Heirloom Pantry Co.</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-surface-container-low p-4 rounded-xl">
+                            <p class="text-[11px] font-bold uppercase tracking-widest text-outline mb-1">Inventory</p>
+                            <p class="text-2xl font-headline font-bold text-primary">3 / 5 <span class="text-sm font-body font-normal text-primary/60">Bottles</span></p>
+                        </div>
+                        <div class="bg-surface-container-low p-4 rounded-xl">
+                            <p class="text-[11px] font-bold uppercase tracking-widest text-outline mb-1">Location</p>
+                            <p class="text-2xl font-headline font-bold text-primary">Kitchen Cupboard</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                        <button class="bg-primary text-on-primary px-6 py-3 rounded-xl font-bold flex items-center gap-2 hover:translate-y-[-2px] transition-all shadow-md active:scale-95">
+                            <span class="material-symbols-outlined">remove_circle</span> Use 1 Item
+                        </button>
+                        <button onclick="showScreen('shopping')" class="bg-secondary-container text-on-secondary-container px-6 py-3 rounded-xl font-bold flex items-center gap-2 hover:translate-y-[-2px] transition-all shadow-md active:scale-95">
+                            <span class="material-symbols-outlined">shopping_basket</span> Add to List
+                        </button>
+                        <button onclick="editItem()" class="border border-outline-variant text-primary px-6 py-3 rounded-xl font-bold flex items-center gap-2 hover:bg-surface-container-highest transition-all active:scale-95">
+                            <span class="material-symbols-outlined">edit</span> Edit
+                        </button>
+                    </div>
+                </div>
+            </section>
+            <!-- Vital Statistics -->
+            <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-surface-container-low p-8 rounded-xl space-y-6">
+                    <div class="flex justify-between items-end">
+                        <div><h3 class="font-headline text-2xl font-bold text-primary">Stock Level</h3><p class="text-sm text-outline">Current availability in archive</p></div>
+                        <span class="text-4xl font-headline font-bold text-secondary">60%</span>
+                    </div>
+                    <div class="relative h-4 w-full bg-surface-container-highest rounded-full overflow-hidden"><div class="absolute top-0 left-0 h-full bg-secondary w-[60%] rounded-full shadow-[0_0_12px_rgba(84,100,53,0.3)]"></div></div>
+                    <div class="flex justify-between text-[11px] font-bold uppercase tracking-widest text-outline"><span>Depleted</span><span>Optimal</span></div>
+                </div>
+                <div class="bg-surface-container-low p-8 rounded-xl space-y-6">
+                    <div class="flex justify-between items-end">
+                        <div><h3 class="font-headline text-2xl font-bold text-primary">Freshness Lock</h3><p class="text-sm text-outline">Expires: Oct 12, 2026</p></div>
+                        <span class="text-4xl font-headline font-bold text-tertiary">45%</span>
+                    </div>
+                    <div class="relative h-4 w-full bg-surface-container-highest rounded-full overflow-hidden"><div class="absolute top-0 left-0 h-full bg-tertiary w-[45%] rounded-full shadow-[0_0_12px_rgba(89,29,8,0.2)]"></div></div>
+                    <div class="flex justify-between text-[11px] font-bold uppercase tracking-widest text-outline"><span>Expired</span><span>Shelf Life Left</span></div>
+                </div>
+            </section>
+            <!-- Curator & History -->
+            <section class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+                <div class="lg:col-span-1 space-y-4">
+                    <div class="p-6 bg-surface-container-highest rounded-xl border-l-4 border-primary">
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-outline mb-4">Original Archivist</p>
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-full overflow-hidden"><img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBCoDrojWxTnBbpJywG58jmb_ikGlVh1c6SHuJtsTSFL55IKxoe_Ic0F8ZJoy2_3FzL158qSqXu8NAiNna_WELfRbi_cqsBCZI9ygPDI2jBOUK9WQlV14GkDhbBhK-cUBTPyMnPn6Dc1DhbCpzuDJvz8xiaiZkKi3dma66zgMGsR5ZDRPjHx9XPZA-QGkccreq42tUxn97tBOxoUG8VR-nNgHDz8dqu1EIe9eiK21u6nV4lUmKomhUjygv1FdoWbd-upX5foCp45ho"/></div>
+                            <div><p class="font-headline font-bold text-primary text-lg leading-tight">Added by Mom</p><p class="text-xs text-outline">August 14, 2023</p></div>
+                        </div>
+                        <p class="mt-4 text-sm italic text-primary/70 leading-relaxed font-headline">"This is the specific brand needed for the Sunday glaze. Do not substitute with light soy sauce."</p>
+                    </div>
+                </div>
+                <div class="lg:col-span-2 bg-surface-container-low p-8 rounded-xl">
+                    <div class="flex justify-between items-center mb-8"><h3 class="font-headline text-2xl font-bold text-primary">Usage History</h3><span class="material-symbols-outlined text-outline">history</span></div>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-4 bg-surface rounded-lg hover:bg-surface-container-high transition-colors">
+                            <div class="flex items-center gap-4"><div class="w-10 h-10 rounded-full bg-secondary/10 flex items-center justify-center text-secondary"><span class="material-symbols-outlined">inventory_2</span></div><div><p class="font-bold text-primary">Bottle Opened</p><p class="text-xs text-outline tracking-wide uppercase">Unit 3 of 5</p></div></div>
+                            <div class="text-right"><p class="font-headline italic text-primary">Jan 22, 2024</p><p class="text-[10px] text-outline uppercase font-bold tracking-tighter">Kitchen Cupboard</p></div>
+                        </div>
+                        <div class="flex items-center justify-between p-4 bg-surface rounded-lg hover:bg-surface-container-high transition-colors">
+                            <div class="flex items-center gap-4"><div class="w-10 h-10 rounded-full bg-tertiary/10 flex items-center justify-center text-tertiary"><span class="material-symbols-outlined">check_circle</span></div><div><p class="font-bold text-primary">Bottle Finished</p><p class="text-xs text-outline tracking-wide uppercase">Unit 2 of 5</p></div></div>
+                            <div class="text-right"><p class="font-headline italic text-primary">Dec 05, 2023</p><p class="text-[10px] text-outline uppercase font-bold tracking-tighter">Trash Recycled</p></div>
+                        </div>
+                    </div>
+                    <div class="mt-8 pt-6 border-t border-outline-variant/30 flex justify-center"><button class="text-[11px] font-bold uppercase tracking-widest text-primary hover:underline transition-all">View Full Ledger</button></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== SCREEN: ADD NEW ITEM ==================== -->
+    <div id="screen-add-item" class="screen">
+        <header class="bg-[#fcf9f0] flex justify-between items-center px-6 py-4 w-full sticky top-0 z-40">
+            <div class="flex items-center gap-4">
+                <button class="material-symbols-outlined text-[#442a22] hover:bg-[#e5e2da] transition-all duration-300 p-2 rounded-full" onclick="showScreen('home')">arrow_back</button>
+                <h1 id="add-item-title" class="text-xl font-bold text-[#442a22] font-headline italic tracking-tight">Archive New Item</h1>
+            </div>
+            <button class="material-symbols-outlined text-[#442a22] hover:bg-[#e5e2da] transition-all duration-300 p-2 rounded-full">barcode_scanner</button>
+        </header>
+        <main class="max-w-2xl mx-auto px-6 pt-8 pb-32 space-y-12">
+            <!-- Photo Capture -->
+            <section class="space-y-6">
+                <button class="relative w-full h-48 rounded-xl overflow-hidden shadow-sm group focus:outline-none focus:ring-2 focus:ring-primary/50 transition-transform active:scale-[0.98]">
+                    <img alt="Capture" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA_ramPsBv1oQkE_eoAz3ClGrxMmJZJPmbCy8IlhMUC3RJ1AS-2z_PdT-NYNr8Jplkn6ltcZOh012ZYOHI67qF2bKAiD3Wf7weYDdIGoaeextCb5wrpBQbFAHc4g3r7U_iNEpF0Y-DHpsxRgALD-sobZnOWEGDNWxRrKU8wzTZeP_FmfZWLMNSY1lEeIGlDjzII7D9o_aoGDFhJLCBVVO31T2-yAy73dPVjJ5CoN6gpWP3Owef-VPm5T_FXCpLYPxqj9tbfEFXXGis"/>
+                    <div class="absolute inset-0 bg-primary/40 backdrop-blur-[1px] group-hover:bg-primary/50 transition-colors"></div>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center text-surface gap-2">
+                        <span class="material-symbols-outlined text-4xl font-light">photo_camera</span>
+                        <h2 class="text-2xl font-headline italic tracking-tight">Capture Item Image</h2>
+                    </div>
+                </button>
+                <div class="grid grid-cols-2 gap-4">
+                    <button onclick="showScreen('barcode-scan')" class="flex items-center justify-center gap-3 py-4 rounded-xl bg-surface-container-high text-primary hover:bg-surface-container-highest transition-all">
+                        <span class="material-symbols-outlined">barcode_scanner</span><span class="font-medium">Scan Barcode</span>
+                    </button>
+                    <button onclick="showScreen('voice-entry')" class="flex items-center justify-center gap-3 py-4 rounded-xl bg-surface-container-high text-primary hover:bg-surface-container-highest transition-all">
+                        <span class="material-symbols-outlined">mic</span><span class="font-medium">Voice Entry</span>
+                    </button>
+                </div>
+            </section>
+            <!-- Form -->
+            <form class="space-y-10">
+                <div class="group">
+                    <label class="block font-headline text-2xl text-primary mb-2 italic">Item Name</label>
+                    <input id="form-item-name" class="w-full bg-transparent border-0 border-b-2 border-outline-variant/30 focus:border-primary px-0 py-4 text-xl transition-colors placeholder:text-on-surface-variant/40" placeholder="e.g. Heirloom Saffron Infusion" type="text"/>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="space-y-2">
+                        <label class="block text-xs font-label uppercase tracking-widest text-on-surface-variant font-bold">Category</label>
+                        <div class="relative">
+                            <select id="form-category" class="w-full bg-surface-container-low border-0 border-b border-outline-variant/30 focus:ring-0 focus:border-primary py-3 appearance-none cursor-pointer"><option>Spices & Seasonings</option><option>Preserves</option><option>Baking Supplies</option><option>Food & Provisions</option><option>Dairy</option><option>Medicine</option><option>Household</option></select>
+                            <span class="material-symbols-outlined absolute right-2 top-3 pointer-events-none text-primary">expand_more</span>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-xs font-label uppercase tracking-widest text-on-surface-variant font-bold">Storage Location</label>
+                        <div class="relative">
+                            <select id="form-location" class="w-full bg-surface-container-low border-0 border-b border-outline-variant/30 focus:ring-0 focus:border-primary py-3 appearance-none cursor-pointer"><option>Cold Cellar</option><option>Kitchen Cabinet</option><option>Kitchen Cupboard</option><option>Pantry Shelf</option><option>Main Pantry</option><option>Medicine Cabinet</option></select>
+                            <span class="material-symbols-outlined absolute right-2 top-3 pointer-events-none text-primary">location_on</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-end">
+                    <div class="space-y-4">
+                        <label class="block text-xs font-label uppercase tracking-widest text-on-surface-variant font-bold">Quantity</label>
+                        <div class="flex items-center gap-6 bg-surface-container-low p-2 rounded-xl w-fit">
+                            <button class="w-10 h-10 flex items-center justify-center rounded-lg bg-surface-container-highest text-primary hover:scale-95 transition-transform" type="button" onclick="changeQty(-1)"><span class="material-symbols-outlined">remove</span></button>
+                            <span id="form-qty" class="text-xl font-bold min-w-[2rem] text-center">1</span>
+                            <button class="w-10 h-10 flex items-center justify-center rounded-lg bg-primary text-on-primary hover:scale-95 transition-transform" type="button" onclick="changeQty(1)"><span class="material-symbols-outlined">add</span></button>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-xs font-label uppercase tracking-widest text-on-surface-variant font-bold">Unit</label>
+                        <div class="relative">
+                            <select id="form-unit" class="w-full bg-surface-container-low border-0 border-b border-outline-variant/30 focus:ring-0 focus:border-primary py-3 appearance-none cursor-pointer"><option>Jars (500ml)</option><option>Bottles</option><option>Packs</option><option>Cartons</option><option>Units</option></select>
+                            <span class="material-symbols-outlined absolute right-2 top-3 pointer-events-none text-primary">straighten</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="space-y-2">
+                        <label class="block text-xs font-label uppercase tracking-widest text-on-surface-variant font-bold">Produced On</label>
+                        <input id="form-produced" class="w-full bg-surface-container-low border-0 border-b border-outline-variant/30 focus:ring-0 focus:border-primary py-3" type="date"/>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-xs font-label uppercase tracking-widest text-on-surface-variant font-bold text-tertiary">Expires By</label>
+                        <input id="form-expires" class="w-full bg-surface-container-low border-0 border-b border-tertiary/20 focus:ring-0 focus:border-tertiary py-3" type="date"/>
+                    </div>
+                </div>
+                <!-- Low Stock Alert -->
+                <div class="pt-6 border-t border-outline-variant/10">
+                    <div class="flex items-center justify-between mb-6"><h3 class="font-headline text-xl text-primary italic">Additional Archives</h3></div>
+                    <div class="space-y-8">
+                        <div class="flex items-center justify-between p-4 bg-tertiary-fixed/30 rounded-xl">
+                            <div class="flex items-center gap-3"><span class="material-symbols-outlined text-tertiary">notifications_active</span><div><p class="text-sm font-bold text-tertiary">Low Stock Alert</p><p class="text-xs text-on-surface-variant">Notify when below 2 units</p></div></div>
+                            <div class="w-12 h-6 bg-tertiary/20 rounded-full relative cursor-pointer"><div class="absolute right-1 top-1 w-4 h-4 bg-tertiary rounded-full"></div></div>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-xs font-label uppercase tracking-widest text-on-surface-variant font-bold">Notes</label>
+                            <textarea class="w-full bg-surface-container-low border-0 border-b border-outline-variant/30 focus:ring-0 focus:border-primary py-3 resize-none italic" placeholder="Record details..." rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </form>
+            <!-- Submit -->
+            <div class="flex flex-col items-center gap-4 py-8">
+                <button id="add-item-submit" onclick="commitArchive()" class="bg-primary text-on-primary px-12 py-5 rounded-xl font-headline text-2xl shadow-xl hover:-translate-y-1 transition-all duration-300 active:scale-95 group flex items-center gap-4">
+                    <span id="add-item-submit-text">Commit to Archive</span><span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">history_edu</span>
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== SCREEN: SHOPPING LIST ==================== -->
+    <div id="screen-shopping" class="screen">
+        <header class="bg-[#fcf9f0] shadow-[0_24px_24px_-12px_rgba(28,28,23,0.04)] fixed top-0 w-full z-50 flex justify-between items-center px-6 py-4">
+            <div class="flex items-center gap-4">
+                <button class="text-[#442a22] hover:translate-y-[-2px] transition-transform duration-300" onclick="showScreen('home')"><span class="material-symbols-outlined">arrow_back</span></button>
+                <h1 class="font-headline text-2xl font-bold text-[#442a22] tracking-tight">Replenishment</h1>
+            </div>
+            <div class="w-10 h-10 rounded-full overflow-hidden border-2 border-surface-container-high"><img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC3tTGNXtCQK38MFg8Pw6_U55C2Rd0kB6ZL55x6plJJHGbaOaazOYGBk4kUjA-UeRHnwziyG7CDa-RGJ923H_wKxjdyS2mS0fhyZ5xXFgMjo6S2D232rZ7l6Ombr_e9blIovUKoQTpAmpBSBERGMzYtnV9pIrCxBxjun3WIha3jQdltouLeCE5lbrJWprliQq53UXYRBf2rAI6pKUMVtyJWj4Zxp56dBe5ug04u2W6K8tRWwpOVqjecEiH7PVJPHwbtU3tg5SkPpYg"/></div>
+        </header>
+        <main class="pt-24 pb-32 px-6 max-w-2xl mx-auto">
+            <section class="mb-12">
+                <h2 class="font-headline italic text-4xl text-primary font-medium mb-2">Pantry Replenishment</h2>
+                <p class="font-body text-on-surface-variant opacity-80 text-sm tracking-wide">A curated ledger of household essentials and culinary needs.</p>
+            </section>
+            <div class="grid grid-cols-2 gap-4 mb-10">
+                <button class="bg-primary text-on-primary rounded-xl py-4 px-6 flex items-center justify-center gap-2 hover:translate-y-[-2px] transition-transform shadow-sm">
+                    <span class="material-symbols-outlined text-xl">add_circle</span><span class="font-label font-bold uppercase tracking-widest text-[11px]">Add Item</span>
+                </button>
+                <button class="bg-secondary-container text-on-secondary-container rounded-xl py-4 px-6 flex items-center justify-center gap-2 hover:translate-y-[-2px] transition-transform shadow-sm">
+                    <span class="material-symbols-outlined text-xl">auto_awesome</span><span class="font-label font-bold uppercase tracking-widest text-[11px]">Auto-Add</span>
+                </button>
+            </div>
+            <!-- Active List -->
+            <div class="space-y-4 mb-16">
+                <h3 class="font-headline text-xl text-primary-container mb-4 flex items-center gap-2"><span class="material-symbols-outlined text-lg">pending_actions</span> Current Requirements</h3>
+                <div class="group bg-surface-container-low rounded-lg p-5 flex items-center justify-between parchment-glow hover:bg-surface-container transition-colors">
+                    <div class="flex items-center gap-4"><div class="w-6 h-6 rounded-md border-2 border-outline-variant flex items-center justify-center cursor-pointer hover:border-primary transition-colors"></div><div><p class="font-headline text-lg text-primary leading-tight">Whole Milk (2 cartons)</p><div class="flex items-center gap-2 mt-1"><span class="font-label text-[10px] uppercase tracking-tighter text-on-surface-variant opacity-60">Added by</span><span class="bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded-full text-[10px] font-bold">Eleanor</span></div></div></div>
+                    <div class="opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined text-outline cursor-pointer hover:text-error">delete_outline</span></div>
+                </div>
+                <div class="group bg-surface-container-low rounded-lg p-5 flex items-center justify-between parchment-glow hover:bg-surface-container transition-colors">
+                    <div class="flex items-center gap-4"><div class="w-6 h-6 rounded-md border-2 border-outline-variant flex items-center justify-center cursor-pointer"></div><div><p class="font-headline text-lg text-primary leading-tight">Pain Relief Pills (1 pack)</p><div class="flex items-center gap-2 mt-1"><span class="font-label text-[10px] uppercase tracking-tighter text-on-surface-variant opacity-60">Added by</span><span class="bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded-full text-[10px] font-bold">Arthur</span></div></div></div>
+                    <div class="opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined text-outline cursor-pointer hover:text-error">delete_outline</span></div>
+                </div>
+                <div class="group bg-surface-container-low rounded-lg p-5 flex items-center justify-between parchment-glow hover:bg-surface-container transition-colors">
+                    <div class="flex items-center gap-4"><div class="w-6 h-6 rounded-md border-2 border-outline-variant flex items-center justify-center cursor-pointer"></div><div><p class="font-headline text-lg text-primary leading-tight">Olive Oil</p><div class="flex items-center gap-2 mt-1"><span class="font-label text-[10px] uppercase tracking-tighter text-on-surface-variant opacity-60">Added by</span><span class="bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded-full text-[10px] font-bold">System</span></div></div></div>
+                    <div class="opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined text-outline cursor-pointer hover:text-error">delete_outline</span></div>
+                </div>
+            </div>
+            <!-- Completed -->
+            <div class="space-y-4 opacity-60 grayscale-[0.3]">
+                <h3 class="font-headline text-xl text-on-surface-variant mb-4 flex items-center gap-2"><span class="material-symbols-outlined text-lg">verified</span> Procured & Archived</h3>
+                <div class="bg-surface-container-highest rounded-lg p-4 flex items-center justify-between">
+                    <div class="flex items-center gap-4"><div class="w-6 h-6 bg-primary text-on-primary rounded-md flex items-center justify-center"><span class="material-symbols-outlined text-sm">check</span></div><div><p class="font-headline text-lg text-primary strikethrough-ink">Sea Salt Flakes</p><span class="font-label text-[10px] uppercase tracking-widest text-on-surface-variant">Archived 2 hours ago</span></div></div>
+                </div>
+                <div class="bg-surface-container-highest rounded-lg p-4 flex items-center justify-between">
+                    <div class="flex items-center gap-4"><div class="w-6 h-6 bg-primary text-on-primary rounded-md flex items-center justify-center"><span class="material-symbols-outlined text-sm">check</span></div><div><p class="font-headline text-lg text-primary strikethrough-ink">Artisan Coffee Beans</p><span class="font-label text-[10px] uppercase tracking-widest text-on-surface-variant">Archived Yesterday</span></div></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== SCREEN: PROFILE ==================== -->
+    <div id="screen-profile" class="screen">
+        <nav class="w-full top-0 sticky z-50 bg-[#f6f3ea] flex justify-between items-center px-6 py-4">
+            <div class="flex items-center gap-4">
+                <button class="material-symbols-outlined text-[#442a22] cursor-pointer" onclick="showScreen('home')">arrow_back</button>
+                <span class="font-headline italic font-medium text-2xl text-[#442a22]">Pantry Archive</span>
+            </div>
+        </nav>
+        <main class="max-w-4xl mx-auto px-6 pt-12 pb-32">
+            <header class="flex flex-col md:flex-row items-center md:items-end gap-8 mb-16 relative">
+                <div class="relative group">
+                    <div class="w-48 h-48 rounded-full p-1.5 bg-surface-container-highest shadow-sm">
+                        <img alt="Profile" class="w-full h-full rounded-full object-cover border-4 border-surface" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAdFPWQsx-izdbk1Q4M_Y8btxewruAKVywJ6aSRbIAxjOTohEiy73ap0gxiMhOVJJdgokPGAis8PpehTwFirZwSDEX9LTRYRs-Qt4Ol3ZvncttVcHD6GQN_sVr0KdExoiLV7Y5Yl6WMmuKIhXy0wiWgVccoMeMEN6MezMGfKTfF7jrLBSQXUAUozscKT9t1uwwTVbJJQer7-n59BzAdT7QI13_g0bpAqLAUWFl-psxqrgkW5-gr676WEcT4MrOUBqneVEOazDR9hGU"/>
+                    </div>
+                    <div class="absolute -bottom-2 -right-2 bg-primary text-on-primary p-3 rounded-full shadow-lg"><span class="material-symbols-outlined text-xl">camera_enhance</span></div>
+                </div>
+                <div class="text-center md:text-left space-y-1">
+                    <p class="font-label text-xs uppercase tracking-[0.2em] text-on-surface-variant font-semibold">Head of House</p>
+                    <h1 class="font-headline text-5xl md:text-6xl text-primary italic font-medium tracking-tight">Eleanor Vance</h1>
+                    <div class="flex items-center justify-center md:justify-start gap-2 text-on-surface-variant pt-2"><span class="material-symbols-outlined text-sm">history_edu</span><span class="text-sm font-label italic">Archivist since 2023</span></div>
+                </div>
+            </header>
+            <!-- Family Archive -->
+            <section class="mb-12">
+                <h2 class="font-headline text-2xl text-primary mb-6 italic">The Family Archive</h2>
+                <div class="bg-surface-container-low rounded-xl p-8 flex flex-col md:flex-row justify-between items-center gap-8 relative overflow-hidden">
+                    <div class="flex items-center gap-6 z-10">
+                        <div class="w-20 h-20 rounded-xl bg-secondary-container flex items-center justify-center text-on-secondary-container"><span class="material-symbols-outlined text-4xl">home_filled</span></div>
+                        <div><h3 class="font-headline text-3xl text-primary">The Vance Manor</h3><p class="font-label text-sm text-on-surface-variant mt-1 flex items-center gap-2"><span class="material-symbols-outlined text-sm">group</span> 4 Active Members</p></div>
+                    </div>
+                    <button class="z-10 bg-primary text-on-primary px-8 py-4 rounded-xl font-label font-bold text-sm flex items-center gap-2 hover:-translate-y-0.5 transition-transform shadow-sm"><span class="material-symbols-outlined text-sm">person_add</span> Invite New Member</button>
+                </div>
+            </section>
+            <!-- Stats -->
+            <section class="mb-12">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="font-headline text-2xl text-primary italic">Archival Contribution</h2>
+                    <button onclick="showScreen('statistics')" class="font-label text-[10px] font-bold uppercase tracking-widest text-primary border-b border-primary/20 cursor-pointer">Full Report</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-surface-container-lowest border border-outline-variant/10 rounded-xl p-6 flex flex-col justify-between h-40">
+                        <div class="flex justify-between items-start"><span class="font-label text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">Items Registered</span><span class="material-symbols-outlined text-primary-container">inventory_2</span></div>
+                        <div class="space-y-1"><p class="font-headline text-4xl text-primary">142</p><div class="w-full h-1 bg-surface-container rounded-full overflow-hidden"><div class="w-3/4 h-full bg-primary"></div></div></div>
+                    </div>
+                    <div class="bg-surface-container-lowest border border-outline-variant/10 rounded-xl p-6 flex flex-col justify-between h-40">
+                        <div class="flex justify-between items-start"><span class="font-label text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">Spending this Month</span><span class="material-symbols-outlined text-secondary">payments</span></div>
+                        <div><p class="font-headline text-4xl text-primary">¥1,280</p><p class="text-[11px] text-secondary font-bold flex items-center gap-1 mt-1"><span class="material-symbols-outlined text-xs">arrow_downward</span> 12% from last month</p></div>
+                    </div>
+                    <div class="bg-surface-container-lowest border border-outline-variant/10 rounded-xl p-6 flex flex-col justify-between h-40">
+                        <div class="flex justify-between items-start"><span class="font-label text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">Waste Saved</span><span class="material-symbols-outlined text-tertiary">eco</span></div>
+                        <div class="space-y-1"><p class="font-headline text-4xl text-primary">85%</p><div class="flex gap-1"><div class="flex-1 h-1.5 rounded-full bg-secondary-fixed"></div><div class="flex-1 h-1.5 rounded-full bg-secondary-fixed"></div><div class="flex-1 h-1.5 rounded-full bg-secondary-fixed"></div><div class="flex-1 h-1.5 rounded-full bg-surface-variant"></div></div></div>
+                    </div>
+                </div>
+            </section>
+            <!-- Tools -->
+            <section>
+                <h2 class="font-headline text-2xl text-primary mb-6 italic">Archive Tools</h2>
+                <div class="bg-surface-container-low rounded-xl overflow-hidden">
+                    <div class="divide-y divide-outline-variant/10">
+                        <div class="flex items-center justify-between p-5 hover:bg-[#e5e2da] transition-all cursor-pointer group">
+                            <div class="flex items-center gap-4"><div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-primary"><span class="material-symbols-outlined">file_export</span></div><span class="font-label text-sm font-medium text-primary">Export JSON/Excel</span></div>
+                            <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-1 transition-transform">chevron_right</span>
+                        </div>
+                        <div class="flex items-center justify-between p-5 hover:bg-[#e5e2da] transition-all cursor-pointer group">
+                            <div class="flex items-center gap-4"><div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-primary"><span class="material-symbols-outlined">cloud_sync</span></div><span class="font-label text-sm font-medium text-primary">Cloud Backup History</span></div>
+                            <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-1 transition-transform">chevron_right</span>
+                        </div>
+                        <div class="flex items-center justify-between p-5 hover:bg-[#e5e2da] transition-all cursor-pointer group">
+                            <div class="flex items-center gap-4"><div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-primary"><span class="material-symbols-outlined">contrast</span></div><div class="flex flex-col"><span class="font-label text-sm font-medium text-primary">Theme Preferences</span><span class="text-[10px] text-on-surface-variant font-bold uppercase tracking-tighter">Dark/Light Mode</span></div></div>
+                            <div class="bg-surface-variant px-3 py-1 rounded-full text-[11px] font-bold text-on-surface-variant">Light</div>
+                        </div>
+                        <div class="flex items-center justify-between p-5 hover:bg-[#e5e2da] transition-all cursor-pointer group">
+                            <div class="flex items-center gap-4"><div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-primary"><span class="material-symbols-outlined">notifications_active</span></div><span class="font-label text-sm font-medium text-primary">Notification Settings</span></div>
+                            <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-1 transition-transform">chevron_right</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== SCREEN: BARCODE SCAN CONFIRMATION ==================== -->
+    <div id="screen-barcode-scan" class="screen">
+        <header class="w-full top-0 sticky bg-[#fcf9f0] z-50">
+            <div class="flex items-center justify-between px-6 py-4">
+                <div class="flex items-center gap-4">
+                    <button class="hover:translate-y-[-2px] transition-transform text-[#442a22]" onclick="showScreen('home')"><span class="material-symbols-outlined">arrow_back</span></button>
+                    <h1 class="font-headline text-2xl font-bold italic text-[#442a22]">Archive Item</h1>
+                </div>
+                <span class="material-symbols-outlined text-[#442a22]">more_vert</span>
+            </div>
+        </header>
+        <main class="max-w-2xl mx-auto px-6 pt-4 pb-32">
+            <section class="relative mb-8 mt-4">
+                <div class="aspect-[4/3] rounded-xl overflow-hidden shadow-sm relative group">
+                    <img class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBXJuOxQFLtjjEZaKYktfU2E5K7ZRCqPUDmNwxr137zSil6G-TjmY8fDgZg8SVxzQnVFarP1DtBA2OteaBodnRVmD6sEIrCdplGQdLxbYTxguDJuYwhbTdZF1eGaOHsJah5bN1A_tcHMGlLq2DvqaYDuvNFUcFvdOvyTvKGiKqn1gV2iTR1YC31qca5ExWpjeBT9afeZaIAP9IaSULK6NJmXz4S6V24qRiUG1xBLPoBXCK58AbSbFFnfZFpSbqIocDpNufrctqbCd4"/>
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#442a2244] to-transparent"></div>
+                    <div class="absolute bottom-4 left-4 bg-secondary-container/90 backdrop-blur-md px-4 py-1 rounded-full flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[18px] text-on-secondary-container" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+                        <span class="text-xs font-bold uppercase tracking-widest text-on-secondary-container">Match Confirmed</span>
+                    </div>
+                </div>
+                <div class="mt-6 text-center">
+                    <p class="text-tertiary font-label text-sm font-bold tracking-[0.2em] uppercase mb-1">Estate Reserve</p>
+                    <h2 class="font-headline text-4xl font-bold text-primary">Organic Fig Jam</h2>
+                    <p class="font-headline text-xl italic text-on-surface-variant opacity-80">Heirloom Orchards Co.</p>
+                </div>
+            </section>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                <div class="bg-surface-container-low p-5 rounded-xl">
+                    <p class="text-[10px] font-bold uppercase tracking-widest text-outline mb-2">Barcode Number</p>
+                    <p class="font-mono text-lg text-primary tracking-tighter">0 716270 001424</p>
+                    <div class="mt-4 flex items-center gap-2">
+                        <div class="h-1.5 flex-1 bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-secondary w-[98%] rounded-full"></div></div>
+                        <span class="text-[10px] font-bold text-secondary">98% Match</span>
+                    </div>
+                </div>
+                <div class="bg-surface-container-low p-5 rounded-xl border-b-2 border-primary/10">
+                    <p class="text-[10px] font-bold uppercase tracking-widest text-outline mb-2">Inventory Status</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full border-4 border-secondary-container flex items-center justify-center"><div class="w-6 h-6 rounded-full bg-secondary"></div></div>
+                        <span class="font-headline text-lg font-bold text-primary">Fresh Arrival</span>
+                    </div>
+                </div>
+            </div>
+            <section class="space-y-6 mb-12">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div><label class="text-[10px] font-bold uppercase tracking-[0.1em] text-outline ml-1">Category</label><div class="mt-1 flex items-center bg-surface-container-highest/50 px-4 py-3 rounded-lg border-b border-outline-variant/30"><span class="material-symbols-outlined text-primary mr-3">grocery</span><input class="bg-transparent border-none p-0 focus:ring-0 w-full" type="text" value="Spreads & Preserves"/></div></div>
+                    <div><label class="text-[10px] font-bold uppercase tracking-[0.1em] text-outline ml-1">Storage Location</label><div class="mt-1 flex items-center bg-surface-container-highest/50 px-4 py-3 rounded-lg border-b border-outline-variant/30"><span class="material-symbols-outlined text-primary mr-3">shelves</span><input class="bg-transparent border-none p-0 focus:ring-0 w-full" type="text" value="Main Pantry"/></div></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div><label class="text-[10px] font-bold uppercase tracking-[0.1em] text-outline ml-1">Quantity</label><div class="mt-1 flex items-center justify-between bg-surface-container-highest px-4 py-3 rounded-xl"><button class="w-8 h-8 rounded-full bg-surface flex items-center justify-center text-primary shadow-sm active:scale-90" type="button"><span class="material-symbols-outlined">remove</span></button><span class="font-headline text-2xl font-bold">1</span><button class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-sm active:scale-90" type="button"><span class="material-symbols-outlined">add</span></button></div></div>
+                    <div><label class="text-[10px] font-bold uppercase tracking-[0.1em] text-outline ml-1">Estimated Expiration</label><div class="mt-1 flex items-center bg-surface-container-highest/50 px-4 py-3 rounded-lg border-b border-outline-variant/30"><span class="material-symbols-outlined text-tertiary mr-3">calendar_today</span><input class="bg-transparent border-none p-0 focus:ring-0 w-full" type="text" value="Oct 24, 2025"/></div></div>
+                </div>
+            </section>
+            <div class="flex flex-col gap-3">
+                <button onclick="showScreen('home')" class="w-full bg-primary text-on-primary py-5 rounded-xl font-body font-bold text-lg shadow-xl shadow-primary/10 hover:translate-y-[-2px] transition-all flex items-center justify-center gap-3">
+                    <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">archive</span> Confirm & Archive
+                </button>
+                <button class="w-full bg-surface-container-highest text-primary py-4 rounded-xl font-body font-bold text-sm uppercase tracking-widest hover:bg-outline-variant/20 transition-colors flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined text-lg">barcode_scanner</span> Rescan Item
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== SCREEN: VOICE ENTRY ==================== -->
+    <div id="screen-voice-entry" class="screen">
+        <header class="w-full sticky top-0 bg-[#fcf9f0] z-40">
+            <div class="flex items-center px-4 h-16">
+                <button class="p-2 transition-all active:scale-95 hover:bg-[#e5e2da]/50 rounded-full" onclick="showScreen('home')"><span class="material-symbols-outlined text-[#442a22]">arrow_back</span></button>
+                <h1 class="font-headline italic text-2xl ml-2 text-[#442a22]">Voice Archive</h1>
+            </div>
+        </header>
+        <main class="flex-1 w-full max-w-2xl mx-auto px-6 py-8 flex flex-col relative">
+            <section class="flex items-start gap-4 mb-10">
+                <div class="relative">
+                    <div class="w-16 h-16 rounded-full overflow-hidden border-2 border-surface-container-highest shadow-sm">
+                        <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAjfvG1EtAa9q83Kt1sJ8ueaqP33kI2oj30rVHKMQBYxK4FwURj6_B8hSVHdTDe9MUgY3T3xBnUE7ZCP8hqR7ZJ8SKq1mUR_Jw1BuHXD40RbpTF-B-AN5Vkzq88CB6N5hvcBG_Sv9LmWPPCVyGJGbMkjs33T94jMOZxyX3QAwFTj_odM5sU26GIJHuypz8COhNFWeW0J-TiI_tcEj1bBTzmaSPY82fEwl5VHsdbExFuWwjsUev9bwLmZ3jSCuQse8Vrhpo7gooaVdc"/>
+                    </div>
+                    <div class="absolute -bottom-1 -right-1 bg-secondary w-4 h-4 rounded-full border-2 border-background animate-pulse"></div>
+                </div>
+                <div class="bg-surface-container-lowest p-5 rounded-xl rounded-tl-none shadow-sm border border-outline-variant/10 max-w-xs">
+                    <p class="text-on-surface font-body text-sm leading-relaxed">I'm listening, please tell me what you're archiving.</p>
+                    <div class="absolute top-0 -left-2 w-0 h-0 border-t-[0px] border-t-transparent border-r-[12px] border-r-surface-container-lowest border-b-[12px] border-b-transparent"></div>
+                </div>
+            </section>
+            <section class="grid grid-cols-3 gap-4 mb-8">
+                <div class="col-span-3 bg-surface-container-low p-6 rounded-xl relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-4"><span class="text-[10px] uppercase tracking-widest font-bold text-outline">Live Analysis</span><span class="flex h-2 w-2 rounded-full bg-tertiary animate-pulse"></span></div>
+                    <div class="grid grid-cols-3 gap-6">
+                        <div class="flex flex-col gap-1"><div class="flex items-center gap-2 text-outline"><span class="material-symbols-outlined text-sm">nutrition</span><span class="text-[11px] font-semibold uppercase tracking-tighter">Item</span></div><p class="font-headline text-xl text-primary">Organic Honey</p></div>
+                        <div class="flex flex-col gap-1"><div class="flex items-center gap-2 text-outline"><span class="material-symbols-outlined text-sm">scale</span><span class="text-[11px] font-semibold uppercase tracking-tighter">Quantity</span></div><p class="font-headline text-xl text-primary">2 Jars</p></div>
+                        <div class="flex flex-col gap-1"><div class="flex items-center gap-2 text-outline"><span class="material-symbols-outlined text-sm">shelves</span><span class="text-[11px] font-semibold uppercase tracking-tighter">Location</span></div><p class="font-headline text-xl text-primary">Main Pantry</p></div>
+                    </div>
+                </div>
+            </section>
+            <section class="flex-1 flex flex-col justify-center items-center text-center px-4">
+                <div class="relative py-12 px-8 bg-surface-container-lowest/50 rounded-xl max-w-md w-full">
+                    <p class="font-headline italic text-3xl text-on-surface-variant leading-snug">"Adding two jars of Organic Honey to the Main Pantry..."</p>
+                    <div class="mt-4 flex justify-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-primary/20 animate-[bounce_1s_infinite_0ms]"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-primary/40 animate-[bounce_1s_infinite_200ms]"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-primary/20 animate-[bounce_1s_infinite_400ms]"></span>
+                    </div>
+                </div>
+            </section>
+            <section class="mt-auto pb-32 flex flex-col items-center gap-8">
+                <button onclick="showScreen('add-item')" class="bg-secondary-container text-on-secondary-container px-8 py-3 rounded-full font-semibold text-sm shadow-sm transition-all hover:scale-105 active:scale-95 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-lg">check_circle</span> Stop & Confirm
+                </button>
+                <div class="relative flex items-center justify-center">
+                    <div class="absolute w-24 h-24 rounded-full bg-primary/20 animate-[pulse_2s_cubic-bezier(0.4,0,0.6,1)_infinite]"></div>
+                    <div class="absolute w-24 h-24 rounded-full bg-primary/10 animate-[pulse_2s_cubic-bezier(0.4,0,0.6,1)_0.5s_infinite]"></div>
+                    <button class="relative z-10 w-20 h-20 bg-primary text-on-primary rounded-full flex items-center justify-center shadow-xl transition-transform active:scale-90">
+                        <span class="material-symbols-outlined text-4xl" style="font-variation-settings: 'FILL' 1;">mic</span>
+                    </button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== SCREEN: MONTHLY STATISTICS ==================== -->
+    <div id="screen-statistics" class="screen">
+        <header class="w-full top-0 sticky z-40 bg-[#fcf9f0]">
+            <div class="flex items-center justify-between px-6 py-4">
+                <div class="flex items-center gap-4">
+                    <button class="text-[#442a22] cursor-pointer" onclick="showScreen('profile')"><span class="material-symbols-outlined">arrow_back</span></button>
+                    <h1 class="font-headline italic font-medium text-2xl text-[#442a22]">Monthly Audit</h1>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-surface-container-highest overflow-hidden">
+                    <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBaoc0ERiWgy9uwHnVOct5bat3hOmgyhsp6rO05aao7yEF9MfxDk3IJ0-dhrN7MRIVsZInQlYOkAGBVphmfMXA9hCg-a-bchfcyDpzIN5Zzz3dUBt0IbauYsPlH4uCc_8Bm7xbxIzk7Nd53O14BbujrgavaHjtcLxFzfJKSPX-Q3RixgGLpIIVhVN8BDeLixGbDdRF7arb_zgvzMmqOdZmoqNwxzuYWcleocCpJnAu_G_47DCIJhT6eXsDvuFOJ8H6RZ9Bj5aWvh7o"/>
+                </div>
+            </div>
+        </header>
+        <main class="max-w-5xl mx-auto px-6 pt-8 pb-32 space-y-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="md:col-span-2 bg-surface-container-low rounded-xl p-8 relative overflow-hidden group">
+                    <div class="relative z-10">
+                        <span class="font-label text-xs uppercase tracking-[0.2em] text-outline mb-4 block">Archive Overview</span>
+                        <div class="flex flex-col md:flex-row md:items-end gap-8 md:gap-16">
+                            <div><h2 class="font-headline italic text-4xl text-primary mb-1">¥1,248</h2><p class="font-label text-sm text-on-surface-variant">Monthly Spend</p></div>
+                            <div class="hidden md:block h-12 w-[1px] bg-outline-variant/30"></div>
+                            <div><h2 class="font-headline italic text-4xl text-primary mb-1">142</h2><p class="font-label text-sm text-on-surface-variant">Total Items Consumed</p></div>
+                        </div>
+                    </div>
+                    <div class="absolute -right-8 -bottom-8 opacity-10 group-hover:opacity-20 transition-opacity"><span class="material-symbols-outlined text-[160px]">history_edu</span></div>
+                </div>
+                <div class="bg-secondary-container rounded-xl p-8 flex flex-col items-center justify-center text-center space-y-4">
+                    <div class="relative">
+                        <svg class="w-32 h-32 transform -rotate-90"><circle class="text-on-secondary-container/10" cx="64" cy="64" fill="transparent" r="58" stroke="currentColor" stroke-width="8"></circle><circle class="text-secondary" cx="64" cy="64" fill="transparent" r="58" stroke="currentColor" stroke-dasharray="364.4" stroke-dashoffset="54.6" stroke-width="8"></circle></svg>
+                        <div class="absolute inset-0 flex items-center justify-center"><span class="font-headline text-3xl font-bold text-on-secondary-container">85%</span></div>
+                    </div>
+                    <div><h3 class="font-label font-bold text-on-secondary-container uppercase tracking-wider text-xs">Waste Saved</h3><p class="font-body text-sm text-on-secondary-container/70 mt-1">Items used before expiration</p></div>
+                </div>
+            </div>
+            <section class="bg-surface-container-low rounded-xl p-8">
+                <div class="flex justify-between items-center mb-10">
+                    <h3 class="font-headline text-2xl text-primary">Inventory Fluctuations</h3>
+                    <div class="flex gap-4">
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-secondary"></span><span class="font-label text-xs text-on-surface-variant uppercase tracking-wider">Usage</span></div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-tertiary"></span><span class="font-label text-xs text-on-surface-variant uppercase tracking-wider">Waste</span></div>
+                    </div>
+                </div>
+                <div class="h-64 w-full relative">
+                    <svg class="w-full h-full overflow-visible" preserveaspectratio="none" viewbox="0 0 100 100"><path d="M0,80 Q10,75 20,60 T40,65 T60,40 T80,45 T100,20" fill="none" stroke="#546435" stroke-width="2" vector-effect="non-scaling-stroke"></path><path d="M0,90 Q10,88 20,95 T40,85 T60,92 T80,88 T100,95" fill="none" stroke="#591d08" stroke-dasharray="4 4" stroke-width="2" vector-effect="non-scaling-stroke"></path></svg>
+                    <div class="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-10"><div class="border-t border-on-surface"></div><div class="border-t border-on-surface"></div><div class="border-t border-on-surface"></div><div class="border-t border-on-surface"></div></div>
+                </div>
+                <div class="flex justify-between mt-6 px-1">
+                    <span class="font-label text-[10px] text-outline uppercase">Week 1</span><span class="font-label text-[10px] text-outline uppercase">Week 2</span><span class="font-label text-[10px] text-outline uppercase">Week 3</span><span class="font-label text-[10px] text-outline uppercase">Week 4</span>
+                </div>
+            </section>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="space-y-6">
+                    <h3 class="font-headline text-2xl text-primary flex items-center gap-2"><span class="material-symbols-outlined text-tertiary">category</span> Category Utilization</h3>
+                    <div class="space-y-4">
+                        <div class="bg-surface-container rounded-lg p-4"><div class="flex justify-between items-center mb-3"><span class="font-label font-semibold text-primary uppercase tracking-tighter">Food & Provisions</span><span class="font-body text-sm font-bold text-secondary">72% Consumed</span></div><div class="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-secondary w-[72%]"></div></div></div>
+                        <div class="bg-surface-container rounded-lg p-4"><div class="flex justify-between items-center mb-3"><span class="font-label font-semibold text-primary uppercase tracking-tighter">Medicine Cabinet</span><span class="font-body text-sm font-bold text-secondary">18% Consumed</span></div><div class="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-secondary w-[18%]"></div></div></div>
+                        <div class="bg-surface-container rounded-lg p-4"><div class="flex justify-between items-center mb-3"><span class="font-label font-semibold text-primary uppercase tracking-tighter">Household Essentials</span><span class="font-body text-sm font-bold text-secondary">44% Consumed</span></div><div class="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-secondary w-[44%]"></div></div></div>
+                    </div>
+                </div>
+                <div class="bg-surface-container-low rounded-xl p-8 border border-outline-variant/10">
+                    <h3 class="font-headline text-2xl text-tertiary mb-6 flex items-center gap-2"><span class="material-symbols-outlined">warning</span> Efficiency Leakage</h3>
+                    <div class="space-y-8">
+                        <div class="flex items-start gap-4"><div class="p-3 bg-tertiary-container/10 rounded-full"><span class="material-symbols-outlined text-tertiary">event_busy</span></div><div><p class="font-label text-xs uppercase text-outline tracking-wider">Expired This Month</p><h4 class="font-headline text-3xl text-primary">12 Items</h4><p class="font-body text-sm text-on-surface-variant mt-1">Mostly organic produce & dairy</p></div></div>
+                        <div class="flex items-start gap-4"><div class="p-3 bg-tertiary-container/10 rounded-full"><span class="material-symbols-outlined text-tertiary">payments</span></div><div><p class="font-label text-xs uppercase text-outline tracking-wider">Estimated Money Lost</p><h4 class="font-headline text-3xl text-primary">¥42.15</h4><p class="font-body text-sm text-on-surface-variant mt-1">Down 15% from last month</p></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-secondary-container/30 rounded-xl p-6 flex flex-col md:flex-row items-center gap-6">
+                <img class="w-24 h-24 object-cover rounded-lg" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA2A7D2iRlwaV5N13Amvuh9PzhhVRIDtziwF1DvnuPR8FdppIlCuUviRYwmxz0zbhcoAIHGEiGPRQvGzQen5tF7Ua0C1jHxJO2nLyX0YG99BDst0TyRL5YLFGLRhNCQXmnIwm1UGLpD2GSPpRUcVLChNS21vEdJ9bfCbWmMViwHQUxbysoJyGdJTtXMaW3ltGFvSLzsB3qyudOcMLvuiLO8dNqXpWafaB4k1QD4EFOGYD7NlcY_MW_ePbeoqKhsRJUz-xmi7YUDJ_U"/>
+                <div class="flex-1"><h4 class="font-headline text-xl text-on-secondary-container">Curator's Recommendation</h4><p class="font-body text-sm text-on-secondary-container/80 mt-1">Your pantry items are approaching their best-by dates. Consider organizing a "First-In, First-Out" shelf to minimize leakage.</p></div>
+                <button class="bg-on-secondary-container text-white px-6 py-3 rounded-full font-label text-xs uppercase tracking-widest">Optimize Now</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== BOTTOM NAVIGATION ==================== -->
+    <nav class="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 pb-6 pt-3 bg-[#f6f3ea]/80 backdrop-blur-xl z-50 rounded-t-[1.5rem] shadow-[0_-4px_24px_rgba(28,28,23,0.04)]">
+        <a class="nav-tab flex flex-col items-center justify-center px-4 py-2 transition-all duration-200 active:scale-95" data-screen="home" onclick="showScreen('home')">
+            <span class="material-symbols-outlined mb-1">home</span>
+            <span class="font-sans text-[11px] font-bold uppercase tracking-widest">Home</span>
+        </a>
+        <a class="nav-tab flex flex-col items-center justify-center px-4 py-2 transition-all duration-200 active:scale-95" data-screen="explore" onclick="showScreen('explore')">
+            <span class="material-symbols-outlined mb-1">explore</span>
+            <span class="font-sans text-[11px] font-bold uppercase tracking-widest">Explore</span>
+        </a>
+        <!-- Center (+) Button -->
+        <button onclick="openAddModal()" class="flex flex-col items-center justify-center -mt-6 transition-all duration-300 active:scale-90 hover:-translate-y-1">
+            <div class="w-14 h-14 bg-[#442a22] rounded-2xl flex items-center justify-center shadow-lg shadow-[#442a22]/30">
+                <span class="material-symbols-outlined text-[#F9A825] text-3xl" style="font-variation-settings: 'FILL' 1;">add</span>
+            </div>
+        </button>
+        <a class="nav-tab flex flex-col items-center justify-center px-4 py-2 transition-all duration-200 active:scale-95" data-screen="shopping" onclick="showScreen('shopping')">
+            <span class="material-symbols-outlined mb-1">receipt_long</span>
+            <span class="font-sans text-[11px] font-bold uppercase tracking-widest">Shopping</span>
+        </a>
+        <a class="nav-tab flex flex-col items-center justify-center px-4 py-2 transition-all duration-200 active:scale-95" data-screen="profile" onclick="showScreen('profile')">
+            <span class="material-symbols-outlined mb-1">person</span>
+            <span class="font-sans text-[11px] font-bold uppercase tracking-widest">Profile</span>
+        </a>
+    </nav>
+
+    <!-- ==================== ADD MODAL (Bottom Sheet) ==================== -->
+    <div id="add-modal-scrim" class="fixed inset-0 bg-[#1c1c17]/40 z-[80] opacity-0 pointer-events-none transition-opacity duration-300" onclick="closeAddModal()"></div>
+    <div id="add-modal" class="fixed bottom-0 left-0 w-full bg-[#fcf9f0] rounded-t-3xl z-[90] p-6 transform translate-y-full transition-transform duration-300" style="transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);">
+        <div class="w-12 h-1 bg-[#d4c3be] rounded-full mx-auto mb-6"></div>
+        <h3 class="font-headline text-2xl italic text-[#442a22] mb-6 text-center">Add to Archive</h3>
+        <div class="space-y-3 mb-6">
+            <button onclick="closeAddModal();showScreen('barcode-scan')" class="w-full flex items-center gap-4 p-4 bg-[#f6f3ea] rounded-xl hover:bg-[#ebe8df] transition-colors">
+                <div class="w-12 h-12 bg-[#442a22] rounded-xl flex items-center justify-center"><span class="material-symbols-outlined text-white">barcode_scanner</span></div>
+                <div class="text-left"><p class="font-bold text-[#442a22]">Scan Barcode</p><p class="text-xs text-[#827470]">识别条形码自动填充信息</p></div>
+            </button>
+            <button onclick="closeAddModal();showScreen('voice-entry')" class="w-full flex items-center gap-4 p-4 bg-[#f6f3ea] rounded-xl hover:bg-[#ebe8df] transition-colors">
+                <div class="w-12 h-12 bg-[#546435] rounded-xl flex items-center justify-center"><span class="material-symbols-outlined text-white">mic</span></div>
+                <div class="text-left"><p class="font-bold text-[#442a22]">Voice Entry</p><p class="text-xs text-[#827470]">语音录入物品信息</p></div>
+            </button>
+            <button onclick="closeAddModal();showScreen('add-item')" class="w-full flex items-center gap-4 p-4 bg-[#f6f3ea] rounded-xl hover:bg-[#ebe8df] transition-colors">
+                <div class="w-12 h-12 bg-[#591d08] rounded-xl flex items-center justify-center"><span class="material-symbols-outlined text-white">edit</span></div>
+                <div class="text-left"><p class="font-bold text-[#442a22]">Manual Entry</p><p class="text-xs text-[#827470]">手动填写物品信息</p></div>
+            </button>
+            <button onclick="closeAddModal()" class="w-full flex items-center gap-4 p-4 bg-[#f6f3ea] rounded-xl hover:bg-[#ebe8df] transition-colors">
+                <div class="w-12 h-12 bg-[#827470] rounded-xl flex items-center justify-center"><span class="material-symbols-outlined text-white">photo_camera</span></div>
+                <div class="text-left"><p class="font-bold text-[#442a22]">Screenshot OCR</p><p class="text-xs text-[#827470]">识别购物订单截图</p></div>
+            </button>
+        </div>
+        <button onclick="closeAddModal()" class="w-full py-3 bg-[#e5e2da] rounded-xl text-[#442a22] font-bold">Cancel</button>
+    </div>
+
+    <!-- ==================== NAVIGATION DRAWER ==================== -->
+    <div id="nav-drawer-scrim" class="fixed inset-0 bg-[#1c1c17]/30 backdrop-blur-[1px] z-[60] opacity-0 pointer-events-none transition-opacity duration-300" onclick="toggleDrawer()"></div>
+    <aside id="nav-drawer" class="fixed top-0 left-0 h-full w-[85%] max-w-80 bg-[#fcf9f0] rounded-r-[1.5rem] z-[70] shadow-2xl shadow-[#1c1c17]/10 flex flex-col overflow-hidden transform -translate-x-full transition-transform duration-300 ease-out">
+        <div class="flex flex-col px-8 pt-10 pb-8 bg-[#f6f3ea]">
+            <div class="w-16 h-16 rounded-2xl overflow-hidden mb-6 shadow-sm border border-[#d4c3be]/30">
+                <img alt="Curator" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAIhpPgbJU5ihPsAGgIMo1PP8Q6jaEhMxdJm8KTqgCVxgKYZZf7hpL40H47DySYiuR3egj2_r5dNlVIxxlJT2DNVBLwHpYghEulZJhc7hbsXjt_onCCyg-H2rpzc-i_d8x0WoQFyAugWZ3jE3fTjschOQwx8bbhujhFjL8jh-JBe6ovQWSKzvEVYwU1KS84NSRkKrDUqltvrX7aHzIPLfWNcNGT9R7Hd1Jujy3ZmYhiTpCbeBk6Nm09iSYQO0v3nfcUNFKihYagYng"/>
+            </div>
+            <div class="space-y-0.5">
+                <h3 class="font-headline text-2xl font-semibold text-[#442a22]">The Curator</h3>
+                <p class="font-body text-sm text-[#5d4037]/80 italic">Eleanor Vance</p>
+                <div class="flex items-center gap-2 mt-3 opacity-60">
+                    <span class="material-symbols-outlined text-[14px]">history</span>
+                    <span class="text-[10px] font-label uppercase tracking-widest font-bold">Archive Est. 2024</span>
+                </div>
+            </div>
+        </div>
+        <nav class="flex flex-col flex-1 py-6 px-4 gap-2">
+            <a class="flex items-center gap-4 py-3.5 px-4 hover:bg-[#f6f3ea] rounded-lg transition-all cursor-pointer" onclick="toggleDrawer();showScreen('profile')"><span class="material-symbols-outlined">person_book</span><span class="font-body text-sm">Profile</span></a>
+            <a class="flex items-center gap-4 py-3.5 px-4 text-[#5d4037] hover:bg-[#f6f3ea] rounded-lg transition-all cursor-pointer" onclick="toggleDrawer()"><span class="material-symbols-outlined">group</span><span class="font-body text-sm">Family Archive</span></a>
+            <a class="flex items-center gap-4 py-3.5 px-4 text-[#5d4037] hover:bg-[#f6f3ea] rounded-lg transition-all cursor-pointer" onclick="toggleDrawer()"><span class="material-symbols-outlined">file_export</span><span class="font-body text-sm">Export Data</span></a>
+            <a class="flex items-center gap-4 py-3.5 px-4 text-[#5d4037] hover:bg-[#f6f3ea] rounded-lg transition-all cursor-pointer" onclick="toggleDrawer()"><span class="material-symbols-outlined">cloud_sync</span><span class="font-body text-sm">Backup History</span></a>
+            <a class="flex items-center gap-4 py-3.5 px-4 text-[#5d4037] hover:bg-[#f6f3ea] rounded-lg transition-all cursor-pointer" onclick="toggleDrawer()"><span class="material-symbols-outlined">tune</span><span class="font-body text-sm">App Preferences</span></a>
+        </nav>
+        <div class="px-8 py-8 mt-auto border-t border-[#d4c3be]/10">
+            <div class="flex items-center gap-3 opacity-40"><span class="font-serif italic text-xl text-[#442a22]">V</span><span class="text-[11px] font-label uppercase tracking-tighter">Vance Household Ledger</span></div>
+        </div>
+    </aside>
+
+    <script>
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const el = document.getElementById('screen-' + screenId);
+            if (el) el.classList.add('active');
+
+            const navScreens = ['home', 'explore', 'shopping', 'profile'];
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                if (tab.dataset.screen === screenId && navScreens.includes(screenId)) {
+                    tab.classList.add('nav-tab-active');
+                } else {
+                    tab.classList.remove('nav-tab-active');
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleDrawer() {
+            const drawer = document.getElementById('nav-drawer');
+            const scrim = document.getElementById('nav-drawer-scrim');
+            const isOpen = !drawer.classList.contains('-translate-x-full');
+            if (isOpen) {
+                drawer.classList.add('-translate-x-full');
+                scrim.classList.add('opacity-0', 'pointer-events-none');
+                scrim.classList.remove('opacity-100', 'pointer-events-auto');
+            } else {
+                drawer.classList.remove('-translate-x-full');
+                scrim.classList.remove('opacity-0', 'pointer-events-none');
+                scrim.classList.add('opacity-100', 'pointer-events-auto');
+            }
+        }
+
+        function openAddModal() {
+            const modal = document.getElementById('add-modal');
+            const scrim = document.getElementById('add-modal-scrim');
+            modal.classList.remove('translate-y-full');
+            scrim.classList.remove('opacity-0', 'pointer-events-none');
+            scrim.classList.add('opacity-100', 'pointer-events-auto');
+        }
+
+        function closeAddModal() {
+            const modal = document.getElementById('add-modal');
+            const scrim = document.getElementById('add-modal-scrim');
+            modal.classList.add('translate-y-full');
+            scrim.classList.add('opacity-0', 'pointer-events-none');
+            scrim.classList.remove('opacity-100', 'pointer-events-auto');
+        }
+
+        function changeQty(delta) {
+            const el = document.getElementById('form-qty');
+            let val = parseInt(el.textContent) + delta;
+            if (val < 0) val = 0;
+            el.textContent = val;
+        }
+
+        function editItem() {
+            document.getElementById('form-item-name').value = 'Classic Soy Sauce';
+            document.getElementById('form-category').value = 'Food & Provisions';
+            document.getElementById('form-location').value = 'Kitchen Cupboard';
+            document.getElementById('form-qty').textContent = '3';
+            document.getElementById('form-unit').value = 'Bottles';
+            document.getElementById('form-produced').value = '2023-08-14';
+            document.getElementById('form-expires').value = '2026-10-12';
+            document.getElementById('add-item-title').textContent = 'Edit Item';
+            document.getElementById('add-item-submit-text').textContent = 'Update Archive';
+            showScreen('add-item');
+        }
+
+        function commitArchive() {
+            document.getElementById('add-item-title').textContent = 'Archive New Item';
+            document.getElementById('add-item-submit-text').textContent = 'Commit to Archive';
+            showScreen('home');
+        }
+
+        showScreen('home');
+    </script>
+</body>
+</html>

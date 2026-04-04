@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>The Heirloom Archive | Explore</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&amp;family=Plus+Jakarta+Sans:wght@200..800&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-highest": "#e5e2da",
+                        "background": "#fcf9f0",
+                        "surface-container": "#f1eee5",
+                        "primary-container": "#5d4037",
+                        "outline": "#827470",
+                        "tertiary-container": "#76331d",
+                        "tertiary-fixed": "#ffdbd0",
+                        "inverse-surface": "#31312b",
+                        "secondary-fixed": "#d6eaaf",
+                        "inverse-on-surface": "#f4f1e8",
+                        "on-tertiary": "#ffffff",
+                        "on-tertiary-fixed-variant": "#76321c",
+                        "on-secondary-fixed-variant": "#3c4c20",
+                        "inverse-primary": "#e7bdb1",
+                        "secondary-container": "#d4e7ac",
+                        "outline-variant": "#d4c3be",
+                        "secondary": "#546435",
+                        "on-primary-fixed": "#2c160e",
+                        "primary-fixed": "#ffdbd0",
+                        "on-primary-container": "#d4ada1",
+                        "tertiary": "#591d08",
+                        "primary-fixed-dim": "#e7bdb1",
+                        "tertiary-fixed-dim": "#ffb59e",
+                        "surface-bright": "#fcf9f0",
+                        "on-error": "#ffffff",
+                        "surface": "#fcf9f0",
+                        "on-secondary": "#ffffff",
+                        "surface-container-lowest": "#ffffff",
+                        "on-tertiary-container": "#fc9d80",
+                        "on-primary-fixed-variant": "#5d4037",
+                        "surface-container-high": "#ebe8df",
+                        "on-surface-variant": "#504441",
+                        "surface-container-low": "#f6f3ea",
+                        "primary": "#442a22",
+                        "on-secondary-fixed": "#131f00",
+                        "on-background": "#1c1c17",
+                        "surface-tint": "#77574d",
+                        "on-secondary-container": "#586839",
+                        "error-container": "#ffdad6",
+                        "surface-dim": "#dddad1",
+                        "secondary-fixed-dim": "#bbce95",
+                        "on-tertiary-fixed": "#3a0b00",
+                        "error": "#ba1a1a",
+                        "on-primary": "#ffffff",
+                        "on-surface": "#1c1c17",
+                        "on-error-container": "#93000a",
+                        "surface-variant": "#e5e2da"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "fontFamily": {
+                        "headline": ["Newsreader"],
+                        "body": ["Plus Jakarta Sans"],
+                        "label": ["Plus Jakarta Sans"]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24
+        }
+        .parchment-texture {
+            background-image: url(https://lh3.googleusercontent.com/aida-public/AB6AXuAd5-XmL6CjO6rn-FrpTtv_H_WWgdiFaNW5WZfY5NpCTFsTGqbiVyE1NrpnDYihYAgmqjpvVh5ZroNVu1fzn_AhnxLkqZFSPcIWw-2zHamOR1OOOrYyVEZsGbHCURZSztUZaQH2beDafVTp-DQO6H8g1Mf_ebxleSDPQn6-CdK79SmKXUokDVW7SnvyHyFvzflQPQwFpjtt2Hd-O3sGTn8yPTMX96aYkULISsC5S__H3jy2-sWvkr1xFzFuBuF05ZeQmNdbxcQXJKc)
+        }
+        .card-stack-container {
+            perspective: 1200px
+        }
+        .archival-shadow {
+            box-shadow: 0 10px 30px -5px rgba(28, 28, 23, 0.1), 0 4px 12px -4px rgba(28, 28, 23, 0.05)
+        }
+        .grain-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.02;
+            background-image: url(https://lh3.googleusercontent.com/aida-public/AB6AXuDuBsfZBUtZwUW8_ixDHweqjYcURj2jVJqoSOK_GrIu-QX6RsHQ0vGplkiT-ZwauwjkO8-5pLBOA9v2a0PPhZlB75JAe-RUA5NKafwpkV_6l7KNu6-wzgnDYvo1ckuWqitDLX4DR1Pa9hetrpkPkigejBLz9Nk86Kkv7WPOLtLnwI4KKUlSm7PHLSPE2Ip8rHwDsljNA4k7Nt9jWr1fof9oVm0XxMIre9TtS5Dn3wbRPnP3D_6I6CpnOXetgjtOw0Dh4Q-FNDYZLKA)
+        }
+        body {
+            height: 100dvh;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-surface font-body text-on-surface selection:bg-secondary-fixed selection:text-on-secondary-fixed">
+<div class="grain-overlay"></div>
+<!-- TopAppBar -->
+<header class="fixed w-full top-0 z-50 bg-surface/90 backdrop-blur-md">
+<div class="flex justify-between items-center w-full px-6 max-w-screen-2xl mx-auto py-4">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">menu_book</span>
+<h1 class="font-headline font-bold text-primary tracking-tight text-xl">The Heirloom Archive</h1>
+</div>
+<div class="h-8 w-8 rounded-full bg-surface-container-highest flex items-center justify-center">
+<span class="material-symbols-outlined text-xs">person</span>
+</div>
+</div>
+</header>
+<main class="pt-20 pb-20 px-4 max-w-md mx-auto h-full flex flex-col overflow-hidden">
+<!-- The Stacked Index UI - Now 2/3 height -->
+<div class="card-stack-container relative w-full h-[55vh] mt-4">
+<!-- Back Card: Household -->
+<div class="absolute inset-0 translate-y-[-36px] scale-[0.92] z-10 opacity-40">
+<div class="relative w-full h-full">
+<div class="absolute top-[-32px] left-[70%] w-24 h-10 bg-surface-container-high rounded-t-xl archival-shadow flex items-center justify-center border-b-0">
+<span class="font-headline italic text-primary text-xs">Household</span>
+</div>
+<div class="w-full h-full bg-surface-container-low rounded-2xl parchment-texture archival-shadow border border-outline-variant/10"></div>
+</div>
+</div>
+<!-- Middle Card: Medicine -->
+<div class="absolute inset-0 translate-y-[-24px] scale-[0.95] z-20 opacity-60">
+<div class="relative w-full h-full">
+<div class="absolute top-[-32px] left-[48%] w-24 h-10 bg-surface-container-high rounded-t-xl archival-shadow flex items-center justify-center border-b-0">
+<span class="font-headline italic text-primary text-xs">Medicine</span>
+</div>
+<div class="w-full h-full bg-surface-container-low rounded-2xl parchment-texture archival-shadow border border-outline-variant/10"></div>
+</div>
+</div>
+<!-- Middle Card: Wardrobe -->
+<div class="absolute inset-0 translate-y-[-12px] scale-[0.98] z-30 opacity-80">
+<div class="relative w-full h-full">
+<div class="absolute top-[-32px] left-[26%] w-24 h-10 bg-surface-container-high rounded-t-xl archival-shadow flex items-center justify-center border-b-0">
+<span class="font-headline italic text-primary text-xs">Wardrobe</span>
+</div>
+<div class="w-full h-full bg-surface-container-low rounded-2xl parchment-texture archival-shadow border border-outline-variant/10"></div>
+</div>
+</div>
+<!-- Active Front Card: Culinary -->
+<div class="relative z-40 w-full h-full">
+<!-- Active Tab -->
+<div class="absolute top-[-40px] left-4 w-28 h-12 bg-surface-container-low rounded-t-xl archival-shadow flex items-center justify-center border-b-0 parchment-texture border-t border-x border-outline-variant/20">
+<span class="font-headline italic text-primary text-base font-bold">Culinary</span>
+</div>
+<!-- Card Content -->
+<div class="w-full h-full bg-surface-container-low rounded-2xl parchment-texture archival-shadow flex flex-col overflow-hidden border border-outline-variant/30">
+<div class="flex-1 relative overflow-hidden">
+<img alt="Artisan kitchen setup" class="w-full h-full object-cover grayscale-[10%]" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCVUdmZHYViySrdBO7eY8VMZq1YoKK5Pcirc-k5cBiARFRL7jh_8JPsf1VrXU9eUAwoCssXlvk5MArVJ9ERPB-xXX-K7FEOj5QJkhBqd3dfw86VO34sV6Q-MRvdIInjtP1DLDpV1SnA2JA_SLECNe8y_yTaYcKKYGXvFPJYEpfHoTtFhdo0uv6Ijkolmx9pkukoW3YMf8DhjTZY0kFWzKAGImXA4xnzq0h9er5B211rnDdrH8U68j_v-0liASvEvo7A_uBKiV88bU0"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary/80 via-transparent to-transparent"></div>
+<div class="absolute bottom-0 left-0 w-full p-6 text-on-primary">
+<span class="font-label text-[10px] font-bold uppercase tracking-[0.2em] opacity-80 mb-1 block">Volume I — Section 01</span>
+<h2 class="font-headline text-3xl leading-tight mb-4">The Taste of Sunday Mornings</h2>
+<button class="w-full py-3 bg-surface text-primary rounded-xl font-label font-bold uppercase tracking-widest text-xs flex items-center justify-center gap-2 active:scale-95 transition-transform">
+<span>Open Archive</span>
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Quick Filter Section - Bottom 1/3 -->
+<div class="pt-6 pb-4"><div class="flex flex-wrap justify-center gap-3 mt-8">
+<span class="font-label text-[10px] font-bold text-on-surface-variant uppercase mr-4 self-center tracking-tighter">Quick Filter:</span>
+<button class="px-5 py-2 bg-secondary-fixed text-on-secondary-fixed-variant rounded-full text-xs font-bold font-label uppercase shadow-sm">All Artifacts</button>
+<button class="px-5 py-2 bg-surface-container-highest text-on-surface-variant rounded-full text-xs font-bold font-label uppercase hover:bg-surface-container-high transition-all">Recently Scanned</button>
+<button class="px-5 py-2 bg-surface-container-highest text-on-surface-variant rounded-full text-xs font-bold font-label uppercase hover:bg-surface-container-high transition-all">Fragile</button>
+<button class="px-5 py-2 bg-surface-container-highest text-on-surface-variant rounded-full text-xs font-bold font-label uppercase hover:bg-surface-container-high transition-all">Uncategorized</button>
+</div></div>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 pb-6 pt-2 bg-surface/80 backdrop-blur-xl border-t border-outline-variant/10">
+<!-- Culinary (Active) -->
+<a class="flex flex-col items-center justify-center text-primary" href="#">
+<span class="material-symbols-outlined mb-1" style="font-variation-settings: 'FILL' 1;">bakery_dining</span>
+<span class="font-label text-[10px] font-bold uppercase">Culinary</span>
+</a>
+<!-- Wardrobe -->
+<a class="flex flex-col items-center justify-center text-outline" href="#">
+<span class="material-symbols-outlined mb-1">dry_cleaning</span>
+<span class="font-label text-[10px] font-bold uppercase">Wardrobe</span>
+</a>
+<!-- Medicine -->
+<a class="flex flex-col items-center justify-center text-outline" href="#">
+<span class="material-symbols-outlined mb-1">pill</span>
+<span class="font-label text-[10px] font-bold uppercase">Medicine</span>
+</a>
+<!-- Household -->
+<a class="flex flex-col items-center justify-center text-outline" href="#">
+<span class="material-symbols-outlined mb-1">shelves</span>
+<span class="font-label text-[10px] font-bold uppercase">Household</span>
+</a>
+</nav>
+</body></html>

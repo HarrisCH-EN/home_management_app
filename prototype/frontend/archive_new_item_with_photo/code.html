@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Archive New Item - Heirloom Pantry</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&amp;family=Plus+Jakarta+Sans:wght@200..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-container": "#f1eee5",
+                    "primary-container": "#5d4037",
+                    "surface-container-highest": "#e5e2da",
+                    "background": "#fcf9f0",
+                    "tertiary-fixed": "#ffdbd0",
+                    "inverse-surface": "#31312b",
+                    "secondary-fixed": "#d6eaaf",
+                    "inverse-on-surface": "#f4f1e8",
+                    "tertiary-container": "#76331d",
+                    "outline": "#827470",
+                    "tertiary": "#591d08",
+                    "primary-fixed-dim": "#e7bdb1",
+                    "secondary": "#546435",
+                    "on-primary-fixed": "#2c160e",
+                    "primary-fixed": "#ffdbd0",
+                    "on-primary-container": "#d4ada1",
+                    "inverse-primary": "#e7bdb1",
+                    "secondary-container": "#d4e7ac",
+                    "outline-variant": "#d4c3be",
+                    "on-tertiary": "#ffffff",
+                    "on-tertiary-fixed-variant": "#76321c",
+                    "on-secondary-fixed-variant": "#3c4c20",
+                    "tertiary-fixed-dim": "#ffb59e",
+                    "surface-container-lowest": "#ffffff",
+                    "surface": "#fcf9f0",
+                    "on-secondary": "#ffffff",
+                    "on-error": "#ffffff",
+                    "surface-bright": "#fcf9f0",
+                    "surface-container-low": "#f6f3ea",
+                    "primary": "#442a22",
+                    "on-secondary-fixed": "#131f00",
+                    "on-background": "#1c1c17",
+                    "surface-tint": "#77574d",
+                    "surface-container-high": "#ebe8df",
+                    "on-surface-variant": "#504441",
+                    "on-tertiary-container": "#fc9d80",
+                    "on-primary-fixed-variant": "#5d4037",
+                    "on-primary": "#ffffff",
+                    "surface-dim": "#dddad1",
+                    "secondary-fixed-dim": "#bbce95",
+                    "on-tertiary-fixed": "#3a0b00",
+                    "error": "#ba1a1a",
+                    "on-secondary-container": "#586839",
+                    "error-container": "#ffdad6",
+                    "surface-variant": "#e5e2da",
+                    "on-surface": "#1c1c17",
+                    "on-error-container": "#93000a"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "1rem",
+                    "xl": "1.5rem",
+                    "full": "9999px"
+            },
+            "fontFamily": {
+                    "headline": ["Newsreader"],
+                    "body": ["Plus Jakarta Sans"],
+                    "label": ["Plus Jakarta Sans"]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            background-color: #fcf9f0;
+            background-image: radial-gradient(#442a22 0.5px, transparent 0.5px);
+            background-size: 24px 24px;
+            background-attachment: fixed;
+            background-opacity: 0.02;
+        }
+        .grain-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+        input:focus { outline: none; }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="font-body text-on-surface antialiased">
+<div class="grain-overlay"></div>
+<!-- TopAppBar -->
+<header class="bg-[#fcf9f0] dark:bg-[#1c1c17] flex justify-between items-center px-6 py-4 w-full sticky top-0 z-40">
+<div class="flex items-center gap-4">
+<button class="material-symbols-outlined text-[#442a22] dark:text-[#d4c3be] hover:bg-[#e5e2da] dark:hover:bg-[#3e3e37] transition-all duration-300 p-2 rounded-full">arrow_back</button>
+<h1 class="text-xl font-bold text-[#442a22] dark:text-[#fcf9f0] font-['Newsreader'] italic tracking-tight">Archive New Item</h1>
+</div>
+<div class="flex gap-2">
+<button class="material-symbols-outlined text-[#442a22] dark:text-[#d4c3be] hover:bg-[#e5e2da] dark:hover:bg-[#3e3e37] transition-all duration-300 p-2 rounded-full">barcode_scanner</button>
+</div>
+</header>
+<main class="max-w-2xl mx-auto px-6 pt-8 pb-32 space-y-12">
+<!-- Header Visual Section -->
+<section class="space-y-6">
+<button class="relative w-full h-48 rounded-xl overflow-hidden shadow-sm group focus:outline-none focus:ring-2 focus:ring-primary/50 transition-transform active:scale-[0.98]" type="button">
+<img alt="Vintage pantry items" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" data-alt="Close-up of artisan glass jars filled with dry goods on a rustic wooden shelf with soft natural side lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA_ramPsBv1oQkE_eoAz3ClGrxMmJZJPmbCy8IlhMUC3RJ1AS-2z_PdT-NYNr8Jplkn6ltcZOh012ZYOHI67qF2bKAiD3Wf7weYDdIGoaeextCb5wrpBQbFAHc4g3r7U_iNEpF0Y-DHpsxRgALD-sobZnOWEGDNWxRrKU8wzTZeP_FmfZWLMNSY1lEeIGlDjzII7D9o_aoGDFhJLCBVVO31T2-yAy73dPVjJ5CoN6gpWP3Owef-VPm5T_FXCpLYPxqj9tbfEFXXGis"/>
+<div class="absolute inset-0 bg-primary/40 backdrop-blur-[1px] group-hover:bg-primary/50 transition-colors"></div>
+<div class="absolute inset-0 flex flex-col items-center justify-center text-surface gap-2">
+<span class="material-symbols-outlined text-4xl md:text-5xl font-light">photo_camera</span>
+<h2 class="text-2xl md:text-3xl font-headline italic tracking-tight">Capture Item Image</h2>
+</div>
+</button>
+<!-- Quick Action Buttons -->
+<div class="grid grid-cols-2 gap-4">
+<button class="flex items-center justify-center gap-3 py-4 rounded-xl bg-surface-container-high text-primary hover:bg-surface-container-highest transition-all duration-300 group">
+<span class="material-symbols-outlined">barcode_scanner</span>
+<span class="font-medium">Scan Barcode</span>
+</button>
+<button class="flex items-center justify-center gap-3 py-4 rounded-xl bg-surface-container-high text-primary hover:bg-surface-container-highest transition-all duration-300 group">
+<span class="material-symbols-outlined">mic</span>
+<span class="font-medium">Voice Entry</span>
+</button>
+</div>
+</section>
+<!-- Main Form -->
+<form class="space-y-10">
+<!-- Item Name -->
+<div class="group">
+<label class="block font-headline text-2xl text-primary mb-2 italic">Item Name</label>
+<input class="w-full bg-surface-container-highest border-0 border-b-2 border-outline-variant/30 focus:border-primary px-0 py-4 text-xl font-body transition-colors placeholder:text-on-surface-variant/40 bg-transparent" placeholder="e.g. Heirloom Saffron Infusion" type="text"/>
+</div>
+<!-- Category & Location Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+<div class="space-y-2">
+<label class="block text-xs font-label uppercase tracking-widest text-on-surface-variant font-bold">Category</label>
+<div class="relative">
+<select class="w-full bg-surface-container-low border-0 border-b border-outline-variant/30 focus:ring-0 focus:border-primary py-3 appearance-none cursor-pointer">
+<option>Spices &amp; Seasonings</option>
+<option>Preserves</option>
+<option>Baking Supplies</option>
+<option>Root Vegetables</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 top-3 pointer-events-none text-primary">expand_more</span>
+</div>
+</div>
+<div class="space-y-2">
+<label class="block text-xs font-label uppercase tracking-widest text-on-surface-variant font-bold">Storage Location</label>
+<div class="relative">
+<select class="w-full bg-surface-container-low border-0 border-b border-outline-variant/30 focus:ring-0 focus:border-primary py-3 appearance-none cursor-pointer">
+<option>Cold Cellar</option>
+<option>North Pantry Shelf</option>
+<option>Kitchen Cabinet A</option>
+<option>Fermentation Crocks</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 top-3 pointer-events-none text-primary">location_on</span>
+</div>
+</div>
+</div>
+<!-- Quantity & Unit -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-end">
+<div class="space-y-4">
+<label class="block text-xs font-label uppercase tracking-widest text-on-surface-variant font-bold">Quantity</label>
+<div class="flex items-center gap-6 bg-surface-container-low p-2 rounded-xl w-fit">
+<button class="w-10 h-10 flex items-center justify-center rounded-lg bg-surface-container-highest text-primary hover:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined">remove</span>
+</button>
+<span class="text-xl font-bold min-w-[2rem] text-center">1</span>
+<button class="w-10 h-10 flex items-center justify-center rounded-lg bg-primary text-on-primary hover:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined">add</span>
+</button>
+</div>
+</div>
+<div class="space-y-2">
+<label class="block text-xs font-label uppercase tracking-widest text-on-surface-variant font-bold">Unit</label>
+<div class="relative">
+<select class="w-full bg-surface-container-low border-0 border-b border-outline-variant/30 focus:ring-0 focus:border-primary py-3 appearance-none cursor-pointer">
+<option>Jars (500ml)</option>
+<option>Bottles</option>
+<option>Packs</option>
+<option>Grams</option>
+<option>Kilograms</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 top-3 pointer-events-none text-primary">straighten</span>
+</div>
+</div>
+</div>
+<!-- Dates -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+<div class="space-y-2">
+<label class="block text-xs font-label uppercase tracking-widest text-on-surface-variant font-bold">Produced On</label>
+<div class="relative group">
+<input class="w-full bg-surface-container-low border-0 border-b border-outline-variant/30 focus:ring-0 focus:border-primary py-3" type="date"/>
+<span class="material-symbols-outlined absolute right-2 top-3 pointer-events-none text-primary/60 group-focus-within:text-primary">calendar_today</span>
+</div>
+</div>
+<div class="space-y-2">
+<label class="block text-xs font-label uppercase tracking-widest text-on-surface-variant font-bold text-tertiary">Expires By</label>
+<div class="relative group">
+<input class="w-full bg-surface-container-low border-0 border-b border-tertiary/20 focus:ring-0 focus:border-tertiary py-3" type="date"/>
+<span class="material-symbols-outlined absolute right-2 top-3 pointer-events-none text-tertiary/60 group-focus-within:text-tertiary">event_busy</span>
+</div>
+</div>
+</div>
+<!-- Advanced Options (Collapsible Feel) -->
+<div class="pt-6 border-t border-outline-variant/10">
+<div class="flex items-center justify-between mb-6">
+<h3 class="font-headline text-xl text-primary italic">Additional Archives</h3>
+<span class="material-symbols-outlined text-outline">stat_minus_1</span>
+</div>
+<div class="space-y-8">
+<div class="flex items-center justify-between p-4 bg-tertiary-fixed/30 rounded-xl">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-tertiary">notifications_active</span>
+<div>
+<p class="text-sm font-bold text-tertiary">Low Stock Alert</p>
+<p class="text-xs text-on-surface-variant">Notify when below 2 units</p>
+</div>
+</div>
+<div class="w-12 h-6 bg-tertiary/20 rounded-full relative cursor-pointer">
+<div class="absolute right-1 top-1 w-4 h-4 bg-tertiary rounded-full"></div>
+</div>
+</div>
+<div class="space-y-2">
+<label class="block text-xs font-label uppercase tracking-widest text-on-surface-variant font-bold">Provenance &amp; Notes</label>
+<textarea class="w-full bg-surface-container-low border-0 border-b border-outline-variant/30 focus:ring-0 focus:border-primary py-3 resize-none italic" placeholder="Record details of harvest, grower, or specific batch characteristics..." rows="3"></textarea>
+</div>
+</div>
+</div>
+</form>
+<!-- Final Action -->
+<div class="flex flex-col items-center gap-4 py-8">
+<button class="bg-primary text-on-primary px-12 py-5 rounded-xl font-headline text-2xl shadow-xl hover:-translate-y-1 transition-all duration-300 active:scale-95 group flex items-center gap-4">
+<span>Commit to Archive</span>
+<span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">history_edu</span>
+</button>
+<p class="text-on-surface-variant text-xs uppercase tracking-tighter">Hand-indexed into the family ledger</p>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 pb-6 pt-2 bg-[#fcf9f0]/80 dark:bg-[#1c1c17]/80 backdrop-blur-md shadow-[0_-4px_24px_rgba(28,28,23,0.04)] rounded-t-[1.5rem]">
+<div class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#a69d94] px-4 py-2 hover:text-[#442a22] dark:hover:text-[#fcf9f0] transition-all duration-300">
+<span class="material-symbols-outlined">inventory_2</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[11px] font-medium uppercase tracking-widest mt-1">Pantry</span>
+</div>
+<div class="flex flex-col items-center justify-center bg-[#e5e2da] dark:bg-[#3e3e37] text-[#442a22] dark:text-[#fcf9f0] rounded-2xl px-4 py-2 scale-105 transition-all duration-300">
+<span class="material-symbols-outlined">add_circle</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[11px] font-medium uppercase tracking-widest mt-1">Add</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#a69d94] px-4 py-2 hover:text-[#442a22] dark:hover:text-[#fcf9f0] transition-all duration-300">
+<span class="material-symbols-outlined">menu_book</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[11px] font-medium uppercase tracking-widest mt-1">Journal</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#a69d94] px-4 py-2 hover:text-[#442a22] dark:hover:text-[#fcf9f0] transition-all duration-300">
+<span class="material-symbols-outlined">settings</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[11px] font-medium uppercase tracking-widest mt-1">Settings</span>
+</div>
+</nav>
+</body></html>

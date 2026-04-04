@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Profile - Pantry Archive</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&amp;family=Plus+Jakarta+Sans:wght@200..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "secondary-fixed-dim": "#bbce95",
+                        "tertiary-fixed-dim": "#ffb59e",
+                        "inverse-on-surface": "#f4f1e8",
+                        "surface-tint": "#77574d",
+                        "primary-container": "#5d4037",
+                        "on-background": "#1c1c17",
+                        "primary-fixed-dim": "#e7bdb1",
+                        "on-primary-fixed": "#2c160e",
+                        "surface-container-lowest": "#ffffff",
+                        "inverse-surface": "#31312b",
+                        "error": "#ba1a1a",
+                        "on-tertiary-fixed-variant": "#76321c",
+                        "on-primary-container": "#d4ada1",
+                        "error-container": "#ffdad6",
+                        "surface-variant": "#e5e2da",
+                        "outline-variant": "#d4c3be",
+                        "on-tertiary-container": "#fc9d80",
+                        "secondary-fixed": "#d6eaaf",
+                        "outline": "#827470",
+                        "on-secondary-container": "#586839",
+                        "tertiary-fixed": "#ffdbd0",
+                        "on-tertiary-fixed": "#3a0b00",
+                        "on-tertiary": "#ffffff",
+                        "on-secondary-fixed": "#131f00",
+                        "surface-bright": "#fcf9f0",
+                        "surface-dim": "#dddad1",
+                        "on-surface": "#1c1c17",
+                        "tertiary": "#591d08",
+                        "on-secondary": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "tertiary-container": "#76331d",
+                        "secondary": "#546435",
+                        "surface-container": "#f1eee5",
+                        "surface": "#fcf9f0",
+                        "inverse-primary": "#e7bdb1",
+                        "primary-fixed": "#ffdbd0",
+                        "surface-container-low": "#f6f3ea",
+                        "surface-container-high": "#ebe8df",
+                        "on-primary-fixed-variant": "#5d4037",
+                        "on-error": "#ffffff",
+                        "background": "#fcf9f0",
+                        "on-surface-variant": "#504441",
+                        "secondary-container": "#d4e7ac",
+                        "on-secondary-fixed-variant": "#3c4c20",
+                        "primary": "#442a22",
+                        "surface-container-highest": "#e5e2da",
+                        "on-primary": "#ffffff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "1rem",
+                        "xl": "1.5rem",
+                        "full": "9999px"
+                    },
+                    "fontFamily": {
+                        "headline": ["Newsreader"],
+                        "body": ["Plus Jakarta Sans"],
+                        "label": ["Plus Jakarta Sans"]
+                    }
+                },
+            },
+        }
+    </script>
+<style>body {
+    background-color: #fcf9f0;
+    background-image: url(https://lh3.googleusercontent.com/aida-public/AB6AXuDEkdoitPGpIZI4VoQyq3eMwSDXmjPQtBwSANs7MCJOXFNFku8GXOvjHwjXi18jEKQSKjl_by6hUgnlZK92eC_2hLcZRQGGG5bYxMnAXdv9DgADM-EChYcsvLI00OnNOYWCPZq0lVJSFBeg-atwA1viFJFtfAhlbJ9dZFLRaijorKFUOfv-pYSvLMavil_dxo8lzC4I-9TQXLs7QKzRCl61FfmLTOIay7vqzyt90Y2-1fVK8y2CnktGnl-YjPxiJlNCYUlwy2qubCU);
+    background-attachment: fixed
+    }
+.material-symbols-outlined {
+    font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 24
+    }
+.parchment-overlay::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    background: rgba(255, 255, 255, 0.02);
+    z-index: 9999
+    }</style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="font-body text-on-surface parchment-overlay">
+<!-- TopAppBar -->
+<nav class="w-full top-0 sticky z-50 no-border bg-[#f6f3ea] dark:bg-[#2a2620] flex justify-between items-center px-6 py-4 w-full">
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-primary dark:text-[#f6f3ea] cursor-pointer">menu</span>
+<span class="font-['Newsreader'] italic font-medium text-2xl font-serif text-[#442a22] dark:text-[#f6f3ea]">Pantry Archive</span>
+</div>
+<div class="w-10 h-10 rounded-full overflow-hidden bg-surface-container-highest flex items-center justify-center">
+<img alt="User profile photo" class="w-full h-full object-cover" data-alt="Close-up portrait of an elegant mature woman with refined features, soft studio lighting, painterly archival aesthetic" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAFdotT1RotS0Yt6Y601sGhQta-bBhClRMWvuNBefjtZfadLOP-TGpog0-zxZkQ64ub4i02OUTFW0jLhmn8-ZMhgFcGwwTOLe2nckGjQDw0yY0nimmm-_-3M5n_zFnSt64lkwxrVGYiz_GobY9vdbjR9zGq8atJy_coNNLQUTsqe2ctn5Nvfpflb9m2EaNkJgeXWOJ250W2lfbc_SAVQSRNjZCX__jg1XVQ1ltbbkWdfWPnRjjbUp9uBfOwgEMnhN6y264eeYUJMi0"/>
+</div>
+</nav>
+<main class="max-w-4xl mx-auto px-6 pt-12 pb-32">
+<!-- Header Section: The Curator -->
+<header class="flex flex-col md:flex-row items-center md:items-end gap-8 mb-16 relative">
+<div class="relative group">
+<div class="w-48 h-48 rounded-full p-1.5 bg-surface-container-highest shadow-sm">
+<img alt="Curator Portrait" class="w-full h-full rounded-full object-cover border-4 border-surface" data-alt="Detailed professional portrait of Eleanor Vance, a sophisticated head of house, warm lighting, soft vintage grain, high-end editorial style" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAdFPWQsx-izdbk1Q4M_Y8btxewruAKVywJ6aSRbIAxjOTohEiy73ap0gxiMhOVJJdgokPGAis8PpehTwFirZwSDEX9LTRYRs-Qt4Ol3ZvncttVcHD6GQN_sVr0KdExoiLV7Y5Yl6WMmuKIhXy0wiWgVccoMeMEN6MezMGfKTfF7jrLBSQXUAUozscKT9t1uwwTVbJJQer7-n59BzAdT7QI13_g0bpAqLAUWFl-psxqrgkW5-gr676WEcT4MrOUBqneVEOazDR9hGU"/>
+</div>
+<div class="absolute -bottom-2 -right-2 bg-primary text-on-primary p-3 rounded-full shadow-lg">
+<span class="material-symbols-outlined text-xl">camera_enhance</span>
+</div>
+</div>
+<div class="text-center md:text-left space-y-1">
+<p class="font-label text-xs uppercase tracking-[0.2em] text-on-surface-variant font-semibold">Head of House</p>
+<h1 class="font-headline text-5xl md:text-6xl text-primary italic font-medium tracking-tight">Eleanor Vance</h1>
+<div class="flex items-center justify-center md:justify-start gap-2 text-on-surface-variant pt-2">
+<span class="material-symbols-outlined text-sm">history_edu</span>
+<span class="text-sm font-label italic">Archivist since 2023</span>
+</div>
+</div>
+</header>
+<div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+<!-- Section 1: The Family Archive -->
+<section class="md:col-span-12">
+<h2 class="font-headline text-2xl text-primary mb-6 italic">The Family Archive</h2>
+<div class="bg-surface-container-low rounded-xl p-8 flex flex-col md:flex-row justify-between items-center gap-8 relative overflow-hidden group hover:bg-surface-container-high transition-colors duration-300">
+<div class="absolute top-0 right-0 opacity-[0.03] pointer-events-none">
+<span class="material-symbols-outlined text-[12rem] -mr-8 -mt-8" style="font-variation-settings: 'FILL' 1;">castle</span>
+</div>
+<div class="flex items-center gap-6 z-10">
+<div class="w-20 h-20 rounded-xl bg-secondary-container flex items-center justify-center text-on-secondary-container">
+<span class="material-symbols-outlined text-4xl">home_filled</span>
+</div>
+<div>
+<h3 class="font-headline text-3xl text-primary">The Vance Manor</h3>
+<p class="font-label text-sm text-on-surface-variant mt-1 flex items-center gap-2">
+<span class="material-symbols-outlined text-sm">group</span>
+                                4 Active Members
+                            </p>
+</div>
+</div>
+<button class="z-10 bg-primary text-on-primary px-8 py-4 rounded-xl font-label font-bold text-sm flex items-center gap-2 hover:-translate-y-0.5 transition-transform duration-300 shadow-sm">
+<span class="material-symbols-outlined text-sm">person_add</span>
+                        Invite New Member
+                    </button>
+</div>
+</section>
+<!-- Section 2: Archival Contribution (Bento Stats) -->
+<section class="md:col-span-12 mt-4">
+<h2 class="font-headline text-2xl text-primary mb-6 italic">Archival Contribution</h2>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<!-- Stat 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant/10 rounded-xl p-6 flex flex-col justify-between h-40">
+<div class="flex justify-between items-start">
+<span class="font-label text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">Items Registered</span>
+<span class="material-symbols-outlined text-primary-container">inventory_2</span>
+</div>
+<div class="space-y-1">
+<p class="font-headline text-4xl text-primary">142</p>
+<div class="w-full h-1 bg-surface-container rounded-full overflow-hidden">
+<div class="w-3/4 h-full bg-primary"></div>
+</div>
+</div>
+</div>
+<!-- Stat 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant/10 rounded-xl p-6 flex flex-col justify-between h-40">
+<div class="flex justify-between items-start">
+<span class="font-label text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">Spending this Month</span>
+<span class="material-symbols-outlined text-secondary">payments</span>
+</div>
+<div>
+<p class="font-headline text-4xl text-primary">¥1,280</p>
+<p class="text-[11px] text-secondary font-bold flex items-center gap-1 mt-1">
+<span class="material-symbols-outlined text-xs">arrow_downward</span>
+                                12% from last month
+                            </p>
+</div>
+</div>
+<!-- Stat 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant/10 rounded-xl p-6 flex flex-col justify-between h-40">
+<div class="flex justify-between items-start">
+<span class="font-label text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">Waste Saved</span>
+<span class="material-symbols-outlined text-tertiary">eco</span>
+</div>
+<div class="space-y-1">
+<p class="font-headline text-4xl text-primary">85%</p>
+<div class="flex gap-1">
+<div class="flex-1 h-1.5 rounded-full bg-secondary-fixed"></div>
+<div class="flex-1 h-1.5 rounded-full bg-secondary-fixed"></div>
+<div class="flex-1 h-1.5 rounded-full bg-secondary-fixed"></div>
+<div class="flex-1 h-1.5 rounded-full bg-surface-variant"></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 3: Archive Tools -->
+<section class="md:col-span-12 mt-4">
+<h2 class="font-headline text-2xl text-primary mb-6 italic">Archive Tools</h2>
+<div class="bg-surface-container-low rounded-xl overflow-hidden">
+<div class="divide-y divide-outline-variant/10">
+<!-- Tool Item -->
+<div class="flex items-center justify-between p-5 hover:bg-[#e5e2da] transition-all duration-300 cursor-pointer group">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">file_export</span>
+</div>
+<span class="font-label text-sm font-medium text-primary">Export JSON/Excel</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-1 transition-transform">chevron_right</span>
+</div>
+<!-- Tool Item -->
+<div class="flex items-center justify-between p-5 hover:bg-[#e5e2da] transition-all duration-300 cursor-pointer group">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">cloud_sync</span>
+</div>
+<span class="font-label text-sm font-medium text-primary">Cloud Backup History</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-1 transition-transform">chevron_right</span>
+</div>
+<!-- Tool Item -->
+<div class="flex items-center justify-between p-5 hover:bg-[#e5e2da] transition-all duration-300 cursor-pointer group">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">contrast</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label text-sm font-medium text-primary">Theme Preferences</span>
+<span class="text-[10px] text-on-surface-variant font-bold uppercase tracking-tighter">Dark/Light Mode</span>
+</div>
+</div>
+<div class="bg-surface-variant px-3 py-1 rounded-full text-[11px] font-bold text-on-surface-variant">Light</div>
+</div>
+<!-- Tool Item -->
+<div class="flex items-center justify-between p-5 hover:bg-[#e5e2da] transition-all duration-300 cursor-pointer group">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">notifications_active</span>
+</div>
+<span class="font-label text-sm font-medium text-primary">Notification Settings</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-1 transition-transform">chevron_right</span>
+</div>
+</div>
+</div>
+</section>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 pb-6 pt-2 bg-[#fcf9f0]/80 dark:bg-[#1c1c17]/80 backdrop-blur-xl z-50 rounded-t-[1.5rem] shadow-[0_-4px_24px_rgba(28,28,23,0.04)]">
+<a class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#a0948d] px-5 py-2.5 scale-95 active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined">inventory_2</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[11px] uppercase tracking-wider mt-1">Inventory</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#a0948d] px-5 py-2.5 scale-95 active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined">history_edu</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[11px] uppercase tracking-wider mt-1">Archive</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#a0948d] px-5 py-2.5 scale-95 active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined">analytics</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[11px] uppercase tracking-wider mt-1">Stats</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-[#e5e2da] dark:bg-[#3d3830] text-[#442a22] dark:text-[#fcf9f0] rounded-2xl px-5 py-2.5 scale-95 active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">settings</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[11px] uppercase tracking-wider mt-1 font-bold">Settings</span>
+</a>
+</nav>
+</body></html>

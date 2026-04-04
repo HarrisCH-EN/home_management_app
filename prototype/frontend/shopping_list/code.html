@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Pantry Replenishment - Heirloom Pantry</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&amp;family=Plus+Jakarta+Sans:wght@200..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-secondary-container": "#586839",
+                    "surface-tint": "#77574d",
+                    "error-container": "#ffdad6",
+                    "on-secondary-fixed": "#131f00",
+                    "surface-dim": "#dddad1",
+                    "on-error": "#ffffff",
+                    "on-primary-container": "#d4ada1",
+                    "tertiary-fixed-dim": "#ffb59e",
+                    "primary": "#442a22",
+                    "on-background": "#1c1c17",
+                    "secondary-container": "#d4e7ac",
+                    "on-surface": "#1c1c17",
+                    "primary-fixed-dim": "#e7bdb1",
+                    "on-secondary": "#ffffff",
+                    "inverse-surface": "#31312b",
+                    "on-tertiary-container": "#fc9d80",
+                    "secondary": "#546435",
+                    "outline-variant": "#d4c3be",
+                    "surface": "#fcf9f0",
+                    "on-primary-fixed": "#2c160e",
+                    "outline": "#827470",
+                    "surface-bright": "#fcf9f0",
+                    "on-tertiary-fixed": "#3a0b00",
+                    "on-primary": "#ffffff",
+                    "error": "#ba1a1a",
+                    "surface-container-high": "#ebe8df",
+                    "surface-container-lowest": "#ffffff",
+                    "primary-fixed": "#ffdbd0",
+                    "secondary-fixed-dim": "#bbce95",
+                    "inverse-primary": "#e7bdb1",
+                    "on-error-container": "#93000a",
+                    "inverse-on-surface": "#f4f1e8",
+                    "surface-container-highest": "#e5e2da",
+                    "surface-variant": "#e5e2da",
+                    "on-surface-variant": "#504441",
+                    "surface-container": "#f1eee5",
+                    "surface-container-low": "#f6f3ea",
+                    "tertiary-fixed": "#ffdbd0",
+                    "background": "#fcf9f0",
+                    "on-tertiary": "#ffffff",
+                    "primary-container": "#5d4037",
+                    "tertiary": "#591d08",
+                    "tertiary-container": "#76331d",
+                    "on-primary-fixed-variant": "#5d4037",
+                    "on-secondary-fixed-variant": "#3c4c20",
+                    "on-tertiary-fixed-variant": "#76321c",
+                    "secondary-fixed": "#d6eaaf"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "1rem",
+                    "xl": "1.5rem",
+                    "full": "9999px"
+            },
+            "fontFamily": {
+                    "headline": ["Newsreader", "serif"],
+                    "body": ["Plus Jakarta Sans", "sans-serif"],
+                    "label": ["Plus Jakarta Sans", "sans-serif"]
+            }
+          },
+        },
+      }
+    </script>
+<style>.noise-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0.02;
+    z-index: 9999;
+    background-image: url(https://lh3.googleusercontent.com/aida-public/AB6AXuDLkBD4ao_bgWeXPwaw2dkq5u0BFvjIq4AaLv65nEEm85qr_uBWrOEYCj5PqDBUiWyAFZYC6I9qEeYtXmWShdeqkxrWYiqvawKqEtkjdwt5hHp5xJJQZ-77S08mxQXvO-44tBkOdZl3CrKT-pMyR2h25oczE6Tonec3wloECbbqAqROyv3-KFjkzo2QgsPWIJ77DKd8fwFUJXI7baNH7fQB3Fl-jcCP3-Nffef9p69V6e1RqEO1NiZubWLxjtoIe88yyh_eOlr9JSk)
+    }
+.parchment-glow {
+    box-shadow: 0 0 40px rgba(68, 42, 34, 0.03)
+    }
+.strikethrough-ink {
+    position: relative
+    }
+.strikethrough-ink::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 100%;
+    height: 2px;
+    background: #5d4037;
+    opacity: 0.4;
+    transform: rotate(-1deg)
+    }</style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background font-body text-on-surface selection:bg-secondary-fixed">
+<div class="noise-overlay"></div>
+<!-- TopAppBar -->
+<header class="bg-[#fcf9f0] dark:bg-[#1c1c17] shadow-[0_24px_24px_-12px_rgba(28,28,23,0.04)] fixed top-0 w-full z-50 flex justify-between items-center px-6 py-4">
+<div class="flex items-center gap-4">
+<button class="text-[#442a22] dark:text-[#f6f3ea] hover:translate-y-[-2px] transition-transform duration-300">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<h1 class="font-newsreader text-2xl font-bold text-[#442a22] dark:text-[#f6f3ea] tracking-tight">Pantry Archive</h1>
+</div>
+<div class="flex items-center gap-4">
+<img class="w-10 h-10 rounded-full object-cover border-2 border-surface-container-high shadow-sm" data-alt="Portrait of an elegant woman with a warm smile, wearing a vintage-style linen shirt, soft natural indoor lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDdDhY-QRbu8WdqjxkhaABnJogLnGXQIWAg7YziX_znnOX879MmBcsvoLAOFsbWuqDLsE-aCgOVESkC815mogCz0Oc4mbNTVO4Pi8deOII2p3HmOfQor60yCvmueJ7y7XXXP11X8t4eoSLUWURKfItiJGRKCDIT7bM47qdd7pTIbfioFL5I1AG9l4qdL2yTmFjtNf6ezOvVEnN8AqQbAfHClBoTwoU1CupzOJxunPUn4172tuDLubbrdzBr2DkVHbLMQgA2_Sc-QoM"/>
+</div>
+</header>
+<main class="pt-24 pb-32 px-6 max-w-2xl mx-auto">
+<!-- Hero Section -->
+<section class="mb-12">
+<h2 class="font-headline italic text-4xl text-primary font-medium mb-2">Pantry Replenishment</h2>
+<p class="font-body text-on-surface-variant opacity-80 text-sm tracking-wide">A curated ledger of household essentials and culinary needs.</p>
+</section>
+<!-- Action Grid -->
+<div class="grid grid-cols-2 gap-4 mb-10">
+<button class="bg-primary text-on-primary rounded-xl py-4 px-6 flex items-center justify-center gap-2 hover:translate-y-[-2px] transition-transform duration-300 shadow-sm">
+<span class="material-symbols-outlined text-xl">add_circle</span>
+<span class="font-label font-bold uppercase tracking-widest text-[11px]">Add Manual Item</span>
+</button>
+<button class="bg-secondary-container text-on-secondary-container rounded-xl py-4 px-6 flex items-center justify-center gap-2 hover:translate-y-[-2px] transition-transform duration-300 shadow-sm">
+<span class="material-symbols-outlined text-xl">auto_awesome</span>
+<span class="font-label font-bold uppercase tracking-widest text-[11px]">Auto-Add Low Stock</span>
+</button>
+</div>
+<!-- Active List -->
+<div class="space-y-4 mb-16">
+<h3 class="font-headline text-xl text-primary-container mb-4 flex items-center gap-2">
+<span class="material-symbols-outlined text-lg">pending_actions</span>
+                Current Requirements
+            </h3>
+<!-- List Item 1 -->
+<div class="group bg-surface-container-low rounded-lg p-5 flex items-center justify-between parchment-glow hover:bg-surface-container transition-colors duration-300">
+<div class="flex items-center gap-4">
+<div class="w-6 h-6 rounded-md border-2 border-outline-variant flex items-center justify-center cursor-pointer hover:border-primary transition-colors"></div>
+<div>
+<p class="font-headline text-lg text-primary leading-tight">Whole Milk (2 cartons)</p>
+<div class="flex items-center gap-2 mt-1">
+<span class="font-label text-[10px] uppercase tracking-tighter text-on-surface-variant opacity-60">Added by</span>
+<span class="bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded-full text-[10px] font-bold">Eleanor</span>
+</div>
+</div>
+</div>
+<div class="opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-outline cursor-pointer hover:text-error">delete_outline</span>
+</div>
+</div>
+<!-- List Item 2 -->
+<div class="group bg-surface-container-low rounded-lg p-5 flex items-center justify-between parchment-glow hover:bg-surface-container transition-colors duration-300">
+<div class="flex items-center gap-4">
+<div class="w-6 h-6 rounded-md border-2 border-outline-variant flex items-center justify-center cursor-pointer"></div>
+<div>
+<p class="font-headline text-lg text-primary leading-tight">Pain Relief Pills (1 pack)</p>
+<div class="flex items-center gap-2 mt-1">
+<span class="font-label text-[10px] uppercase tracking-tighter text-on-surface-variant opacity-60">Added by</span>
+<span class="bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded-full text-[10px] font-bold">Arthur</span>
+</div>
+</div>
+</div>
+<div class="opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-outline cursor-pointer hover:text-error">delete_outline</span>
+</div>
+</div>
+<!-- List Item 3 -->
+<div class="group bg-surface-container-low rounded-lg p-5 flex items-center justify-between parchment-glow hover:bg-surface-container transition-colors duration-300">
+<div class="flex items-center gap-4">
+<div class="w-6 h-6 rounded-md border-2 border-outline-variant flex items-center justify-center cursor-pointer"></div>
+<div>
+<p class="font-headline text-lg text-primary leading-tight">Olive Oil</p>
+<div class="flex items-center gap-2 mt-1">
+<span class="font-label text-[10px] uppercase tracking-tighter text-on-surface-variant opacity-60">Added by</span>
+<span class="bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded-full text-[10px] font-bold">System</span>
+</div>
+</div>
+</div>
+<div class="opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-outline cursor-pointer hover:text-error">delete_outline</span>
+</div>
+</div>
+</div>
+<!-- Completed Section -->
+<div class="space-y-4 opacity-60 grayscale-[0.3]">
+<h3 class="font-headline text-xl text-on-surface-variant mb-4 flex items-center gap-2">
+<span class="material-symbols-outlined text-lg">verified</span>
+                Procured &amp; Archived
+            </h3>
+<div class="bg-surface-container-highest rounded-lg p-4 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="w-6 h-6 bg-primary text-on-primary rounded-md flex items-center justify-center">
+<span class="material-symbols-outlined text-sm">check</span>
+</div>
+<div>
+<p class="font-headline text-lg text-primary strikethrough-ink">Sea Salt Flakes</p>
+<span class="font-label text-[10px] uppercase tracking-widest text-on-surface-variant">Archived 2 hours ago</span>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-highest rounded-lg p-4 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="w-6 h-6 bg-primary text-on-primary rounded-md flex items-center justify-center">
+<span class="material-symbols-outlined text-sm">check</span>
+</div>
+<div>
+<p class="font-headline text-lg text-primary strikethrough-ink">Artisan Coffee Beans</p>
+<span class="font-label text-[10px] uppercase tracking-widest text-on-surface-variant">Archived Yesterday</span>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 pb-6 pt-3 bg-[#fcf9f0]/80 dark:bg-[#1c1c17]/80 backdrop-blur-xl z-50 rounded-t-[1.5rem] shadow-[0_-8px_24px_rgba(28,28,23,0.04)]">
+<a class="flex flex-col items-center justify-center text-[#442a22]/50 dark:text-[#f6f3ea]/50 px-5 py-2 hover:bg-[#f6f3ea] dark:hover:bg-[#2a2a24] transition-all active:scale-95 duration-200" href="#">
+<span class="material-symbols-outlined">home_storage</span>
+<span class="font-plus-jakarta text-[11px] font-bold uppercase tracking-widest mt-1">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#442a22]/50 dark:text-[#f6f3ea]/50 px-5 py-2 hover:bg-[#f6f3ea] dark:hover:bg-[#2a2a24] transition-all active:scale-95 duration-200" href="#">
+<span class="material-symbols-outlined">inventory_2</span>
+<span class="font-plus-jakarta text-[11px] font-bold uppercase tracking-widest mt-1">Inventory</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-[#e5e2da] dark:bg-[#442a22] text-[#442a22] dark:text-[#f6f3ea] rounded-2xl px-5 py-2 scale-105 active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">receipt_long</span>
+<span class="font-plus-jakarta text-[11px] font-bold uppercase tracking-widest mt-1">Shopping</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#442a22]/50 dark:text-[#f6f3ea]/50 px-5 py-2 hover:bg-[#f6f3ea] dark:hover:bg-[#2a2a24] transition-all active:scale-95 duration-200" href="#">
+<span class="material-symbols-outlined">person_2</span>
+<span class="font-plus-jakarta text-[11px] font-bold uppercase tracking-widest mt-1">Profile</span>
+</a>
+</nav>
+</body></html>

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&amp;family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "secondary-fixed-dim": "#bbce95",
+                    "on-secondary-fixed": "#131f00",
+                    "on-primary-container": "#d4ada1",
+                    "error": "#ba1a1a",
+                    "outline-variant": "#d4c3be",
+                    "on-primary-fixed-variant": "#5d4037",
+                    "secondary-fixed": "#d6eaaf",
+                    "on-tertiary-container": "#fc9d80",
+                    "tertiary": "#591d08",
+                    "on-error-container": "#93000a",
+                    "on-secondary-container": "#586839",
+                    "on-background": "#1c1c17",
+                    "inverse-surface": "#31312b",
+                    "surface-container": "#f1eee5",
+                    "tertiary-container": "#76331d",
+                    "secondary": "#546435",
+                    "primary-fixed-dim": "#e7bdb1",
+                    "tertiary-fixed": "#ffdbd0",
+                    "surface-container-lowest": "#ffffff",
+                    "primary": "#442a22",
+                    "surface-container-low": "#f6f3ea",
+                    "surface-container-high": "#ebe8df",
+                    "primary-fixed": "#ffdbd0",
+                    "on-error": "#ffffff",
+                    "primary-container": "#5d4037",
+                    "on-secondary": "#ffffff",
+                    "secondary-container": "#d4e7ac",
+                    "on-primary": "#ffffff",
+                    "background": "#fcf9f0",
+                    "tertiary-fixed-dim": "#ffb59e",
+                    "on-surface-variant": "#504441",
+                    "on-tertiary-fixed-variant": "#76321c",
+                    "on-surface": "#1c1c17",
+                    "on-secondary-fixed-variant": "#3c4c20",
+                    "inverse-primary": "#e7bdb1",
+                    "surface-variant": "#e5e2da",
+                    "on-tertiary": "#ffffff",
+                    "inverse-on-surface": "#f4f1e8",
+                    "surface-dim": "#dddad1",
+                    "surface-container-highest": "#e5e2da",
+                    "surface-bright": "#fcf9f0",
+                    "outline": "#827470",
+                    "error-container": "#ffdad6",
+                    "surface": "#fcf9f0",
+                    "on-primary-fixed": "#2c160e",
+                    "surface-tint": "#77574d",
+                    "on-tertiary-fixed": "#3a0b00"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "1rem",
+                    "xl": "1.5rem",
+                    "full": "9999px"
+            },
+            "fontFamily": {
+                    "headline": ["Newsreader"],
+                    "body": ["Plus Jakarta Sans"],
+                    "label": ["Plus Jakarta Sans"]
+            }
+          },
+        },
+      }
+    </script>
+<style>body {
+    background-color: #fcf9f0;
+    background-image: url(https://lh3.googleusercontent.com/aida-public/AB6AXuBoYlMwnUpoKjZRg9FA_NDbWqpjSkYP5sV9f-iD_zSbXiZRlZxXEN76rQlUTUkgsHt_uQYRv5RHiiM5Sp9Ltgg9fTzoDWgcS9TVf4lk5Svq56uHD9xlQsSieuI8LlwqsoneWyj3FaiNxljvXTpOgoY-_jsHeCgp_LDHahwUT49yUviWUWCbVmc1JTY3-k7CnD_yNQvevJUlxGEAjC8D2onGcm2Qj9ZfrPwOcau4Uq_XadL-LffvmXGgjbAfkL1ngLAhoiDZ61_z68k);
+    background-blend-mode: multiply
+    }
+.glass-nav {
+    backdrop-filter: blur(12px)
+    }</style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="font-body text-on-background min-h-screen pb-32">
+<!-- TopAppBar -->
+<header class="w-full top-0 sticky z-40 bg-[#fcf9f0] dark:bg-[#1c1c17]">
+<div class="flex items-center justify-between px-6 py-4 w-full">
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-[#442a22] dark:text-[#f6f3ea] cursor-pointer" data-icon="menu">menu</span>
+<h1 class="font-['Newsreader'] italic font-medium text-2xl text-[#442a22] dark:text-[#f6f3ea]">Monthly Audit</h1>
+</div>
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="portrait of a refined gentleman with a neat beard in soft warm library lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBaoc0ERiWgy9uwHnVOct5bat3hOmgyhsp6rO05aao7yEF9MfxDk3IJ0-dhrN7MRIVsZInQlYOkAGBVphmfMXA9hCg-a-bchfcyDpzIN5Zzz3dUBt0IbauYsPlH4uCc_8Bm7xbxIzk7Nd53O14BbujrgavaHjtcLxFzfJKSPX-Q3RixgGLpIIVhVN8BDeLixGbDdRF7arb_zgvzMmqOdZmoqNwxzuYWcleocCpJnAu_G_47DCIJhT6eXsDvuFOJ8H6RZ9Bj5aWvh7o"/>
+</div>
+</div>
+</div>
+</header>
+<main class="max-w-5xl mx-auto px-6 pt-8 space-y-8">
+<!-- Consumption Overview Card & Waste Metric (Bento Style) -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<!-- Main Overview -->
+<div class="md:col-span-2 bg-surface-container-low rounded-xl p-8 flex flex-col justify-between relative overflow-hidden group transition-transform duration-200 hover:translate-y-[-2px]">
+<div class="relative z-10">
+<span class="font-label text-xs uppercase tracking-[0.2em] text-outline mb-4 block">Archive Overview</span>
+<div class="flex flex-col md:flex-row md:items-end gap-8 md:gap-16">
+<div>
+<h2 class="font-headline italic text-4xl text-primary mb-1">$1,248.40</h2>
+<p class="font-label text-sm text-on-surface-variant">Monthly Spend</p>
+</div>
+<div class="hidden md:block h-12 w-[1px] bg-outline-variant/30"></div>
+<div>
+<h2 class="font-headline italic text-4xl text-primary mb-1">142</h2>
+<p class="font-label text-sm text-on-surface-variant">Total Items Consumed</p>
+</div>
+</div>
+</div>
+<!-- Decorative Layer -->
+<div class="absolute -right-8 -bottom-8 opacity-10 group-hover:opacity-20 transition-opacity">
+<span class="material-symbols-outlined text-[160px]" data-icon="history_edu">history_edu</span>
+</div>
+</div>
+<!-- Waste Reduction Metric -->
+<div class="bg-secondary-container rounded-xl p-8 flex flex-col items-center justify-center text-center space-y-4">
+<div class="relative">
+<svg class="w-32 h-32 transform -rotate-90">
+<circle class="text-on-secondary-container/10" cx="64" cy="64" fill="transparent" r="58" stroke="currentColor" stroke-width="8"></circle>
+<circle class="text-secondary" cx="64" cy="64" fill="transparent" r="58" stroke="currentColor" stroke-dasharray="364.4" stroke-dashoffset="54.6" stroke-width="8"></circle>
+</svg>
+<div class="absolute inset-0 flex items-center justify-center">
+<span class="font-headline text-3xl font-bold text-on-secondary-container">85%</span>
+</div>
+</div>
+<div>
+<h3 class="font-label font-bold text-on-secondary-container uppercase tracking-wider text-xs">Waste Saved</h3>
+<p class="font-body text-sm text-on-secondary-container/70 mt-1">Items used before expiration</p>
+</div>
+</div>
+</div>
+<!-- Monthly Trends Chart (Simplified SVG Line Chart) -->
+<section class="bg-surface-container-low rounded-xl p-8">
+<div class="flex justify-between items-center mb-10">
+<h3 class="font-headline text-2xl text-primary">Inventory Fluctuations</h3>
+<div class="flex gap-4">
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-secondary"></span>
+<span class="font-label text-xs text-on-surface-variant uppercase tracking-wider">Usage</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-tertiary"></span>
+<span class="font-label text-xs text-on-surface-variant uppercase tracking-wider">Waste</span>
+</div>
+</div>
+</div>
+<div class="h-64 w-full relative">
+<!-- Simple Vector Path for Chart -->
+<svg class="w-full h-full overflow-visible" preserveaspectratio="none" viewbox="0 0 100 100">
+<path d="M0,80 Q10,75 20,60 T40,65 T60,40 T80,45 T100,20" fill="none" stroke="#546435" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+<path d="M0,90 Q10,88 20,95 T40,85 T60,92 T80,88 T100,95" fill="none" stroke="#591d08" stroke-dasharray="4 4" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+</svg>
+<!-- Grid Lines -->
+<div class="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-10">
+<div class="border-t border-on-surface"></div>
+<div class="border-t border-on-surface"></div>
+<div class="border-t border-on-surface"></div>
+<div class="border-t border-on-surface"></div>
+</div>
+</div>
+<div class="flex justify-between mt-6 px-1">
+<span class="font-label text-[10px] text-outline uppercase">Week 1</span>
+<span class="font-label text-[10px] text-outline uppercase">Week 2</span>
+<span class="font-label text-[10px] text-outline uppercase">Week 3</span>
+<span class="font-label text-[10px] text-outline uppercase">Week 4</span>
+</div>
+</section>
+<!-- Category Breakdown & Waste Statistics -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+<!-- Categories -->
+<div class="space-y-6">
+<h3 class="font-headline text-2xl text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary" data-icon="category">category</span>
+                    Category Utilization
+                </h3>
+<div class="space-y-4">
+<!-- Food -->
+<div class="bg-surface-container rounded-lg p-4 transition-all hover:bg-surface-container-high">
+<div class="flex justify-between items-center mb-3">
+<span class="font-label font-semibold text-primary uppercase tracking-tighter">Food &amp; Provisions</span>
+<span class="font-body text-sm font-bold text-secondary">72% Consumed</span>
+</div>
+<div class="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-secondary w-[72%]"></div>
+</div>
+</div>
+<!-- Medicine -->
+<div class="bg-surface-container rounded-lg p-4 transition-all hover:bg-surface-container-high">
+<div class="flex justify-between items-center mb-3">
+<span class="font-label font-semibold text-primary uppercase tracking-tighter">Medicine Cabinet</span>
+<span class="font-body text-sm font-bold text-secondary">18% Consumed</span>
+</div>
+<div class="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-secondary w-[18%]"></div>
+</div>
+</div>
+<!-- Household -->
+<div class="bg-surface-container rounded-lg p-4 transition-all hover:bg-surface-container-high">
+<div class="flex justify-between items-center mb-3">
+<span class="font-label font-semibold text-primary uppercase tracking-tighter">Household Essentials</span>
+<span class="font-body text-sm font-bold text-secondary">44% Consumed</span>
+</div>
+<div class="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-secondary w-[44%]"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Waste Statistics -->
+<div class="bg-surface-container-low rounded-xl p-8 border border-outline-variant/10">
+<h3 class="font-headline text-2xl text-tertiary mb-6 flex items-center gap-2">
+<span class="material-symbols-outlined" data-icon="warning">warning</span>
+                    Efficiency Leakage
+                </h3>
+<div class="space-y-8">
+<div class="flex items-start gap-4">
+<div class="p-3 bg-tertiary-container/10 rounded-full">
+<span class="material-symbols-outlined text-tertiary" data-icon="event_busy">event_busy</span>
+</div>
+<div>
+<p class="font-label text-xs uppercase text-outline tracking-wider">Expired This Month</p>
+<h4 class="font-headline text-3xl text-primary">12 Items</h4>
+<p class="font-body text-sm text-on-surface-variant mt-1">Mostly organic produce &amp; dairy</p>
+</div>
+</div>
+<div class="flex items-start gap-4">
+<div class="p-3 bg-tertiary-container/10 rounded-full">
+<span class="material-symbols-outlined text-tertiary" data-icon="payments">payments</span>
+</div>
+<div>
+<p class="font-label text-xs uppercase text-outline tracking-wider">Estimated Money Lost</p>
+<h4 class="font-headline text-3xl text-primary">$42.15</h4>
+<p class="font-body text-sm text-on-surface-variant mt-1">Down 15% from last month</p>
+</div>
+</div>
+<div class="pt-4 border-t border-outline-variant/20">
+<button class="w-full py-4 bg-primary text-on-primary rounded-xl font-label text-sm uppercase tracking-widest flex items-center justify-center gap-2 hover:translate-y-[-2px] transition-transform duration-200">
+                            Review Expiry Log
+                            <span class="material-symbols-outlined text-sm" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Suggestion Section -->
+<div class="bg-secondary-container/30 rounded-xl p-6 flex flex-col md:flex-row items-center gap-6">
+<img class="w-24 h-24 object-cover rounded-lg" data-alt="vintage glass apothecary jars filled with spices and dried herbs on a wooden shelf" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA2A7D2iRlwaV5N13Amvuh9PzhhVRIDtziwF1DvnuPR8FdppIlCuUviRYwmxz0zbhcoAIHGEiGPRQvGzQen5tF7Ua0C1jHxJO2nLyX0YG99BDst0TyRL5YLFGLRhNCQXmnIwm1UGLpD2GSPpRUcVLChNS21vEdJ9bfCbWmMViwHQUxbysoJyGdJTtXMaW3ltGFvSLzsB3qyudOcMLvuiLO8dNqXpWafaB4k1QD4EFOGYD7NlcY_MW_ePbeoqKhsRJUz-xmi7YUDJ_U"/>
+<div class="flex-1">
+<h4 class="font-headline text-xl text-on-secondary-container">Curator's Recommendation</h4>
+<p class="font-body text-sm text-on-secondary-container/80 mt-1">Your pantry items are approaching their best-by dates. Consider organizing a "First-In, First-Out" shelf to minimize leakage.</p>
+</div>
+<button class="bg-on-secondary-container text-white px-6 py-3 rounded-full font-label text-xs uppercase tracking-widest">
+                Optimize Now
+            </button>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 pb-6 pt-3 bg-[#f6f3ea]/80 dark:bg-[#1c1c17]/80 backdrop-blur-md z-50 rounded-t-[1.5rem] shadow-[0_-4px_24px_rgba(28,28,23,0.04)]">
+<a class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#d4c3be] px-5 py-2 hover:bg-[#e5e2da] dark:hover:bg-[#2a2a24] rounded-2xl transition-all" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="inventory_2">inventory_2</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[11px] uppercase tracking-wider font-semibold">Inventory</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#d4c3be] px-5 py-2 hover:bg-[#e5e2da] dark:hover:bg-[#2a2a24] rounded-2xl transition-all" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="history_edu">history_edu</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[11px] uppercase tracking-wider font-semibold">Archive</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-[#e5e2da] dark:bg-[#442a22] text-[#442a22] dark:text-[#fcf9f0] rounded-2xl px-5 py-2 scale-105 transition-all" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="query_stats">query_stats</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[11px] uppercase tracking-wider font-semibold">Stats</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#d4c3be] px-5 py-2 hover:bg-[#e5e2da] dark:hover:bg-[#2a2a24] rounded-2xl transition-all" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="settings">settings</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[11px] uppercase tracking-wider font-semibold">Settings</span>
+</a>
+</nav>
+</body></html>

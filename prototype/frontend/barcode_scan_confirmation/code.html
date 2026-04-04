@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&amp;family=Plus+Jakarta+Sans:wght@200..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-primary": "#ffffff",
+                    "primary": "#442a22",
+                    "on-tertiary-container": "#fc9d80",
+                    "on-tertiary-fixed-variant": "#76321c",
+                    "on-error": "#ffffff",
+                    "background": "#fcf9f0",
+                    "outline": "#827470",
+                    "on-surface-variant": "#504441",
+                    "error-container": "#ffdad6",
+                    "on-secondary-fixed-variant": "#3c4c20",
+                    "on-surface": "#1c1c17",
+                    "tertiary-container": "#76331d",
+                    "surface-tint": "#77574d",
+                    "secondary-fixed": "#d6eaaf",
+                    "tertiary": "#591d08",
+                    "surface-bright": "#fcf9f0",
+                    "surface": "#fcf9f0",
+                    "secondary": "#546435",
+                    "on-tertiary": "#ffffff",
+                    "surface-variant": "#e5e2da",
+                    "surface-dim": "#dddad1",
+                    "inverse-surface": "#31312b",
+                    "primary-fixed-dim": "#e7bdb1",
+                    "secondary-fixed-dim": "#bbce95",
+                    "secondary-container": "#d4e7ac",
+                    "surface-container-high": "#ebe8df",
+                    "on-primary-container": "#d4ada1",
+                    "inverse-primary": "#e7bdb1",
+                    "on-secondary-fixed": "#131f00",
+                    "on-error-container": "#93000a",
+                    "outline-variant": "#d4c3be",
+                    "surface-container-low": "#f6f3ea",
+                    "tertiary-fixed": "#ffdbd0",
+                    "surface-container": "#f1eee5",
+                    "on-background": "#1c1c17",
+                    "surface-container-highest": "#e5e2da",
+                    "primary-container": "#5d4037",
+                    "on-tertiary-fixed": "#3a0b00",
+                    "tertiary-fixed-dim": "#ffb59e",
+                    "on-primary-fixed-variant": "#5d4037",
+                    "on-secondary-container": "#586839",
+                    "error": "#ba1a1a",
+                    "primary-fixed": "#ffdbd0",
+                    "on-primary-fixed": "#2c160e",
+                    "surface-container-lowest": "#ffffff",
+                    "inverse-on-surface": "#f4f1e8",
+                    "on-secondary": "#ffffff"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "1rem",
+                    "xl": "1.5rem",
+                    "full": "9999px"
+            },
+            "fontFamily": {
+                    "headline": ["Newsreader", "serif"],
+                    "body": ["Plus Jakarta Sans", "sans-serif"],
+                    "label": ["Plus Jakarta Sans", "sans-serif"]
+            }
+          },
+        },
+      }
+    </script>
+<style>body {
+    font-family: "Plus Jakarta Sans", sans-serif;
+    background-color: #fcf9f0;
+    background-size: 24px 24px
+    }
+.material-symbols-outlined {
+    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24
+    }
+.serif-italic {
+    font-family: "Newsreader", serif;
+    font-style: italic
+    }
+.glass-panel {
+    background: rgba(229, 226, 218, 0.4);
+    backdrop-filter: blur(12px)
+    }
+.parchment-texture {
+    position: relative
+    }
+.parchment-texture::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url(https://lh3.googleusercontent.com/aida-public/AB6AXuBocfzqtOkjePzp6yWjBLmAZm365KSHgczfdvbaUJ_YZbHQpRMEfgCTQ4j-ZKjUQYKb9-jwD1TIUv5u1nya0B-L_bo3PYIC2lrkLZCkinwQHSEtj_5wRgao58rMM-RTTq5TerZonNF96hmF3J449knGo9su04z7k9t6rzx8x89C2M8UhFfcBWck94VbHbTZFFuymDbeyzi8Gcu8lnLrVJShRGgxsFPfHKgFr1KSmRWzyPgZLGIk3fqzoSBhJa-CTSqUFm0UU2RN1Sk);
+    opacity: 0.03;
+    pointer-events: none;
+    z-index: 1
+    }</style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="text-on-surface min-h-screen pb-32">
+<!-- TopAppBar -->
+<header class="w-full top-0 sticky bg-[#fcf9f0] dark:bg-[#1c1c17] z-50">
+<div class="flex items-center justify-between px-6 py-4 w-full">
+<div class="flex items-center gap-4">
+<button class="hover:translate-y-[-2px] transition-transform duration-300 cubic-bezier(0.4, 0, 0.2, 1) transition-all text-[#442a22] dark:text-[#f6f3ea]">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="font-serif text-2xl font-bold italic text-[#442a22] dark:text-[#f6f3ea]">Archive Item</h1>
+</div>
+<div class="font-serif text-xl font-bold text-[#442a22] dark:text-[#f6f3ea]">
+<span class="material-symbols-outlined">more_vert</span>
+</div>
+</div>
+</header>
+<main class="max-w-2xl mx-auto px-6 pt-4 parchment-texture">
+<!-- Product Spotlight -->
+<section class="relative mb-8 mt-4">
+<div class="aspect-[4/3] rounded-xl overflow-hidden shadow-sm surface-container-low relative group">
+<img class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" data-alt="A small glass jar of artisan organic fig jam with a rustic paper label on a wooden pantry shelf with warm sunlight" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBXJuOxQFLtjjEZaKYktfU2E5K7ZRCqPUDmNwxr137zSil6G-TjmY8fDgZg8SVxzQnVFarP1DtBA2OteaBodnRVmD6sEIrCdplGQdLxbYTxguDJuYwhbTdZF1eGaOHsJah5bN1A_tcHMGlLq2DvqaYDuvNFUcFvdOvyTvKGiKqn1gV2iTR1YC31qca5ExWpjeBT9afeZaIAP9IaSULK6NJmXz4S6V24qRiUG1xBLPoBXCK58AbSbFFnfZFpSbqIocDpNufrctqbCd4"/>
+<div class="absolute inset-0 bg-gradient-to-t from-[#442a2244] to-transparent"></div>
+<div class="absolute bottom-4 left-4 bg-secondary-container/90 backdrop-blur-md px-4 py-1 rounded-full flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-on-secondary-container" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-xs font-bold uppercase tracking-widest text-on-secondary-container">Match Confirmed</span>
+</div>
+</div>
+<div class="mt-6 text-center">
+<p class="text-tertiary font-label text-sm font-bold tracking-[0.2em] uppercase mb-1">Estate Reserve</p>
+<h2 class="font-headline text-4xl font-bold text-primary">Organic Fig Jam</h2>
+<p class="font-headline text-xl italic text-on-surface-variant opacity-80">Heirloom Orchards Co.</p>
+</div>
+</section>
+<!-- Scanned Data / Metadata Bento -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+<div class="surface-container-low p-5 rounded-xl flex flex-col justify-between">
+<div>
+<p class="text-[10px] font-bold uppercase tracking-widest text-outline mb-2">Barcode Number</p>
+<p class="font-mono text-lg text-primary tracking-tighter">0 716270 001424</p>
+</div>
+<div class="mt-4 flex items-center gap-2">
+<div class="h-1.5 flex-1 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-secondary w-[98%] rounded-full"></div>
+</div>
+<span class="text-[10px] font-bold text-secondary">98% Match</span>
+</div>
+</div>
+<div class="surface-container-low p-5 rounded-xl border-b-2 border-primary/10">
+<p class="text-[10px] font-bold uppercase tracking-widest text-outline mb-2">Inventory Status</p>
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full border-4 border-secondary-container flex items-center justify-center">
+<div class="w-6 h-6 rounded-full bg-secondary"></div>
+</div>
+<span class="font-headline text-lg font-bold text-primary">Fresh Arrival</span>
+</div>
+</div>
+</div>
+<!-- Editable Form -->
+<section class="space-y-6 mb-12">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- Category -->
+<div class="relative">
+<label class="text-[10px] font-bold uppercase tracking-[0.1em] text-outline ml-1">Category</label>
+<div class="mt-1 flex items-center bg-surface-container-highest/50 px-4 py-3 rounded-lg border-b border-outline-variant/30 focus-within:border-primary transition-colors">
+<span class="material-symbols-outlined text-primary mr-3">grocery</span>
+<input class="bg-transparent border-none p-0 focus:ring-0 w-full font-body text-on-surface" type="text" value="Spreads &amp; Preserves"/>
+</div>
+</div>
+<!-- Storage Location -->
+<div class="relative">
+<label class="text-[10px] font-bold uppercase tracking-[0.1em] text-outline ml-1">Storage Location</label>
+<div class="mt-1 flex items-center bg-surface-container-highest/50 px-4 py-3 rounded-lg border-b border-outline-variant/30 focus-within:border-primary transition-colors">
+<span class="material-symbols-outlined text-primary mr-3">shelves</span>
+<input class="bg-transparent border-none p-0 focus:ring-0 w-full font-body text-on-surface" type="text" value="Main Pantry"/>
+</div>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- Quantity -->
+<div class="relative">
+<label class="text-[10px] font-bold uppercase tracking-[0.1em] text-outline ml-1">Quantity</label>
+<div class="mt-1 flex items-center justify-between bg-surface-container-highest px-4 py-3 rounded-xl">
+<button class="w-8 h-8 rounded-full bg-surface flex items-center justify-center text-primary shadow-sm active:scale-90 transition-transform">
+<span class="material-symbols-outlined">remove</span>
+</button>
+<span class="font-headline text-2xl font-bold">1</span>
+<button class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-sm active:scale-90 transition-transform">
+<span class="material-symbols-outlined">add</span>
+</button>
+</div>
+</div>
+<!-- Expiration -->
+<div class="relative">
+<label class="text-[10px] font-bold uppercase tracking-[0.1em] text-outline ml-1">Estimated Expiration</label>
+<div class="mt-1 flex items-center bg-surface-container-highest/50 px-4 py-3 rounded-lg border-b border-outline-variant/30 focus-within:border-primary transition-colors group">
+<span class="material-symbols-outlined text-tertiary mr-3">calendar_today</span>
+<input class="bg-transparent border-none p-0 focus:ring-0 w-full font-body text-on-surface" type="text" value="Oct 24, 2025"/>
+<span class="material-symbols-outlined text-outline text-sm opacity-0 group-hover:opacity-100 transition-opacity">edit</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Actions -->
+<div class="flex flex-col gap-3">
+<button class="w-full bg-primary text-on-primary py-5 rounded-xl font-body font-bold text-lg shadow-xl shadow-primary/10 hover:translate-y-[-2px] transition-all cubic-bezier(0.4, 0, 0.2, 1) flex items-center justify-center gap-3">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">archive</span>
+                Confirm &amp; Archive
+            </button>
+<button class="w-full bg-surface-container-highest text-primary py-4 rounded-xl font-body font-bold text-sm uppercase tracking-widest hover:bg-outline-variant/20 transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-lg">barcode_scanner</span>
+                Rescan Item
+            </button>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 pt-3 pb-8 bg-[#e5e2da]/80 dark:bg-[#2c2c24]/80 backdrop-blur-xl rounded-t-[1.5rem] shadow-[0_-4px_24px_rgba(28,28,23,0.04)]">
+<!-- Pantry -->
+<div class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#d4c3be] px-5 py-2 hover:bg-[#d4c3be] dark:hover:bg-[#442a22] transition-colors scale-95 active:scale-90 transition-transform">
+<span class="material-symbols-outlined">shelves</span>
+<span class="font-sans text-[11px] font-bold tracking-tight uppercase">Pantry</span>
+</div>
+<!-- Scanner (Active) -->
+<div class="flex flex-col items-center justify-center bg-[#442a22] text-[#fcf9f0] rounded-2xl px-5 py-2 scale-95 active:scale-90 transition-transform">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">barcode_scanner</span>
+<span class="font-sans text-[11px] font-bold tracking-tight uppercase">Scanner</span>
+</div>
+<!-- Log -->
+<div class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#d4c3be] px-5 py-2 hover:bg-[#d4c3be] dark:hover:bg-[#442a22] transition-colors scale-95 active:scale-90 transition-transform">
+<span class="material-symbols-outlined">menu_book</span>
+<span class="font-sans text-[11px] font-bold tracking-tight uppercase">Log</span>
+</div>
+<!-- Curate -->
+<div class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#d4c3be] px-5 py-2 hover:bg-[#d4c3be] dark:hover:bg-[#442a22] transition-colors scale-95 active:scale-90 transition-transform">
+<span class="material-symbols-outlined">settings_suggest</span>
+<span class="font-sans text-[11px] font-bold tracking-tight uppercase">Curate</span>
+</div>
+</nav>
+</body></html>

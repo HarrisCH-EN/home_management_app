@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Pantry Archive - Inventory</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary-container": "#586839",
+                        "surface-tint": "#77574d",
+                        "error-container": "#ffdad6",
+                        "on-secondary-fixed": "#131f00",
+                        "surface-dim": "#dddad1",
+                        "on-error": "#ffffff",
+                        "on-primary-container": "#d4ada1",
+                        "tertiary-fixed-dim": "#ffb59e",
+                        "primary": "#442a22",
+                        "on-background": "#1c1c17",
+                        "secondary-container": "#d4e7ac",
+                        "on-surface": "#1c1c17",
+                        "primary-fixed-dim": "#e7bdb1",
+                        "on-secondary": "#ffffff",
+                        "inverse-surface": "#31312b",
+                        "on-tertiary-container": "#fc9d80",
+                        "secondary": "#546435",
+                        "outline-variant": "#d4c3be",
+                        "surface": "#fcf9f0",
+                        "on-primary-fixed": "#2c160e",
+                        "outline": "#827470",
+                        "surface-bright": "#fcf9f0",
+                        "on-tertiary-fixed": "#3a0b00",
+                        "on-primary": "#ffffff",
+                        "error": "#ba1a1a",
+                        "surface-container-high": "#ebe8df",
+                        "surface-container-lowest": "#ffffff",
+                        "primary-fixed": "#ffdbd0",
+                        "secondary-fixed-dim": "#bbce95",
+                        "inverse-primary": "#e7bdb1",
+                        "on-error-container": "#93000a",
+                        "inverse-on-surface": "#f4f1e8",
+                        "surface-container-highest": "#e5e2da",
+                        "surface-variant": "#e5e2da",
+                        "on-surface-variant": "#504441",
+                        "surface-container": "#f1eee5",
+                        "surface-container-low": "#f6f3ea",
+                        "tertiary-fixed": "#ffdbd0",
+                        "background": "#fcf9f0",
+                        "on-tertiary": "#ffffff",
+                        "primary-container": "#5d4037",
+                        "tertiary": "#591d08",
+                        "tertiary-container": "#76331d",
+                        "on-primary-fixed-variant": "#5d4037",
+                        "on-secondary-fixed-variant": "#3c4c20",
+                        "on-tertiary-fixed-variant": "#76321c",
+                        "secondary-fixed": "#d6eaaf"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "1rem",
+                        "xl": "1.5rem",
+                        "full": "9999px"
+                    },
+                    "fontFamily": {
+                        "headline": ["Newsreader"],
+                        "body": ["Plus Jakarta Sans"],
+                        "label": ["Plus Jakarta Sans"]
+                    }
+                },
+            },
+        }
+    </script>
+<style>body {
+    background-color: #fcf9f0;
+    background-image: url(https://lh3.googleusercontent.com/aida-public/AB6AXuDDt-q_i3W9If9KBG3-We0U1eLNqvZZZvAm-qlJGwwC4Piq-npI4C4G3Fl8G0nCa1CCFyo0VilyQA9zTgWicsfoz3GiKCAWm83j9sMriZsXp8TuvWALTxogZNr5Rk6vRpCbFRqq8AFczM6y__SzMnuX9pGkmyLr2KEr6h5YgJvb92gRYtj1nyI1KUBZF_JrXoNzaOBw7XNL6EEuNOqjE9eFQQsqRS8fTObVxhgN4gWDDRtRFoWoQJQ3BcWD9msfpStGJno9on8kEOA);
+    background-blend-mode: multiply
+    }
+.no-scrollbar::-webkit-scrollbar {
+    display: none
+    }
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none
+    }
+.material-symbols-outlined {
+    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24
+    }</style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="font-body text-on-background min-h-screen flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-[#fcf9f0] dark:bg-[#1c1c17] shadow-[0_24px_24px_-12px_rgba(28,28,23,0.04)] fixed top-0 w-full z-50">
+<div class="flex justify-between items-center px-6 py-4 w-full max-w-7xl mx-auto">
+<div class="flex items-center gap-4">
+<button class="text-[#442a22] dark:text-[#f6f3ea] hover:translate-y-[-2px] transition-transform duration-300">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<h1 class="font-headline italic font-medium text-2xl font-bold text-[#442a22] dark:text-[#f6f3ea] tracking-tight">Pantry Archive</h1>
+</div>
+<div class="flex items-center gap-4">
+<div class="hidden md:flex gap-8 mr-8">
+<a class="font-label text-[#442a22]/60 dark:text-[#f6f3ea]/60 hover:text-[#442a22] transition-colors uppercase tracking-widest text-[11px] font-bold" href="#">Home</a>
+<a class="font-label text-[#442a22] dark:text-[#f6f3ea] hover:text-[#442a22] transition-colors border-b-2 border-primary uppercase tracking-widest text-[11px] font-bold" href="#">Inventory</a>
+<a class="font-label text-[#442a22]/60 dark:text-[#f6f3ea]/60 hover:text-[#442a22] transition-colors uppercase tracking-widest text-[11px] font-bold" href="#">Shopping</a>
+</div>
+<div class="w-10 h-10 rounded-full bg-surface-container-highest overflow-hidden border-2 border-primary/10">
+<img class="w-full h-full object-cover" data-alt="close-up portrait of an elderly person with kind eyes and warm smile in soft natural lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAxKallsGYKfAYtjyBGwFzE1mj8sAK5M5Uq0XUUz4mK0ZiVdOpP1HekRRgo_zBgCR-zcdEPLW3N_BMT8yydZ7Xmm4vMcpLV8fcxOKddbtdyfGjC3kVPGnsWh0csiKcY2C7FAHOFxWwcRE5P7y_u44udGngvzEty5NhPd3LjPIgvzLbZQx6pUz2d88ElC6HosuLOrRfVejLRI_XVUjSmSSF9_FTGG3BARGbX5pEmsE_d7uQAV045xROThjmULSXecLPyylUxLLtKekw"/>
+</div>
+</div>
+</div>
+</header>
+<main class="flex-grow pt-24 pb-32 px-4 md:px-8 max-w-5xl mx-auto w-full">
+<!-- Search and Filters -->
+<section class="mb-10 space-y-6">
+<div class="relative group">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-primary/40">search</span>
+<input class="w-full bg-surface-container-highest border-b border-outline-variant/15 focus:border-primary px-12 py-4 rounded-xl font-body text-primary placeholder:text-primary/30 transition-all outline-none" placeholder="Search the archive..." type="text"/>
+</div>
+<div class="flex flex-col gap-4">
+<div class="flex items-center gap-3 overflow-x-auto no-scrollbar pb-2">
+<span class="text-[11px] font-bold uppercase tracking-widest text-primary/50 whitespace-nowrap">Category:</span>
+<button class="bg-secondary-fixed text-on-secondary-fixed px-5 py-2 rounded-full text-sm font-semibold transition-all hover:translate-y-[-2px]">Food</button>
+<button class="bg-surface-container-highest text-primary/60 px-5 py-2 rounded-full text-sm font-semibold transition-all hover:bg-surface-container-high">Medicine</button>
+<button class="bg-surface-container-highest text-primary/60 px-5 py-2 rounded-full text-sm font-semibold transition-all hover:bg-surface-container-high">Home</button>
+</div>
+<div class="flex items-center gap-3 overflow-x-auto no-scrollbar pb-2">
+<span class="text-[11px] font-bold uppercase tracking-widest text-primary/50 whitespace-nowrap">Location:</span>
+<button class="bg-surface-container-highest text-primary px-5 py-2 rounded-full text-sm font-semibold border-b-2 border-primary/20">Kitchen</button>
+<button class="bg-surface-container-highest text-primary/60 px-5 py-2 rounded-full text-sm font-semibold">Pantry</button>
+<button class="bg-surface-container-highest text-primary/60 px-5 py-2 rounded-full text-sm font-semibold">Storage</button>
+</div>
+</div>
+</section>
+<!-- Inventory List -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- Item Card 1 -->
+<div class="bg-surface-container-low rounded-xl p-5 shadow-[0_4px_12px_rgba(28,28,23,0.02)] border border-outline-variant/5 hover:translate-y-[-2px] transition-all duration-300">
+<div class="flex gap-4 mb-4">
+<div class="w-24 h-24 rounded-lg overflow-hidden bg-surface-container-highest flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="vintage glass jar filled with amber honey on a wooden shelf with soft morning sunlight" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCBUOzvc1XK47L9wYVR3M6ydHVSI5SRW78YY7mETm3OwJCx7iEAem_FrsAwRD-PEmBZqrxEkj8JoMQbGGaTH-CPx0Lkm5OnaKRsoDuIJj8s4UEBFLo5cLPoXs8TJujUQXMKW2-dZIG0S_5SSlDiTfQ7YpbT9pfPrCyNprgu7gMxDRVp4oW-3QgRenWpVZv_Cmo--LXizYa_7A7xITNEy_msfRfF7AzI2pdux1jxlo2ksftCC9lM_Aryav2WW7FIZgTY0Czxoskdfts"/>
+</div>
+<div class="flex-grow">
+<div class="flex justify-between items-start">
+<h3 class="font-headline text-xl font-bold text-primary">Wildflower Honey</h3>
+<span class="bg-tertiary text-white text-[10px] px-2 py-0.5 rounded-full font-bold">LOW STOCK</span>
+</div>
+<p class="text-sm text-primary/60 font-medium mt-1 italic">Kitchen Cabinets</p>
+<div class="mt-3 flex items-center gap-2">
+<div class="w-6 h-6 rounded-full overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="close up profile of a woman with braided hair" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBCoDrojWxTnBbpJywG58jmb_ikGlVh1c6SHuJtsTSFL55IKxoe_Ic0F8ZJoy2_3FzL158qSqXu8NAiNna_WELfRbi_cqsBCZI9ygPDI2jBOUK9WQlV14GkDhbBhK-cUBTPyMnPn6Dc1DhbCpzuDJvz8xiaiZkKi3dma66zgMGsR5ZDRPjHx9XPZA-QGkccreq42tUxn97tBOxoUG8VR-nNgHDz8dqu1EIe9eiK21u6nV4lUmKomhUjygv1FdoWbd-upX5foCp45ho"/>
+</div>
+<span class="text-[11px] font-bold uppercase tracking-widest text-primary/40">Added by Mom</span>
+</div>
+</div>
+</div>
+<div class="space-y-4">
+<div>
+<div class="flex justify-between text-[11px] font-bold uppercase tracking-widest text-primary/60 mb-1.5">
+<span>Stock Status</span>
+<span>2/5 jars</span>
+</div>
+<div class="h-2 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-tertiary rounded-full" style="width: 40%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-[11px] font-bold uppercase tracking-widest text-primary/60 mb-1.5">
+<span>Expiration Progress</span>
+<span>Exp. 12 Oct 2024</span>
+</div>
+<div class="h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-secondary rounded-full" style="width: 85%;"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Item Card 2 -->
+<div class="bg-surface-container-low rounded-xl p-5 shadow-[0_4px_12px_rgba(28,28,23,0.02)] border border-outline-variant/5 hover:translate-y-[-2px] transition-all duration-300">
+<div class="flex gap-4 mb-4">
+<div class="w-24 h-24 rounded-lg overflow-hidden bg-surface-container-highest flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="artisan organic olive oil bottle with a rustic label on a textured parchment background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAdsjn3s5tCHyBbztdl2K6WovRU_8UB2Ankckv0nWK379W3n3qyNQl4UO0N1mFeJ0lxrHJnErO_0X6DtFXi5L87ZKaBpB6vU6KHqFOBpFOq9k3D-r3PBI2IgbNBMJ8tGF-QypwvivHI8HDs_2B-semPhRg2JKJBRYNbGzrejW1-0vLKgfYBiroRydfyus7ZvHWNlFyyyYA3s1heAoIDDDEqKVk5GZlmYe9UUSs4dw45HPeHX-mq-B21cpJzRti8NPbntChhBcblpYc"/>
+</div>
+<div class="flex-grow">
+<div class="flex justify-between items-start">
+<h3 class="font-headline text-xl font-bold text-primary">Cold Pressed Olive Oil</h3>
+<span class="bg-secondary-container text-on-secondary-container text-[10px] px-2 py-0.5 rounded-full font-bold uppercase">Healthy</span>
+</div>
+<p class="text-sm text-primary/60 font-medium mt-1 italic">Pantry Shelf A</p>
+<div class="mt-3 flex items-center gap-2">
+<div class="w-6 h-6 rounded-full overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="portrait of a man with a beard and glasses" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAOYPyCC8d1BJYwTyW3bR0g1OJCdVmcz18iGwosbiXM6oFB0foFJCLopsi3XHEfyb_mpUVQXwiQzz9ONmsWlCdGOlG8lEZZ9NHhcS-9FXrevOKakB6cWs5arD0O2gOpWH3XqdjrGyDlQcEhEDAH3pvG2JWAibgL7-zdUtCHMJcfyBDrlikA2yjWm1mHMAvJ8_Hcdqm0SWuMpAXuOpyg81pBs8h-hmWHn_nj8U17Bnz-GtdLwO6_WNxbs2crasvgcIHRm8ULGWniXuw"/>
+</div>
+<span class="text-[11px] font-bold uppercase tracking-widest text-primary/40">Added by Dad</span>
+</div>
+</div>
+</div>
+<div class="space-y-4">
+<div>
+<div class="flex justify-between text-[11px] font-bold uppercase tracking-widest text-primary/60 mb-1.5">
+<span>Stock Status</span>
+<span>4/4 bottles</span>
+</div>
+<div class="h-2 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-secondary rounded-full" style="width: 100%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-[11px] font-bold uppercase tracking-widest text-primary/60 mb-1.5">
+<span>Expiration Progress</span>
+<span>Exp. 05 Jan 2025</span>
+</div>
+<div class="h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-secondary rounded-full" style="width: 20%;"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Item Card 3 -->
+<div class="bg-surface-container-low rounded-xl p-5 shadow-[0_4px_12px_rgba(28,28,23,0.02)] border border-outline-variant/5 hover:translate-y-[-2px] transition-all duration-300">
+<div class="flex gap-4 mb-4">
+<div class="w-24 h-24 rounded-lg overflow-hidden bg-surface-container-highest flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="rustic basket of fresh red tomatoes in a warm sunlit farm kitchen" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAw0lM5W7hL7WHP8YpV3Y3uHwnqZUt8QaCaT6xDbUrLnQsG5PpVCegnvWZVepkdhycYdRgFdMPOGE4IT-zW5EEVCYulEBi_fh0skgw28NbVYMwUSlRmHXPpT0UeiVki7d5rMHNak4o7m9d6MjRWpwWi6Ki-CRHwRQ_cbaqrz0WKdqzMQoYvOLpsXSGfCbgv45FuMP7UGF8NvVEWPll5W2Pa5fT6ZtoO_gjbYJil07_AnhZaNlq6X6-fnSNFW2cHdi3YGJHIFsqLg1A"/>
+</div>
+<div class="flex-grow">
+<div class="flex justify-between items-start">
+<h3 class="font-headline text-xl font-bold text-primary">Heritage Tomatoes</h3>
+<span class="bg-tertiary-container text-on-tertiary-container text-[10px] px-2 py-0.5 rounded-full font-bold uppercase">Expires Soon</span>
+</div>
+<p class="text-sm text-primary/60 font-medium mt-1 italic">Kitchen Counter</p>
+<div class="mt-3 flex items-center gap-2">
+<div class="w-6 h-6 rounded-full overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="close up profile of a woman with braided hair" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAPN5J30-cNOgiIVfPeSVDne7jBBJW_TZIYxaAqkbyIMIJ8dX-F80hkF8G-EJlV33la3GH0SNDK8ponT-FjKSJowWRH0B2fqaMe_r9rU7Pswy-LuHSmlXY1Yxr9YAfwfjeRgobFN58_gM5bmZ4thproiTYVfMzivKxJvyt2Q8pa3hZnZKIWSTwjaoy2kFWNr-TK3r7tfR5WGl6wPtTGTqTxaL_XTYo8itQQ3DS9UuuXbr9KwH7JUexTvtETxgxlk6iwoh0Rc0hSlhc"/>
+</div>
+<span class="text-[11px] font-bold uppercase tracking-widest text-primary/40">Added by Mom</span>
+</div>
+</div>
+</div>
+<div class="space-y-4">
+<div>
+<div class="flex justify-between text-[11px] font-bold uppercase tracking-widest text-primary/60 mb-1.5">
+<span>Stock Status</span>
+<span>8/12 units</span>
+</div>
+<div class="h-2 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-secondary-container rounded-full" style="width: 66%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-[11px] font-bold uppercase tracking-widest text-primary/60 mb-1.5">
+<span>Expiration Progress</span>
+<span>Exp. Tomorrow</span>
+</div>
+<div class="h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-tertiary rounded-full" style="width: 95%;"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Item Card 4 -->
+<div class="bg-surface-container-low rounded-xl p-5 shadow-[0_4px_12px_rgba(28,28,23,0.02)] border border-outline-variant/5 hover:translate-y-[-2px] transition-all duration-300">
+<div class="flex gap-4 mb-4">
+<div class="w-24 h-24 rounded-lg overflow-hidden bg-surface-container-highest flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="collection of vintage medicine bottles and herbal tinctures on a dark wood shelf" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDb6XaLM5yW-BY0yTP-HxMtMODQhcrWjQuHP4n12DYlpGiBIoS_bHEFZ_TjQu07S99juNk-0Pq5GvbSIGZ89yLCTC4U74O75g4h3z8xtw0cIzuX27v3vZ65TJTNh5KiwVCHj7VfFrE504EW5RNErawiqM1DcEOPa-d-Fjd_HLcdKErYmXCjTCl0rT8EEJT9cW0lGcuBue_eB0WrKHTmT2mffCXgqGv9Y1m4RDOycOAfgHFyqberPHBCrRW1gNx3F46yaWJ1tosP-AY"/>
+</div>
+<div class="flex-grow">
+<div class="flex justify-between items-start">
+<h3 class="font-headline text-xl font-bold text-primary">Evening Primrose</h3>
+<span class="bg-surface-container-highest text-primary/40 text-[10px] px-2 py-0.5 rounded-full font-bold uppercase">Medicine</span>
+</div>
+<p class="text-sm text-primary/60 font-medium mt-1 italic">Medicine Cabinet</p>
+<div class="mt-3 flex items-center gap-2">
+<div class="w-6 h-6 rounded-full overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="portrait of a man with a beard and glasses" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAEoUDENsKMzOvgTEHBd_bPccY-tV2JZsNaEbcq6taTqF8sFMwZLf5rzce2S6Rjlj9HVDMA5Z7zTrvMpRbXttwUePXRYpj1VNqoOyGfxcEG9riztN801fpf7p1vzx--5AsRlfsA229sYm5_IXqOCCQ9E7r5Zx89d8haSETkMORt60CGd99L_E1BntmEjFF3BDG1w1Nyu-_i7BxeXb9Y8wbNaocmbK92PEmWxDUmCkCksuHTcqoCZuNRpjVM-W5Zd3sALDQlrnREKIk"/>
+</div>
+<span class="text-[11px] font-bold uppercase tracking-widest text-primary/40">Added by Dad</span>
+</div>
+</div>
+</div>
+<div class="space-y-4">
+<div>
+<div class="flex justify-between text-[11px] font-bold uppercase tracking-widest text-primary/60 mb-1.5">
+<span>Stock Status</span>
+<span>1/1 bottle</span>
+</div>
+<div class="h-2 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-secondary rounded-full" style="width: 100%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-[11px] font-bold uppercase tracking-widest text-primary/60 mb-1.5">
+<span>Expiration Progress</span>
+<span>Exp. Aug 2026</span>
+</div>
+<div class="h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-secondary rounded-full" style="width: 10%;"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- FAB -->
+<button class="fixed bottom-24 right-6 w-16 h-16 bg-primary text-on-primary rounded-xl shadow-[0_24px_24px_rgba(28,28,23,0.12)] flex flex-col items-center justify-center group hover:translate-y-[-4px] transition-all duration-300 z-50">
+<span class="material-symbols-outlined text-3xl">barcode_scanner</span>
+<span class="text-[9px] font-bold uppercase tracking-tighter mt-1">Scan</span>
+</button>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 pb-6 pt-3 bg-[#fcf9f0]/80 dark:bg-[#1c1c17]/80 backdrop-blur-xl z-50 rounded-t-[1.5rem] shadow-[0_-8px_24px_rgba(28,28,23,0.04)]">
+<a class="flex flex-col items-center justify-center text-[#442a22]/50 dark:text-[#f6f3ea]/50 px-5 py-2 hover:bg-[#f6f3ea] dark:hover:bg-[#2a2a24] transition-all active:scale-95 duration-200" href="#">
+<span class="material-symbols-outlined mb-1">home_storage</span>
+<span class="font-plus-jakarta text-[11px] font-bold uppercase tracking-widest">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-[#e5e2da] dark:bg-[#442a22] text-[#442a22] dark:text-[#f6f3ea] rounded-2xl px-5 py-2 scale-105 active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined mb-1">inventory_2</span>
+<span class="font-plus-jakarta text-[11px] font-bold uppercase tracking-widest">Inventory</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#442a22]/50 dark:text-[#f6f3ea]/50 px-5 py-2 hover:bg-[#f6f3ea] dark:hover:bg-[#2a2a24] transition-all active:scale-95 duration-200" href="#">
+<span class="material-symbols-outlined mb-1">receipt_long</span>
+<span class="font-plus-jakarta text-[11px] font-bold uppercase tracking-widest">Shopping</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#442a22]/50 dark:text-[#f6f3ea]/50 px-5 py-2 hover:bg-[#f6f3ea] dark:hover:bg-[#2a2a24] transition-all active:scale-95 duration-200" href="#">
+<span class="material-symbols-outlined mb-1">person_2</span>
+<span class="font-plus-jakarta text-[11px] font-bold uppercase tracking-widest">Profile</span>
+</a>
+</nav>
+</body></html>

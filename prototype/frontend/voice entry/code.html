@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Voice Archive - Heirloom Pantry</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&amp;family=Plus+Jakarta+Sans:wght@200..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-container": "#f1eee5",
+                    "background": "#fcf9f0",
+                    "on-tertiary": "#ffffff",
+                    "primary-fixed-dim": "#e7bdb1",
+                    "on-secondary-fixed-variant": "#3c4c20",
+                    "outline": "#827470",
+                    "on-error": "#ffffff",
+                    "inverse-surface": "#31312b",
+                    "on-error-container": "#93000a",
+                    "on-background": "#1c1c17",
+                    "tertiary-container": "#76331d",
+                    "surface": "#fcf9f0",
+                    "error": "#ba1a1a",
+                    "surface-container-lowest": "#ffffff",
+                    "on-primary-fixed-variant": "#5d4037",
+                    "surface-variant": "#e5e2da",
+                    "secondary-container": "#d4e7ac",
+                    "on-tertiary-fixed-variant": "#76321c",
+                    "on-tertiary-fixed": "#3a0b00",
+                    "on-surface": "#1c1c17",
+                    "surface-container-low": "#f6f3ea",
+                    "surface-tint": "#77574d",
+                    "on-primary": "#ffffff",
+                    "inverse-primary": "#e7bdb1",
+                    "error-container": "#ffdad6",
+                    "on-secondary": "#ffffff",
+                    "surface-container-highest": "#e5e2da",
+                    "on-tertiary-container": "#fc9d80",
+                    "on-surface-variant": "#504441",
+                    "inverse-on-surface": "#f4f1e8",
+                    "surface-bright": "#fcf9f0",
+                    "secondary": "#546435",
+                    "on-primary-container": "#d4ada1",
+                    "outline-variant": "#d4c3be",
+                    "tertiary": "#591d08",
+                    "secondary-fixed-dim": "#bbce95",
+                    "on-secondary-fixed": "#131f00",
+                    "on-secondary-container": "#586839",
+                    "secondary-fixed": "#d6eaaf",
+                    "primary": "#442a22",
+                    "tertiary-fixed-dim": "#ffb59e",
+                    "tertiary-fixed": "#ffdbd0",
+                    "surface-container-high": "#ebe8df",
+                    "primary-container": "#5d4037",
+                    "primary-fixed": "#ffdbd0",
+                    "surface-dim": "#dddad1",
+                    "on-primary-fixed": "#2c160e"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "1rem",
+                    "xl": "1.5rem",
+                    "full": "9999px"
+            },
+            "fontFamily": {
+                    "headline": ["Newsreader"],
+                    "body": ["Plus Jakarta Sans"],
+                    "label": ["Plus Jakarta Sans"]
+            }
+          },
+        },
+      }
+    </script>
+<style>.material-symbols-outlined {
+    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+    display: inline-block;
+    line-height: 1;
+    vertical-align: middle
+    }
+.grain-overlay {
+    background-image: url(https://lh3.googleusercontent.com/aida-public/AB6AXuB7LxTxyB7mw8WLTCKeRfBKU--qFSYxAW2uDeivUGuEAAaHk6fJRPWbAtVbPXZgOGSYg5aw8cMJy-jE2GFw7mM61X72uyOJ9HGFjNug1iwa-2x3KIh3UNW5OPaMMGGuTRdSWpZ7RY0CAQHbvNcvMzqT3VSE1FezU1Ye3SpClctwBS-6vDrllbOSmgZ3vzIx57EcTZxPFMXBiJmCZ26bGQpMuuHxlGb-B1crvij_X02G5nTiU0pq2IbmC3BvBjEOROOmdCjmoCtgbKc);
+    opacity: 0.03;
+    pointer-events: none
+    }
+@keyframes ripple {
+    0% {
+        transform: scale(1);
+        opacity: 0.4;
+        } 100% {
+        transform: scale(1.6);
+        opacity: 0;
+        }
+    }
+.ripple-effect {
+    animation: ripple 2s cubic-bezier(0, 0.2, 0.8, 1) infinite
+    }</style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface font-body min-h-screen flex flex-col selection:bg-secondary-container selection:text-on-secondary-container overflow-hidden">
+<!-- Grain Texture Overlay -->
+<div class="fixed inset-0 grain-overlay z-50"></div>
+<!-- TopAppBar Component -->
+<header class="w-full sticky top-0 bg-[#fcf9f0] dark:bg-[#1c1c17] z-40">
+<div class="flex items-center px-4 h-16 w-full max-w-none">
+<button class="p-2 transition-all duration-300 ease-in-out active:scale-95 hover:bg-[#e5e2da]/50 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-[#442a22] dark:text-[#f6f3ea]">arrow_back</span>
+</button>
+<h1 class="font-serif italic text-2xl font-newsreader ml-2 text-[#442a22] dark:text-[#f6f3ea]">Voice Archive</h1>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 w-full max-w-2xl mx-auto px-6 py-8 flex flex-col relative">
+<!-- Active Curator Section -->
+<section class="flex items-start gap-4 mb-10">
+<div class="relative">
+<div class="w-16 h-16 rounded-full overflow-hidden border-2 border-surface-container-highest shadow-sm">
+<img class="w-full h-full object-cover" data-alt="portrait of an elegant middle-aged man in a sharp vintage tweed suit, refined and professional curator aesthetic" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAjfvG1EtAa9q83Kt1sJ8ueaqP33kI2oj30rVHKMQBYxK4FwURj6_B8hSVHdTDe9MUgY3T3xBnUE7ZCP8hqR7ZJ8SKq1mUR_Jw1BuHXD40RbpTF-B-AN5Vkzq88CB6N5hvcBG_Sv9LmWPPCVyGJGbMkjs33T94jMOZxyX3QAwFTj_odM5sU26GIJHuypz8COhNFWeW0J-TiI_tcEj1bBTzmaSPY82fEwl5VHsdbExFuWwjsUev9bwLmZ3jSCuQse8Vrhpo7gooaVdc"/>
+</div>
+<div class="absolute -bottom-1 -right-1 bg-secondary w-4 h-4 rounded-full border-2 border-background animate-pulse"></div>
+</div>
+<div class="bg-surface-container-lowest p-5 rounded-xl rounded-tl-none shadow-sm relative border-outline-variant/10 max-w-xs">
+<p class="text-on-surface font-body text-sm leading-relaxed">
+                    I'm listening, please tell me what you're archiving.
+                </p>
+<!-- Tooltip arrow -->
+<div class="absolute top-0 -left-2 w-0 h-0 border-t-[0px] border-t-transparent border-r-[12px] border-r-surface-container-lowest border-b-[12px] border-b-transparent"></div>
+</div>
+</section>
+<!-- Conversational Parser Card (Bento Style) -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+<div class="md:col-span-3 bg-surface-container-low p-6 rounded-xl relative overflow-hidden">
+<div class="flex items-center justify-between mb-4">
+<span class="text-[10px] uppercase tracking-widest font-bold text-outline">Live Analysis</span>
+<span class="flex h-2 w-2 rounded-full bg-tertiary animate-pulse"></span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<!-- Item -->
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-2 text-outline">
+<span class="material-symbols-outlined text-sm">nutrition</span>
+<span class="text-[11px] font-semibold uppercase tracking-tighter">Item</span>
+</div>
+<p class="font-headline text-xl text-primary">Organic Honey</p>
+</div>
+<!-- Quantity -->
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-2 text-outline">
+<span class="material-symbols-outlined text-sm">scale</span>
+<span class="text-[11px] font-semibold uppercase tracking-tighter">Quantity</span>
+</div>
+<p class="font-headline text-xl text-primary">2 Jars</p>
+</div>
+<!-- Location -->
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-2 text-outline">
+<span class="material-symbols-outlined text-sm">shelves</span>
+<span class="text-[11px] font-semibold uppercase tracking-tighter">Location</span>
+</div>
+<p class="font-headline text-xl text-primary">Main Pantry</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Transcription Area -->
+<section class="flex-1 flex flex-col justify-center items-center text-center px-4">
+<div class="relative py-12 px-8 bg-surface-container-lowest/50 rounded-xl max-w-md w-full">
+<!-- Handwriting effect simulation -->
+<p class="font-headline italic text-3xl text-on-surface-variant leading-snug">
+                    "Adding two jars of Organic Honey to the Main Pantry..."
+                </p>
+<div class="mt-4 flex justify-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary/20 animate-[bounce_1s_infinite_0ms]"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-primary/40 animate-[bounce_1s_infinite_200ms]"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-primary/20 animate-[bounce_1s_infinite_400ms]"></span>
+</div>
+</div>
+</section>
+<!-- Controls Area -->
+<section class="mt-auto pb-32 flex flex-col items-center gap-8">
+<!-- Stop & Confirm -->
+<button class="bg-secondary-container text-on-secondary-container px-8 py-3 rounded-full font-semibold text-sm shadow-sm transition-all duration-300 hover:scale-105 active:scale-95 flex items-center gap-2">
+<span class="material-symbols-outlined text-lg">check_circle</span>
+                Stop &amp; Confirm
+            </button>
+<!-- Microphone Active State -->
+<div class="relative flex items-center justify-center">
+<!-- Ripples -->
+<div class="absolute w-24 h-24 rounded-full bg-primary/20 ripple-effect"></div>
+<div class="absolute w-24 h-24 rounded-full bg-primary/10 ripple-effect" style="animation-delay: 0.5s;"></div>
+<button class="relative z-10 w-20 h-20 bg-primary text-on-primary rounded-full flex items-center justify-center shadow-xl transition-transform duration-300 active:scale-90">
+<span class="material-symbols-outlined text-4xl" style="font-variation-settings: 'FILL' 1;">mic</span>
+</button>
+</div>
+</section>
+</main>
+<!-- BottomNavBar Component -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-6 pb-6 pt-3 bg-[#fcf9f0]/80 dark:bg-[#1c1c17]/80 backdrop-blur-md border-t border-[#d4c3be]/15 shadow-[0_-4px_24px_rgba(28,28,23,0.04)] rounded-t-[1.5rem]">
+<a class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#d4c3be] py-2 px-5 hover:bg-[#e5e2da] dark:hover:bg-[#2d2d24] transition-transform duration-200 -translate-y-0.5" href="#">
+<span class="material-symbols-outlined" data-icon="inventory_2">inventory_2</span>
+<span class="font-sans text-[11px] font-medium tracking-tight mt-1">Pantry</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#d4c3be] py-2 px-5 hover:bg-[#e5e2da] dark:hover:bg-[#2d2d24] transition-transform duration-200 -translate-y-0.5" href="#">
+<span class="material-symbols-outlined" data-icon="history_edu">history_edu</span>
+<span class="font-sans text-[11px] font-medium tracking-tight mt-1">Archive</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-[#442a22] text-[#fcf9f0] rounded-[1.5rem] py-2 px-5 transition-transform duration-200 -translate-y-0.5" href="#">
+<span class="material-symbols-outlined" data-icon="mic" style="font-variation-settings: 'FILL' 1;">mic</span>
+<span class="font-sans text-[11px] font-medium tracking-tight mt-1">Record</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#d4c3be] py-2 px-5 hover:bg-[#e5e2da] dark:hover:bg-[#2d2d24] transition-transform duration-200 -translate-y-0.5" href="#">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span class="font-sans text-[11px] font-medium tracking-tight mt-1">Settings</span>
+</a>
+</nav>
+</body></html>

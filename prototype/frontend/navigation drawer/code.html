@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&amp;family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container": "#f1eee5",
+                        "error-container": "#ffdad6",
+                        "on-tertiary-fixed-variant": "#76321c",
+                        "primary-container": "#5d4037",
+                        "tertiary-container": "#76331d",
+                        "surface": "#fcf9f0",
+                        "outline-variant": "#d4c3be",
+                        "tertiary-fixed": "#ffdbd0",
+                        "surface-tint": "#77574d",
+                        "secondary": "#546435",
+                        "surface-dim": "#dddad1",
+                        "error": "#ba1a1a",
+                        "surface-container-high": "#ebe8df",
+                        "on-surface": "#1c1c17",
+                        "tertiary": "#591d08",
+                        "secondary-container": "#d4e7ac",
+                        "on-tertiary-fixed": "#3a0b00",
+                        "outline": "#827470",
+                        "on-secondary-fixed": "#131f00",
+                        "background": "#fcf9f0",
+                        "secondary-fixed": "#d6eaaf",
+                        "on-secondary-fixed-variant": "#3c4c20",
+                        "on-secondary-container": "#586839",
+                        "on-primary-fixed": "#2c160e",
+                        "surface-container-lowest": "#ffffff",
+                        "on-tertiary": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "on-primary-fixed-variant": "#5d4037",
+                        "surface-container-low": "#f6f3ea",
+                        "primary": "#442a22",
+                        "on-primary": "#ffffff",
+                        "tertiary-fixed-dim": "#ffb59e",
+                        "primary-fixed": "#ffdbd0",
+                        "surface-container-highest": "#e5e2da",
+                        "on-error-container": "#93000a",
+                        "surface-variant": "#e5e2da",
+                        "secondary-fixed-dim": "#bbce95",
+                        "on-background": "#1c1c17",
+                        "primary-fixed-dim": "#e7bdb1",
+                        "inverse-primary": "#e7bdb1",
+                        "inverse-on-surface": "#f4f1e8",
+                        "inverse-surface": "#31312b",
+                        "on-surface-variant": "#504441",
+                        "on-primary-container": "#d4ada1",
+                        "surface-bright": "#fcf9f0",
+                        "on-tertiary-container": "#fc9d80",
+                        "on-error": "#ffffff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "1rem",
+                        "xl": "1.5rem",
+                        "full": "9999px"
+                    },
+                    "fontFamily": {
+                        "headline": ["Newsreader"],
+                        "body": ["Plus Jakarta Sans"],
+                        "label": ["Plus Jakarta Sans"]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.02;
+            z-index: 9999;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+        .parchment-texture {
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23grain)' opacity='0.05'/%3E%3C/svg%3E");
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface font-body selection:bg-secondary-fixed selection:text-on-secondary-fixed">
+<div class="noise-overlay"></div>
+<!-- Background Content: Inventory List (Dimmed) -->
+<div class="fixed inset-0 z-0 flex flex-col h-screen overflow-hidden">
+<!-- TopAppBar -->
+<header class="w-full top-0 sticky z-30 bg-[#f6f3ea] dark:bg-[#2a2620] flex justify-between items-center px-6 py-4 w-full">
+<div class="flex items-center gap-4">
+<button class="material-symbols-outlined text-[#442a22] dark:text-[#f6f3ea] hover:bg-[#e5e2da] dark:hover:bg-[#3d3830] transition-all duration-300 p-2 rounded-full" data-icon="menu">menu</button>
+<h1 class="font-['Newsreader'] italic font-medium text-2xl font-serif text-[#442a22] dark:text-[#f6f3ea]">Pantry Archive</h1>
+</div>
+<div class="w-10 h-10 rounded-full overflow-hidden border border-outline-variant/20">
+<img alt="User profile photo" class="w-full h-full object-cover" data-alt="Close-up portrait of a woman with an elegant, studious look wearing vintage glasses in soft indoor library lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCSMb8MBQU0m6z2rWWs7tWB0WOLCqHe3GwBuYz2Tf4CV9cv08nLS8t0T3e9eZlH98J5w-3oeqcXSF0QBLgqpGarTnmAuGolayYwdpPNkX6q4MSDFswQxStZ4U5MyrBtNCmdjq3XVJpEGAealA2-HjbNbCv8FKG0gVF9RzjrcrFTyadlkwEN6uydAjSTFo0yujKfsWN7khOH4BkYa5nas-2XrT4qeOMhfmpCO-pQZSp1JI3MbUZ5wB7us_5rZ9dFxyeRRuLahinCays"/>
+</div>
+</header>
+<!-- Mock Content Canvas -->
+<main class="flex-1 px-6 pt-6 pb-24 overflow-y-auto space-y-8 blur-[2px] opacity-40">
+<section>
+<h2 class="font-headline text-3xl text-primary mb-6">Current Stock</h2>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- Inventory Card 1 -->
+<div class="bg-surface-container-low p-5 rounded-xl border-b-2 border-transparent">
+<div class="flex justify-between items-start mb-4">
+<div>
+<span class="bg-secondary-fixed text-on-secondary-fixed text-[10px] px-3 py-1 rounded-full uppercase tracking-widest font-bold mb-2 inline-block">Spices</span>
+<h3 class="font-headline text-xl text-primary">Saffron Threads</h3>
+<p class="text-xs text-on-surface-variant italic">Kashmir Region, Grade A</p>
+</div>
+<div class="w-12 h-12 rounded-lg bg-surface-container-highest flex items-center justify-center">
+<span class="material-symbols-outlined text-tertiary">nutrition</span>
+</div>
+</div>
+<div class="flex items-center justify-between mt-auto">
+<span class="text-xs font-label text-on-surface-variant">Last Restock: Oct 12</span>
+<span class="text-sm font-bold text-tertiary">2.4g remaining</span>
+</div>
+</div>
+<!-- Inventory Card 2 -->
+<div class="bg-surface-container-low p-5 rounded-xl">
+<div class="flex justify-between items-start mb-4">
+<div>
+<span class="bg-secondary-fixed text-on-secondary-fixed text-[10px] px-3 py-1 rounded-full uppercase tracking-widest font-bold mb-2 inline-block">Oils</span>
+<h3 class="font-headline text-xl text-primary">Cold-Pressed Olive Oil</h3>
+<p class="text-xs text-on-surface-variant italic">Vance Family Estate, 2023</p>
+</div>
+<div class="w-12 h-12 rounded-lg bg-surface-container-highest flex items-center justify-center">
+<span class="material-symbols-outlined text-secondary">oil_barrel</span>
+</div>
+</div>
+<div class="flex items-center justify-between mt-auto">
+<span class="text-xs font-label text-on-surface-variant">Last Restock: Sep 30</span>
+<span class="text-sm font-bold text-secondary">85% Full</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar (Hidden by overlay logic but defined) -->
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 pb-6 pt-2 bg-[#fcf9f0]/80 dark:bg-[#1c1c17]/80 backdrop-blur-xl shadow-[0_-4px_24px_rgba(28,28,23,0.04)] rounded-t-[1.5rem] z-20">
+<div class="flex flex-col items-center justify-center bg-[#e5e2da] dark:bg-[#3d3830] text-[#442a22] dark:text-[#f6f3ea] rounded-2xl px-5 py-2.5 scale-95 transition-transform">
+<span class="material-symbols-outlined" data-icon="inventory_2">inventory_2</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[11px] uppercase tracking-wider mt-1">Inventory</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#a0948d] px-5 py-2.5 hover:text-[#442a22] transition-transform">
+<span class="material-symbols-outlined" data-icon="history_edu">history_edu</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[11px] uppercase tracking-wider mt-1">Archive</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#a0948d] px-5 py-2.5 hover:text-[#442a22] transition-transform">
+<span class="material-symbols-outlined" data-icon="analytics">analytics</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[11px] uppercase tracking-wider mt-1">Stats</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#a0948d] px-5 py-2.5 hover:text-[#442a22] transition-transform">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[11px] uppercase tracking-wider mt-1">Settings</span>
+</div>
+</nav>
+</div>
+<!-- Scrim / Dim Overlay -->
+<div class="fixed inset-0 bg-[#1c1c17]/30 backdrop-blur-[1px] z-40 transition-opacity"></div>
+<!-- Navigation Drawer -->
+<aside class="fixed top-0 left-0 h-full w-[85%] max-w-80 bg-[#fcf9f0] dark:bg-[#1c1c17] rounded-r-[1.5rem] z-50 shadow-2xl shadow-[#1c1c17]/10 flex flex-col parchment-texture overflow-hidden">
+<!-- Drawer Header / Profile -->
+<div class="flex flex-col px-8 pt-10 pb-8 bg-[#f6f3ea] dark:bg-[#2a2620]">
+<div class="w-16 h-16 rounded-2xl overflow-hidden mb-6 shadow-sm border border-outline-variant/30">
+<img alt="Curator Portrait" class="w-full h-full object-cover" data-alt="Artistic studio portrait of an elegant woman 'The Curator' with a sophisticated, vintage aesthetic in soft, warm sepia lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAIhpPgbJU5ihPsAGgIMo1PP8Q6jaEhMxdJm8KTqgCVxgKYZZf7hpL40H47DySYiuR3egj2_r5dNlVIxxlJT2DNVBLwHpYghEulZJhc7hbsXjt_onCCyg-H2rpzc-i_d8x0WoQFyAugWZ3jE3fTjschOQwx8bbhujhFjL8jh-JBe6ovQWSKzvEVYwU1KS84NSRkKrDUqltvrX7aHzIPLfWNcNGT9R7Hd1Jujy3ZmYhiTpCbeBk6Nm09iSYQO0v3nfcUNFKihYagYng"/>
+</div>
+<div class="space-y-0.5">
+<h3 class="font-headline text-2xl font-semibold text-[#442a22] dark:text-[#f6f3ea]">The Curator</h3>
+<p class="font-body text-sm text-[#5d4037]/80 dark:text-[#a0948d] italic">Eleanor Vance</p>
+<div class="flex items-center gap-2 mt-3 opacity-60">
+<span class="material-symbols-outlined text-[14px]">history</span>
+<span class="text-[10px] font-label uppercase tracking-widest font-bold">Archive Est. 2024</span>
+</div>
+</div>
+</div>
+<!-- Drawer Content / Menu -->
+<nav class="flex flex-col flex-1 py-6 px-4 gap-2">
+<!-- Profile (Active State Logic applied - user is looking at their drawer/profile context) -->
+<a class="flex items-center gap-4 py-3.5 px-4 bg-[#e5e2da] dark:bg-[#3d3830] text-[#442a22] dark:text-[#fcf9f0] font-semibold rounded-lg transition-all cubic-bezier(0.4, 0, 0.2, 1)" href="#">
+<span class="material-symbols-outlined" data-weight="fill" style="font-variation-settings: 'FILL' 1;">person_book</span>
+<span class="font-body text-sm">Profile</span>
+</a>
+<a class="flex items-center gap-4 py-3.5 px-4 text-[#5d4037] dark:text-[#a0948d] hover:bg-[#f6f3ea] dark:hover:bg-[#2a2620] rounded-lg transition-all cubic-bezier(0.4, 0, 0.2, 1)" href="#">
+<span class="material-symbols-outlined">group</span>
+<span class="font-body text-sm">Family Archive</span>
+</a>
+<a class="flex items-center gap-4 py-3.5 px-4 text-[#5d4037] dark:text-[#a0948d] hover:bg-[#f6f3ea] dark:hover:bg-[#2a2620] rounded-lg transition-all cubic-bezier(0.4, 0, 0.2, 1)" href="#">
+<span class="material-symbols-outlined">file_export</span>
+<span class="font-body text-sm">Export Data</span>
+</a>
+<a class="flex items-center gap-4 py-3.5 px-4 text-[#5d4037] dark:text-[#a0948d] hover:bg-[#f6f3ea] dark:hover:bg-[#2a2620] rounded-lg transition-all cubic-bezier(0.4, 0, 0.2, 1)" href="#">
+<span class="material-symbols-outlined">cloud_sync</span>
+<span class="font-body text-sm">Backup History</span>
+</a>
+<a class="flex items-center gap-4 py-3.5 px-4 text-[#5d4037] dark:text-[#a0948d] hover:bg-[#f6f3ea] dark:hover:bg-[#2a2620] rounded-lg transition-all cubic-bezier(0.4, 0, 0.2, 1)" href="#">
+<span class="material-symbols-outlined">tune</span>
+<span class="font-body text-sm">App Preferences</span>
+</a>
+</nav>
+<!-- Drawer Footer -->
+<div class="px-8 py-8 mt-auto border-t border-outline-variant/10">
+<div class="flex items-center gap-3 opacity-40">
+<span class="font-serif italic text-xl text-[#442a22]">V</span>
+<span class="text-[11px] font-label uppercase tracking-tighter">Vance Household Ledger</span>
+</div>
+</div>
+</aside>
+</body></html>

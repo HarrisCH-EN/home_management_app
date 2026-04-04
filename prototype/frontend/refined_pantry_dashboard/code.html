@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&amp;family=Plus+Jakarta+Sans:wght@200..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary-container": "#586839",
+                        "surface-tint": "#77574d",
+                        "error-container": "#ffdad6",
+                        "on-secondary-fixed": "#131f00",
+                        "surface-dim": "#dddad1",
+                        "on-error": "#ffffff",
+                        "on-primary-container": "#d4ada1",
+                        "tertiary-fixed-dim": "#ffb59e",
+                        "primary": "#442a22",
+                        "on-background": "#1c1c17",
+                        "secondary-container": "#d4e7ac",
+                        "on-surface": "#1c1c17",
+                        "primary-fixed-dim": "#e7bdb1",
+                        "on-secondary": "#ffffff",
+                        "inverse-surface": "#31312b",
+                        "on-tertiary-container": "#fc9d80",
+                        "secondary": "#546435",
+                        "outline-variant": "#d4c3be",
+                        "surface": "#fcf9f0",
+                        "on-primary-fixed": "#2c160e",
+                        "outline": "#827470",
+                        "surface-bright": "#fcf9f0",
+                        "on-tertiary-fixed": "#3a0b00",
+                        "on-primary": "#ffffff",
+                        "error": "#ba1a1a",
+                        "surface-container-high": "#ebe8df",
+                        "surface-container-lowest": "#ffffff",
+                        "primary-fixed": "#ffdbd0",
+                        "secondary-fixed-dim": "#bbce95",
+                        "inverse-primary": "#e7bdb1",
+                        "on-error-container": "#93000a",
+                        "inverse-on-surface": "#f4f1e8",
+                        "surface-container-highest": "#e5e2da",
+                        "surface-variant": "#e5e2da",
+                        "on-surface-variant": "#504441",
+                        "surface-container": "#f1eee5",
+                        "surface-container-low": "#f6f3ea",
+                        "tertiary-fixed": "#ffdbd0",
+                        "background": "#fcf9f0",
+                        "on-tertiary": "#ffffff",
+                        "primary-container": "#5d4037",
+                        "tertiary": "#591d08",
+                        "tertiary-container": "#76331d",
+                        "on-primary-fixed-variant": "#5d4037",
+                        "on-secondary-fixed-variant": "#3c4c20",
+                        "on-tertiary-fixed-variant": "#76321c",
+                        "secondary-fixed": "#d6eaaf"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "2xl": "1rem",
+                        "3xl": "1.5rem",
+                        "full": "9999px"
+                    },
+                    "fontFamily": {
+                        "headline": ["Newsreader", "serif"],
+                        "body": ["Plus Jakarta Sans", "sans-serif"],
+                        "label": ["Plus Jakarta Sans", "sans-serif"]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24
+        }
+        .grain-texture {
+            background-image: url(https://lh3.googleusercontent.com/aida-public/AB6AXuDGnD_-SpqygPEIvYVi76B7T-DlGHkZR5RRVbN2RjfVI5-lDaXk0BKR2cZ4ZK_-WHPY2fgw159dBEbJ1zwweweWsfmGU3GEwmLc9wKX_FbxqW-y4D-fJ0ICUpi1f3eq_e_syHcdhSLBxj4SoSqT3LE8Df_DE3O-k7UK1PgS4mzyulK6S6rRhVXDRoVCc52jqfj6pJAnxfEYOg6a2NIZP2egJBNKO17v42IAgjJQP21ivgE5B-H5MSmMIonQCiua6JJkl3M9bFTyr5s);
+            opacity: 0.03
+        }
+        body {
+            min-height: max(884px, 100dvh);
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen relative overflow-x-hidden pb-24">
+<!-- Global Texture Overlay -->
+<div class="fixed inset-0 pointer-events-none grain-texture z-0"></div>
+<!-- TopAppBar (from COMPONENTS_8) -->
+<header class="bg-[#fcf9f0] dark:bg-stone-950 sticky top-0 z-40 flex justify-between items-center w-full px-6 py-4 shadow-[0_4px_24px_rgba(28,28,23,0.04)]">
+<div class="flex items-center gap-4">
+<button class="text-[#442a22] dark:text-[#d4c3be] hover:bg-[#e5e2da]/50 dark:hover:bg-stone-800/50 transition-all duration-300 p-2 rounded-full">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<h1 class="text-2xl font-headline italic font-medium tracking-tight text-[#442a22] dark:text-[#d4c3be]">The Heirloom Archive</h1>
+</div>
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-full overflow-hidden border-2 border-primary/10 transition-transform hover:scale-95 ease-in-out cursor-pointer">
+<img alt="User Profile Curator" class="w-full h-full object-cover" data-alt="Close-up portrait of a woman with warm lighting, artisan painter aesthetic, soft focused background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC3tTGNXtCQK38MFg8Pw6_U55C2Rd0kB6ZL55x6plJJHGbaOaazOYGBk4kUjA-UeRHnwziyG7CDa-RGJ923H_wKxjdyS2mS0fhyZ5xXFgMjo6S2D232rZ7l6Ombr_e9blIovUKoQTpAmpBSBERGMzYtnV9pIrCxBxjun3WIha3jQdltouLeCE5lbrJWprliQq53UXYRBf2rAI6pKUMVtyJWj4Zxp56dBe5ug04u2W6K8tRWwpOVqjecEiH7PVJPHwbtU3tg5SkPpYg"/>
+</div>
+</div>
+</header>
+<main class="relative z-10 max-w-6xl mx-auto px-4 pt-6">
+<!-- Search Section -->
+<section class="mb-6">
+<div class="relative group">
+<div class="absolute inset-y-0 left-5 flex items-center pointer-events-none text-primary/40">
+<span class="material-symbols-outlined">search</span>
+</div>
+<input class="w-full bg-surface-container-low border-b-2 border-outline-variant/15 py-4 pl-14 pr-6 rounded-2xl font-headline italic text-lg focus:outline-none focus:border-primary transition-all placeholder:text-primary/30 shadow-sm" placeholder="Find an heirloom item..." type="text"/>
+</div>
+</section>
+<!-- Quick Actions -->
+<section class="grid grid-cols-3 gap-3 mb-6">
+<button class="flex flex-col items-center justify-center p-4 rounded-2xl bg-surface-container-high hover:translate-y-[-4px] transition-all duration-300">
+<span class="material-symbols-outlined text-2xl mb-1 text-primary">barcode_scanner</span>
+<span class="font-label text-[9px] font-bold uppercase tracking-widest text-primary/70">Scan</span>
+</button>
+<button class="flex flex-col items-center justify-center p-4 rounded-2xl bg-secondary-container hover:translate-y-[-4px] transition-all duration-300">
+<span class="material-symbols-outlined text-2xl mb-1 text-on-secondary-container">mic</span>
+<span class="font-label text-[9px] font-bold uppercase tracking-widest text-on-secondary-container">Voice</span>
+</button>
+<button class="flex flex-col items-center justify-center p-4 rounded-2xl bg-primary text-on-primary hover:translate-y-[-4px] transition-all duration-300 shadow-md">
+<span class="material-symbols-outlined text-2xl mb-1">add</span>
+<span class="font-label text-[9px] font-bold uppercase tracking-widest">Add Item</span>
+</button>
+</section>
+<!-- Category Chip Bar -->
+<section class="mb-8 overflow-hidden">
+<div class="flex gap-2 overflow-x-auto hide-scrollbar pb-2 px-1">
+<button class="whitespace-nowrap px-5 py-2 rounded-full bg-primary text-on-primary font-label text-[11px] font-bold uppercase tracking-widest shadow-sm">All</button>
+<button class="whitespace-nowrap px-5 py-2 rounded-full bg-surface-container text-on-surface-variant font-label text-[11px] font-bold uppercase tracking-widest hover:bg-surface-container-high transition-colors">Food</button>
+<button class="whitespace-nowrap px-5 py-2 rounded-full bg-surface-container text-on-surface-variant font-label text-[11px] font-bold uppercase tracking-widest hover:bg-surface-container-high transition-colors">Medicine</button>
+<button class="whitespace-nowrap px-5 py-2 rounded-full bg-surface-container text-on-surface-variant font-label text-[11px] font-bold uppercase tracking-widest hover:bg-surface-container-high transition-colors">Household</button>
+<button class="whitespace-nowrap px-5 py-2 rounded-full bg-surface-container text-on-surface-variant font-label text-[11px] font-bold uppercase tracking-widest hover:bg-surface-container-high transition-colors">Pet</button>
+<button class="whitespace-nowrap px-5 py-2 rounded-full bg-surface-container text-on-surface-variant font-label text-[11px] font-bold uppercase tracking-widest hover:bg-surface-container-high transition-colors">Spices</button>
+</div>
+</section>
+<!-- Compact Alerts Grid -->
+<section class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+<!-- Soon to Expire -->
+<div class="bg-surface-container-low rounded-2xl p-5 border border-outline-variant/10">
+<div class="flex justify-between items-center mb-4">
+<h2 class="font-headline text-xl italic text-primary">Soon to Expire</h2>
+<span class="font-label text-[9px] font-bold uppercase tracking-widest text-tertiary">3 Alerts</span>
+</div>
+<div class="space-y-2">
+<div class="flex items-center gap-3 p-2 bg-white/40 rounded-xl">
+<div class="w-10 h-10 rounded-lg overflow-hidden bg-surface-container flex-shrink-0">
+<img alt="Milk" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCQID6j2m-2nfyJ1nk7f8rcOSV6y0WN7lWEh0iY6HNVGbMlia1AJLXyPx9OnCvfKoduBuUixN3oXFbIXgiF0lmYJcNh5jgblrmAQ11HKKn5YjJnP8hKChjYUUAPZLxAYSlr17p1_NhD6EnMr3eFStM_pNh72tamN56PgtHxV7S8fM25tCt3AMbzAnW-vuHoqv8CdHFbGzQ3uyLMExPwoG37Pp2kwTpvoFz4qEP1S67esrtCcoxPErwNtIvk4RRgcy27EgXhO2Byq8E"/>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-headline text-sm truncate">Artisan Whole Milk</p>
+<p class="font-label text-[10px] text-on-surface-variant">2 days left</p>
+</div>
+<div class="w-12 h-1 bg-outline-variant/20 rounded-full overflow-hidden">
+<div class="bg-tertiary h-full w-[85%]"></div>
+</div>
+</div>
+<div class="flex items-center gap-3 p-2 bg-white/40 rounded-xl">
+<div class="w-10 h-10 rounded-lg overflow-hidden bg-surface-container flex-shrink-0">
+<img alt="Berries" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDGGkR6WlpWF_U54k5PUaZPvn4l_6X5Az1GALMPjeit0sjS_Skd1RZIxqZHhKA4Yf-FzNNyqrY16bWw21_1zh1sCaY3RJkDewhkJgIHpLE-bTw5BYu3LmKc4R5T4aB2mni1whckD5Bb7lxqmV8oX2cUG_NFQnZIBGxfL7ooZrPR3I1bjg135FJIwmr2GV3Pl29uWoUURbcjkIEB2YKD6PtaNXbaWZ5phg5JJfRVYg_VNZTuZHGR_cWxKJ5OgoeqvxyQQcYUWt7OcXQ"/>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-headline text-sm truncate">Fresh Raspberries</p>
+<p class="font-label text-[10px] text-on-surface-variant">Tomorrow</p>
+</div>
+<div class="w-12 h-1 bg-outline-variant/20 rounded-full overflow-hidden">
+<div class="bg-tertiary h-full w-[95%]"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Low Stock -->
+<div class="bg-surface-container-low rounded-2xl p-5 border border-outline-variant/10">
+<div class="flex justify-between items-center mb-4">
+<h2 class="font-headline text-xl italic text-primary">Low Stock</h2>
+<span class="font-label text-[9px] font-bold uppercase tracking-widest text-secondary">Pantry</span>
+</div>
+<div class="space-y-2">
+<div class="flex items-center gap-3 p-2 bg-white/40 rounded-xl">
+<div class="w-10 h-10 rounded-lg overflow-hidden bg-surface-container flex-shrink-0">
+<img alt="Flour" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBhdeTMEWaqcyDVyaXLAmBOY_uhLeEo_wIRMsiPgdtnrxxnbfm_cZiGusy7U8P0k4MbwiCeMQZv6GY04B2c4iy6r7SmCXPYM0DbFVxwYy5otoqBptIfZ66BqHe4BrC8Dxi-32vtklf1O4WkMBN71x_mV11al9LVJIVPB3shiKGIxdjRkKK-uizQUddrindQwIJ_AO6Wy8E6s_bFXg-AFPsMwOIC_xYs4xJ7JKwKegRWYzn8rMaQTLbkLQvWDtGrP5thhkR25MxeYU8"/>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-headline text-sm truncate">Rye Flour</p>
+<p class="font-label text-[10px] text-on-surface-variant">15%</p>
+</div>
+<div class="w-12 h-1 bg-outline-variant/20 rounded-full overflow-hidden">
+<div class="bg-secondary h-full w-[15%]"></div>
+</div>
+</div>
+<div class="flex items-center gap-3 p-2 bg-white/40 rounded-xl">
+<div class="w-10 h-10 rounded-lg overflow-hidden bg-surface-container flex-shrink-0">
+<img alt="Honey" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAE1uuj20M4viWLrry1hSpBCLwbfO7g30BmY8YfJw6xtk9SnDy6tTJ-rWWgJhbBR2T0C8bdkq_oYFM4IcFjJtuMuBgFNW435SOBHcBOLF6QqnZ9LRFRoM9Q-fOWJ8hAYncKwSOpT3M0GbuIDIBI5XtZNTKgL04UMnoBHbsM-7qA0SQ8OovrN3L5s_1j0elNdY024nDcUkrNE9Dz8o5cs5YIkUeY8IPrE01g51alJIf1yB8Z8xSMw_v2yxjUnIIjjY0E9OfagKb9H2E"/>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-headline text-sm truncate">Wildflower Honey</p>
+<p class="font-label text-[10px] text-on-surface-variant">5%</p>
+</div>
+<div class="w-12 h-1 bg-outline-variant/20 rounded-full overflow-hidden">
+<div class="bg-secondary h-full w-[5%]"></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Compact Recently Added Horizontal Scroll -->
+<section class="mb-12">
+<div class="flex items-center justify-between mb-4">
+<h2 class="font-headline text-2xl italic text-primary">Recently Added</h2>
+<button class="font-label text-[10px] font-bold uppercase tracking-widest text-primary border-b border-primary/20">View All</button>
+</div>
+<div class="flex gap-4 overflow-x-auto hide-scrollbar px-1 pb-4">
+<!-- Compact Card 1 -->
+<div class="flex-shrink-0 w-36 bg-surface-container-low p-2 rounded-xl transition-all hover:translate-y-[-2px]">
+<div class="aspect-square rounded-lg overflow-hidden mb-2 relative">
+<img alt="Olive Oil" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBu9cYINihHtqll6-ftzCIY68KQI5xSgspPetchu9CdL1GYFWgx_w1gAtP8n7eLRevXPAS4Or3UwMPt3LVYx2lweDi-PooygoHZCzDAWxL4o-TXcCM_hjZtH0XcvO2H2R6tcLzBtapxwkRGJvfyw0iHn9g9w_lo5KV5CzPnWvDU_nQoix1pxjXPP6rRFuVTTcQzqw2hNWBYMdkmKn0JTLj0ve8XuMkQtMYpM8vuqMNFKxgdAl2qWR7GZrj0f6zIoh5kYt-PiFG7Ro4"/>
+<div class="absolute top-1 right-1 bg-secondary-fixed text-[8px] font-bold uppercase tracking-tighter px-1.5 py-0.5 rounded-full">In Stock</div>
+</div>
+<h3 class="font-headline text-base truncate leading-tight">Virgin Olive Oil</h3>
+<p class="text-[9px] font-bold text-on-surface-variant uppercase tracking-widest mt-1">Eleanor</p>
+</div>
+<!-- Compact Card 2 -->
+<div class="flex-shrink-0 w-36 bg-surface-container-low p-2 rounded-xl transition-all hover:translate-y-[-2px]">
+<div class="aspect-square rounded-lg overflow-hidden mb-2 relative">
+<img alt="Sourdough" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB-8Ea-dTZAa-Yy5Lnd7KnizCaRJwnXKv34nwLqIYGbZgiDZSsxz5SL-2iDQwFcvHLEWpZk0Zlep8RK0-TP4BSww3rh5rQrNHTQa4bII9kfP1xhU_kuY6YPDx61-EzRAW8nkCfjV5tojsxE6-UH7a0yRaHQC8ba09kWGtT0aFc927Ajhi8qCpk7w9M7rmjsuneekDU1XguJB0zmiM4-rwCw0AccnG0BPRfcNF-qBDZkQ6e-wvNb-Cr5bEJpJTJ-DDiojmCUZbg2_Ac"/>
+<div class="absolute top-1 right-1 bg-tertiary-fixed text-[8px] font-bold uppercase tracking-tighter px-1.5 py-0.5 rounded-full">Low</div>
+</div>
+<h3 class="font-headline text-base truncate leading-tight">Sourdough</h3>
+<p class="text-[9px] font-bold text-on-surface-variant uppercase tracking-widest mt-1">James</p>
+</div>
+<!-- Compact Card 3 -->
+<div class="flex-shrink-0 w-36 bg-surface-container-low p-2 rounded-xl transition-all hover:translate-y-[-2px]">
+<div class="aspect-square rounded-lg overflow-hidden mb-2 relative">
+<img alt="Sea Salt" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAJrMZZRmhXf8HITadrEwH40xmoiV0HM4NmMn8IHmYzQLnTKc1wWtNCKq1Bso1DL_a4pPlBMA1FyZRTTVvJhgr-gV9DekLWaNba5_G7XavGMyKkqrhaWnGhfs_K8Dmf-AwKpR0FbgIqJ-xoXkyllmlQPORoPiKsTSJMcXQ6bcKVZiOIcjJhQ6wYwi-5pe3PP91UaMTVXwiA6uxkKD71XQ6qXpBHLCu2ZUu0KrxojXy4EIZyLlTuucRQf44QGGIVQyzUyb4ETlXVxTc"/>
+</div>
+<h3 class="font-headline text-base truncate leading-tight">Maldon Salt</h3>
+<p class="text-[9px] font-bold text-on-surface-variant uppercase tracking-widest mt-1">Eleanor</p>
+</div>
+<!-- Compact Card 4 -->
+<div class="flex-shrink-0 w-36 bg-surface-container-low p-2 rounded-xl transition-all hover:translate-y-[-2px]">
+<div class="aspect-square rounded-lg overflow-hidden mb-2 relative">
+<img alt="Pasta" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAxKxUckBrWBac97wgrrBgFWuT-SIXJIfPSb7QfJts1Y5tW5KjGZ2bGZbleghjsMC2_Si85n5Bs6vOYnu07SyNharv4-uHbhbo_nr9Bi3XsuKx0-5_oxQrNvH1Q__uxt1YjwvDTTZOguoYEIRCxWfvj7Ln3U5KdiERJ0Ppz8H51Ctx5KmwSSPs1S1HWHQvADMSUiLHqFHHzgEpDU8rLd-HpQDdZvUEr57k2oFQIrpKGyZ8rKpCI873TuipaQAXawSbTCJhvi6bxAbo"/>
+</div>
+<h3 class="font-headline text-base truncate leading-tight">Tagliatelle</h3>
+<p class="text-[9px] font-bold text-on-surface-variant uppercase tracking-widest mt-1">James</p>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar (from COMPONENTS_8) -->
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 pb-6 pt-2 bg-[#f6f3ea]/80 dark:bg-stone-900/80 backdrop-blur-md z-50 rounded-t-[1.5rem] shadow-[0_-4px_24px_rgba(28,28,23,0.04)]">
+<a class="flex flex-col items-center justify-center bg-[#442a22] text-[#fcf9f0] rounded-2xl py-2 px-4 hover:translate-y-[-2px] transition-transform duration-200" href="#">
+<span class="material-symbols-outlined mb-1">home</span>
+<span class="font-sans text-[11px] font-semibold uppercase tracking-widest">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#a08d87] py-2 px-4 hover:translate-y-[-2px] transition-transform duration-200" href="#">
+<span class="material-symbols-outlined mb-1">inventory_2</span>
+<span class="font-sans text-[11px] font-semibold uppercase tracking-widest">Inventory</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#a08d87] py-2 px-4 hover:translate-y-[-2px] transition-transform duration-200" href="#">
+<span class="material-symbols-outlined mb-1">shopping_basket</span>
+<span class="font-sans text-[11px] font-semibold uppercase tracking-widest">Shopping</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#a08d87] py-2 px-4 hover:translate-y-[-2px] transition-transform duration-200" href="#">
+<span class="material-symbols-outlined mb-1">person</span>
+<span class="font-sans text-[11px] font-semibold uppercase tracking-widest">Profile</span>
+</a>
+</nav>
+</body></html>

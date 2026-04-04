@@ -1,0 +1,39 @@
+name: home_management_app
+description: "The Heirloom Archive - 家庭库存管理智能平台"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.8.1
+  dio: ^5.8.0+1
+  shared_preferences: ^2.5.3
+  mobile_scanner: ^6.0.2
+  fl_chart: ^0.70.2
+  cached_network_image: ^3.4.1
+  intl: ^0.20.2
+  image_picker: ^1.1.2
+  flutter_slidable: ^3.1.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  fonts:
+    - family: Newsreader
+      fonts:
+        - asset: assets/fonts/Newsreader.ttf
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans.ttf
