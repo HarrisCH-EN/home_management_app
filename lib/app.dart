@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/theme/app_theme.dart';
 import 'package:home_management_app/features/add_item/screens/add_item_screen.dart';
+import 'package:home_management_app/features/auth/screens/login_screen.dart';
 import 'package:home_management_app/features/barcode_scan/screens/barcode_scan_screen.dart';
 import 'package:home_management_app/features/explore/screens/explore_screen.dart';
+import 'package:home_management_app/features/family/screens/family_screen.dart';
 import 'package:home_management_app/features/home/screens/home_screen.dart';
 import 'package:home_management_app/features/inventory/screens/inventory_screen.dart';
 import 'package:home_management_app/features/item_detail/screens/item_detail_screen.dart';
@@ -16,8 +19,13 @@ import 'package:home_management_app/widgets/bottom_nav.dart';
 import 'package:home_management_app/widgets/nav_drawer.dart';
 
 final _router = GoRouter(
-  initialLocation: AppRoutes.home,
+  initialLocation: '/login',
   routes: [
+    GoRoute(
+      path: '/login',
+      pageBuilder: (context, state) =>
+          const NoTransitionPage(child: LoginScreen()),
+    ),
     ShellRoute(
       builder: (context, state, child) {
         return _MainShell(state: state, child: child);
@@ -54,36 +62,47 @@ final _router = GoRouter(
       path: AppRoutes.itemDetail,
       pageBuilder: (context, state) {
         final itemId = state.pathParameters['itemId'] ?? '';
-        return MaterialPage(
-          child: ItemDetailScreen(itemId: itemId),
-        );
+        return MaterialPage(child: ItemDetailScreen(itemId: itemId));
       },
     ),
     GoRoute(
       path: AppRoutes.addItem,
-      pageBuilder: (context, state) => MaterialPage(
-        child: const AddItemScreen(),
-      ),
+      pageBuilder: (context, state) =>
+          MaterialPage(child: const AddItemScreen()),
     ),
     GoRoute(
       path: AppRoutes.barcodeScan,
-      pageBuilder: (context, state) => MaterialPage(
-        child: const BarcodeScanScreen(),
-      ),
+      pageBuilder: (context, state) =>
+          MaterialPage(child: const BarcodeScanScreen()),
     ),
     GoRoute(
       path: AppRoutes.voiceEntry,
-      pageBuilder: (context, state) => MaterialPage(
-        child: const VoiceEntryScreen(),
-      ),
+      pageBuilder: (context, state) =>
+          MaterialPage(child: const VoiceEntryScreen()),
     ),
     GoRoute(
       path: AppRoutes.statistics,
-      pageBuilder: (context, state) => MaterialPage(
-        child: const StatisticsScreen(),
-      ),
+      pageBuilder: (context, state) =>
+          MaterialPage(child: const StatisticsScreen()),
+    ),
+    GoRoute(
+      path: '/family',
+      pageBuilder: (context, state) =>
+          MaterialPage(child: const FamilyScreen()),
     ),
   ],
+  redirect: (context, state) {
+    final authState = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(authStateProvider);
+    final isLoggedIn = authState.value ?? false;
+    final isLoginRoute = state.uri.path == '/login';
+
+    if (!isLoggedIn && !isLoginRoute) return '/login';
+    if (isLoggedIn && isLoginRoute) return AppRoutes.home;
+    return null;
+  },
 );
 
 class App extends StatelessWidget {
@@ -104,10 +123,7 @@ class _MainShell extends StatefulWidget {
   final Widget child;
   final GoRouterState state;
 
-  const _MainShell({
-    required this.child,
-    required this.state,
-  });
+  const _MainShell({required this.child, required this.state});
 
   @override
   State<_MainShell> createState() => _MainShellState();

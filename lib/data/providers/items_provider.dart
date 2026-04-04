@@ -1,0 +1,112 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:home_management_app/data/models/item.dart';
+import 'package:home_management_app/data/repositories/item_repository.dart';
+
+final itemRepositoryProvider = Provider<ItemRepository>((ref) {
+  final repo = ItemRepository();
+  return repo;
+});
+
+final allItemsProvider = FutureProvider<List<Item>>((ref) async {
+  final repo = ref.watch(itemRepositoryProvider);
+  return repo.getAll();
+});
+
+final itemsByCategoryProvider = FutureProvider.family<List<Item>, String?>((
+  ref,
+  category,
+) async {
+  final repo = ref.watch(itemRepositoryProvider);
+  if (category == null || category == 'All') return repo.getAll();
+  return repo.getByCategory(category);
+});
+
+final expiringItemsProvider = FutureProvider<List<Item>>((ref) async {
+  final repo = ref.watch(itemRepositoryProvider);
+  return repo.getExpiringItems();
+});
+
+final lowStockItemsProvider = FutureProvider<List<Item>>((ref) async {
+  final repo = ref.watch(itemRepositoryProvider);
+  return repo.getLowStockItems();
+});
+
+final recentlyAddedProvider = FutureProvider<List<Item>>((ref) async {
+  final repo = ref.watch(itemRepositoryProvider);
+  return repo.getRecentlyAdded();
+});
+
+final itemByIdProvider = FutureProvider.family<Item?, String>((
+  ref,
+  itemId,
+) async {
+  final repo = ref.watch(itemRepositoryProvider);
+  return repo.getById(itemId);
+});
+
+class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
+  final ItemRepository _repository;
+
+  ItemsNotifier(this._repository) : super(const AsyncValue.loading()) {
+    loadItems();
+  }
+
+  Future<void> loadItems() async {
+    state = const AsyncValue.loading();
+    try {
+      final items = _repository.getAll();
+      state = AsyncValue.data(items);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+
+  Future<void> addItem(Item item) async {
+    try {
+      await _repository.addItem(item);
+      await loadItems();
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+
+  Future<void> updateItem(Item item) async {
+    try {
+      await _repository.updateItem(item);
+      await loadItems();
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+
+  Future<void> deleteItem(String itemId) async {
+    try {
+      await _repository.deleteItem(itemId);
+      await loadItems();
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+
+  Future<void> useOneItem(String itemId) async {
+    try {
+      final item = _repository.getById(itemId);
+      if (item != null && item.quantity > 0) {
+        final updated = item.copyWith(
+          quantity: item.quantity - 1,
+          updatedAt: DateTime.now(),
+        );
+        await _repository.updateItem(updated);
+        await loadItems();
+      }
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+}
+
+final itemsNotifierProvider =
+    StateNotifierProvider<ItemsNotifier, AsyncValue<List<Item>>>((ref) {
+      final repo = ref.watch(itemRepositoryProvider);
+      return ItemsNotifier(repo);
+    });

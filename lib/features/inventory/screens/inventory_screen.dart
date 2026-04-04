@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
-import 'package:home_management_app/data/providers/app_providers.dart';
+import 'package:home_management_app/data/models/item.dart';
+import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/widgets/item_card.dart';
 
 class InventoryScreen extends ConsumerStatefulWidget {
@@ -16,22 +18,41 @@ class InventoryScreen extends ConsumerStatefulWidget {
 
 class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   String? _selectedCategory;
-  String? _selectedLocation;
   String _searchQuery = '';
 
   @override
   Widget build(BuildContext context) {
-    final categories = ref.watch(categoriesProvider);
-    final items = ref.watch(itemsProvider);
-    final filteredItems = items.where((item) {
-      if (_selectedCategory != null && _selectedCategory != 'All' && item.category != _selectedCategory) return false;
-      if (_selectedLocation != null && item.location != _selectedLocation) return false;
-      if (_searchQuery.isNotEmpty) {
-        final q = _searchQuery.toLowerCase();
-        return item.name.toLowerCase().contains(q) || item.brand.toLowerCase().contains(q);
-      }
-      return true;
-    }).toList();
+    final itemsAsync = ref.watch(itemsNotifierProvider);
+    final categories = ['All'];
+    if (itemsAsync.hasValue) {
+      final cats = itemsAsync.value!.map((e) => e.category).toSet().toList()
+        ..sort();
+      categories.addAll(cats);
+    }
+
+    final items = itemsAsync.when(
+      data: (items) {
+        var filtered = items;
+        if (_selectedCategory != null && _selectedCategory != 'All') {
+          filtered = filtered
+              .where((i) => i.category == _selectedCategory)
+              .toList();
+        }
+        if (_searchQuery.isNotEmpty) {
+          final q = _searchQuery.toLowerCase();
+          filtered = filtered
+              .where(
+                (i) =>
+                    i.name.toLowerCase().contains(q) ||
+                    i.brand.toLowerCase().contains(q),
+              )
+              .toList();
+        }
+        return filtered;
+      },
+      loading: () => <Item>[],
+      error: (_, __) => <Item>[],
+    );
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -59,8 +80,12 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                         Row(
                           children: [
                             IconButton(
-                              onPressed: () => Scaffold.of(context).openDrawer(),
-                              icon: const Icon(Icons.menu, color: AppColors.primary),
+                              onPressed: () =>
+                                  Scaffold.of(context).openDrawer(),
+                              icon: const Icon(
+                                Icons.menu,
+                                color: AppColors.primary,
+                              ),
                               style: IconButton.styleFrom(
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(20),
@@ -93,16 +118,19 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                                 width: 2,
                               ),
                             ),
-                            child: const Icon(Icons.person, size: 20, color: AppColors.onSurfaceVariant),
+                            child: const Icon(
+                              Icons.person,
+                              size: 20,
+                              color: AppColors.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
                     TextField(
-                      onChanged: (value) => setState(() {
-                        _searchQuery = value;
-                      }),
+                      onChanged: (value) =>
+                          setState(() => _searchQuery = value),
                       decoration: InputDecoration(
                         hintText: 'Search the archive...',
                         hintStyle: TextStyle(
@@ -111,14 +139,20 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                           fontStyle: FontStyle.italic,
                           color: AppColors.primary.withValues(alpha: 0.3),
                         ),
-                        prefixIcon: const Icon(Icons.search, color: AppColors.onSurfaceVariant),
+                        prefixIcon: const Icon(
+                          Icons.search,
+                          color: AppColors.onSurfaceVariant,
+                        ),
                         filled: true,
                         fillColor: AppColors.surfaceContainerLow,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide.none,
                         ),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -140,56 +174,31 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                             height: 36,
                             child: ListView.builder(
                               scrollDirection: Axis.horizontal,
-                              itemCount: categories.length > 4 ? 4 : categories.length,
+                              itemCount: categories.length,
                               itemBuilder: (context, index) {
                                 final category = categories[index];
-                                final isSelected = _selectedCategory == category || (index == 0 && _selectedCategory == null);
+                                final isSelected =
+                                    _selectedCategory == category ||
+                                    (index == 0 && _selectedCategory == null);
                                 return Padding(
                                   padding: const EdgeInsets.only(right: 6),
                                   child: FilterChip(
                                     label: Text(category),
                                     selected: isSelected,
                                     onSelected: (_) => setState(() {
-                                      _selectedCategory = index == 0 ? null : category;
+                                      _selectedCategory = index == 0
+                                          ? null
+                                          : category;
                                     }),
                                     selectedColor: AppColors.secondaryFixed,
                                     labelStyle: TextStyle(
-                                      color: isSelected ? AppColors.onSecondaryFixedVariant : AppColors.onSurfaceVariant,
+                                      color: isSelected
+                                          ? AppColors.onSecondaryFixedVariant
+                                          : AppColors.onSurfaceVariant,
                                     ),
                                   ),
                                 );
                               },
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        const Text(
-                          'Location:',
-                          style: TextStyle(
-                            fontFamily: AppTextStyles.bodyFont,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.2,
-                            color: AppColors.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: SizedBox(
-                            height: 36,
-                            child: ListView(
-                              scrollDirection: Axis.horizontal,
-                              children: [
-                                _LocationChip(label: 'Kitchen', selected: _selectedLocation == null || _selectedLocation == 'Kitchen', onTap: () => setState(() => _selectedLocation = 'Kitchen')),
-                                const SizedBox(width: 6),
-                                _LocationChip(label: 'Pantry', selected: _selectedLocation == 'Pantry', onTap: () => setState(() => _selectedLocation = 'Pantry')),
-                                const SizedBox(width: 6),
-                                _LocationChip(label: 'Storage', selected: _selectedLocation == 'Storage', onTap: () => setState(() => _selectedLocation = 'Storage')),
-                              ],
                             ),
                           ),
                         ),
@@ -200,23 +209,61 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                 ),
               ),
             ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final item = filteredItems[index];
+            itemsAsync.when(
+              data: (_) => SliverPadding(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final item = items[index];
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 24),
-                      child: ItemCard(
-                        item: item,
-                        onTap: () => context.go(AppRoutes.itemDetail.replaceAll(':itemId', item.itemId)),
+                      child: Slidable(
+                        key: ValueKey(item.itemId),
+                        endActionPane: ActionPane(
+                          motion: const ScrollMotion(),
+                          children: [
+                            SlidableAction(
+                              onPressed: (_) => _showEditDialog(context, item),
+                              backgroundColor: AppColors.secondaryFixed,
+                              foregroundColor:
+                                  AppColors.onSecondaryFixedVariant,
+                              icon: Icons.edit,
+                              label: 'Edit',
+                              borderRadius: const BorderRadius.horizontal(
+                                left: Radius.circular(16),
+                              ),
+                            ),
+                            SlidableAction(
+                              onPressed: (_) => _confirmDelete(context, item),
+                              backgroundColor: AppColors.tertiary,
+                              foregroundColor: AppColors.onTertiary,
+                              icon: Icons.delete,
+                              label: 'Delete',
+                              borderRadius: const BorderRadius.horizontal(
+                                right: Radius.circular(16),
+                              ),
+                            ),
+                          ],
+                        ),
+                        child: ItemCard(
+                          item: item,
+                          onTap: () => context.go(
+                            AppRoutes.itemDetail.replaceAll(
+                              ':itemId',
+                              item.itemId,
+                            ),
+                          ),
+                        ),
                       ),
                     );
-                  },
-                  childCount: filteredItems.length,
+                  }, childCount: items.length),
                 ),
               ),
+              loading: () => const SliverFillRemaining(
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (e, _) =>
+                  SliverFillRemaining(child: Center(child: Text('Error: $e'))),
             ),
           ],
         ),
@@ -252,37 +299,42 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       ),
     );
   }
-}
 
-class _LocationChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _LocationChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(
-          border: selected ? const Border(bottom: BorderSide(color: AppColors.primary, width: 2)) : Border.all(color: Colors.transparent),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontFamily: AppTextStyles.bodyFont,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: selected ? AppColors.primary : AppColors.onSurfaceVariant,
+  void _confirmDelete(BuildContext context, Item item) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Delete Item'),
+        content: Text('Are you sure you want to delete "${item.name}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => context.pop(),
+            child: const Text('Cancel'),
           ),
-        ),
+          TextButton(
+            onPressed: () {
+              ref.read(itemsNotifierProvider.notifier).deleteItem(item.itemId);
+              context.pop();
+            },
+            style: TextButton.styleFrom(foregroundColor: AppColors.tertiary),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showEditDialog(BuildContext context, Item item) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Edit Item'),
+        content: Text('Editing "${item.name}" - full edit form coming soon.'),
+        actions: [
+          TextButton(onPressed: () => context.pop(), child: const Text('OK')),
+        ],
       ),
     );
   }

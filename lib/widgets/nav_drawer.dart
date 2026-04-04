@@ -109,7 +109,7 @@ class NavDrawer extends StatelessWidget {
               label: 'Family Archive',
               onTap: () {
                 Navigator.of(context).pop();
-                context.go(AppRoutes.profile);
+                context.go('/family');
               },
             ),
             _DrawerMenuItem(
@@ -196,10 +196,7 @@ class NavDrawer extends StatelessWidget {
           style: TextStyle(fontFamily: AppTextStyles.bodyFont),
         ),
         actions: [
-          TextButton(
-            onPressed: () => context.pop(),
-            child: const Text('好的'),
-          ),
+          TextButton(onPressed: () => context.pop(), child: const Text('好的')),
         ],
       ),
     );
@@ -234,7 +231,9 @@ class _DrawerMenuItem extends StatelessWidget {
           children: [
             Icon(
               icon,
-              color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+              color: isSelected
+                  ? AppColors.primary
+                  : AppColors.onSurfaceVariant,
               size: 24,
             ),
             const SizedBox(width: 16),

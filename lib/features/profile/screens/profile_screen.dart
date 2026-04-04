@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
+import 'package:home_management_app/features/auth/screens/login_screen.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
@@ -24,7 +26,10 @@ class ProfileScreen extends StatelessWidget {
                       children: [
                         IconButton(
                           onPressed: () => Scaffold.of(context).openDrawer(),
-                          icon: const Icon(Icons.menu, color: AppColors.primary),
+                          icon: const Icon(
+                            Icons.menu,
+                            color: AppColors.primary,
+                          ),
                           style: IconButton.styleFrom(
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(20),
@@ -57,7 +62,11 @@ class ProfileScreen extends StatelessWidget {
                             width: 2,
                           ),
                         ),
-                        child: const Icon(Icons.person, size: 20, color: AppColors.onSurfaceVariant),
+                        child: const Icon(
+                          Icons.person,
+                          size: 20,
+                          color: AppColors.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ],
@@ -82,7 +91,11 @@ class ProfileScreen extends StatelessWidget {
                               width: 3,
                             ),
                           ),
-                          child: const Icon(Icons.person, size: 60, color: AppColors.primary),
+                          child: const Icon(
+                            Icons.person,
+                            size: 60,
+                            color: AppColors.primary,
+                          ),
                         ),
                         Positioned(
                           bottom: 0,
@@ -95,9 +108,16 @@ class ProfileScreen extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: AppColors.primary,
                                 shape: BoxShape.circle,
-                                border: Border.all(color: AppColors.surface, width: 2),
+                                border: Border.all(
+                                  color: AppColors.surface,
+                                  width: 2,
+                                ),
                               ),
-                              child: const Icon(Icons.camera_alt, size: 16, color: AppColors.onPrimary),
+                              child: const Icon(
+                                Icons.camera_alt,
+                                size: 16,
+                                color: AppColors.onPrimary,
+                              ),
                             ),
                           ),
                         ),
@@ -175,7 +195,11 @@ class ProfileScreen extends StatelessWidget {
                               color: AppColors.primaryFixed,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(Icons.home, size: 22, color: AppColors.primary),
+                            child: const Icon(
+                              Icons.home,
+                              size: 22,
+                              color: AppColors.primary,
+                            ),
                           ),
                           const SizedBox(width: 12),
                           const Expanded(
@@ -208,22 +232,25 @@ class ProfileScreen extends StatelessWidget {
                       const SizedBox(height: 12),
                       GestureDetector(
                         onTap: () => _showComingSoon(context),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          decoration: BoxDecoration(
-                            color: AppColors.secondary,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Center(
-                            child: Text(
-                              'Invite New Member',
-                              style: TextStyle(
-                                fontFamily: AppTextStyles.bodyFont,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1,
-                                color: AppColors.onSecondary,
+                        child: GestureDetector(
+                          onTap: () => context.go('/family'),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            decoration: BoxDecoration(
+                              color: AppColors.secondary,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Center(
+                              child: Text(
+                                'Invite New Member',
+                                style: TextStyle(
+                                  fontFamily: AppTextStyles.bodyFont,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1,
+                                  color: AppColors.onSecondary,
+                                ),
                               ),
                             ),
                           ),
@@ -321,7 +348,10 @@ class ProfileScreen extends StatelessWidget {
                     icon: Icons.palette_outlined,
                     title: 'Theme Preferences',
                     trailing: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(8),
@@ -349,6 +379,62 @@ class ProfileScreen extends StatelessWidget {
                     icon: Icons.bar_chart,
                     title: 'Monthly Statistics',
                     onTap: () => context.go(AppRoutes.statistics),
+                  ),
+                  const SizedBox(height: 16),
+                  GestureDetector(
+                    onTap: () {
+                      showDialog(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          title: const Text('Sign Out'),
+                          content: const Text(
+                            'Are you sure you want to sign out?',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => context.pop(),
+                              child: const Text('Cancel'),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                context.pop();
+                                ref.read(authStateProvider.notifier).logout();
+                              },
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.tertiary,
+                              ),
+                              child: const Text('Sign Out'),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      decoration: BoxDecoration(
+                        color: AppColors.tertiary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.logout, color: AppColors.tertiary),
+                          SizedBox(width: 8),
+                          Text(
+                            'Sign Out',
+                            style: TextStyle(
+                              fontFamily: AppTextStyles.bodyFont,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.tertiary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ]),
               ),
@@ -494,7 +580,11 @@ class _ProfileToolItem extends StatelessWidget {
               ),
             ),
             if (trailing != null) trailing!,
-            const Icon(Icons.chevron_right, size: 18, color: AppColors.onSurfaceVariant),
+            const Icon(
+              Icons.chevron_right,
+              size: 18,
+              color: AppColors.onSurfaceVariant,
+            ),
           ],
         ),
       ),
