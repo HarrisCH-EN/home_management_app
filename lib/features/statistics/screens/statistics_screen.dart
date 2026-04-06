@@ -5,6 +5,7 @@ import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
+import 'package:home_management_app/data/providers/items_provider.dart';
 
 class StatisticsScreen extends ConsumerWidget {
   const StatisticsScreen({super.key});
@@ -12,6 +13,7 @@ class StatisticsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S(ref.watch(l10nProvider));
+    final allItems = ref.watch(allItemsProvider);
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -94,7 +96,7 @@ class StatisticsScreen extends ConsumerWidget {
                     Expanded(
                       child: _BentoCard(
                         label: s.statsTotalItems,
-                        value: '142',
+                        value: (allItems.value?.length ?? 0).toString(),
                         icon: Icons.inventory_2_outlined,
                         accentColor: AppColors.secondary,
                       ),
@@ -305,7 +307,12 @@ class StatisticsScreen extends ConsumerWidget {
                           Expanded(
                             child: _LeakageStat(
                               label: s.statsExpiredItems,
-                              value: '12',
+                              value:
+                                  (allItems.value
+                                              ?.where((i) => i.isExpired)
+                                              .length ??
+                                          0)
+                                      .toString(),
                             ),
                           ),
                           const SizedBox(width: 12),

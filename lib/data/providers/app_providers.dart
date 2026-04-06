@@ -12,10 +12,34 @@ final itemsProvider = Provider<List<Item>>((ref) {
   return repo.getItems();
 });
 
-final shoppingListProvider = Provider<List<ShoppingListItem>>((ref) {
-  final repo = ref.watch(mockRepositoryProvider);
-  return repo.getShoppingList();
-});
+class ShoppingListNotifier extends StateNotifier<List<ShoppingListItem>> {
+  ShoppingListNotifier(MockRepository repo)
+    : super(List.from(repo.getShoppingList()));
+
+  void togglePurchased(String listId) {
+    state = [
+      for (final item in state)
+        if (item.listId == listId)
+          item.copyWith(purchased: !item.purchased)
+        else
+          item,
+    ];
+  }
+
+  void removeItem(String listId) {
+    state = state.where((item) => item.listId != listId).toList();
+  }
+
+  void addItem(ShoppingListItem item) {
+    state = [...state, item];
+  }
+}
+
+final shoppingListProvider =
+    StateNotifierProvider<ShoppingListNotifier, List<ShoppingListItem>>((ref) {
+      final repo = ref.watch(mockRepositoryProvider);
+      return ShoppingListNotifier(repo);
+    });
 
 final expiringItemsProvider = Provider<List<Item>>((ref) {
   final items = ref.watch(itemsProvider);
@@ -46,7 +70,10 @@ final categoriesProvider = Provider<List<String>>((ref) {
   return ['All', ...categories];
 });
 
-final filteredItemsProvider = Provider.family<List<Item>, String?>((ref, category) {
+final filteredItemsProvider = Provider.family<List<Item>, String?>((
+  ref,
+  category,
+) {
   final items = ref.watch(itemsProvider);
   if (category == null || category == 'All') return items;
   return items.where((item) => item.category == category).toList();

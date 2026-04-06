@@ -5,6 +5,7 @@ import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
+import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/features/auth/screens/login_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -13,6 +14,7 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S(ref.watch(l10nProvider));
+    final allItems = ref.watch(allItemsProvider);
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -241,27 +243,24 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 12),
                       GestureDetector(
-                        onTap: () => _showComingSoon(context, s),
-                        child: GestureDetector(
-                          onTap: () => context.go('/family'),
-                          child: Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            decoration: BoxDecoration(
-                              color: AppColors.secondary,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Center(
-                              child: Text(
-                                s.profileInviteMember,
-                                style: const TextStyle(
-                                  fontFamily: AppTextStyles.bodyFont,
-                                  fontFamilyFallback: ['NotoSansSC'],
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 1,
-                                  color: AppColors.onSecondary,
-                                ),
+                        onTap: () => context.go('/family'),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          decoration: BoxDecoration(
+                            color: AppColors.secondary,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Center(
+                            child: Text(
+                              s.profileInviteMember,
+                              style: const TextStyle(
+                                fontFamily: AppTextStyles.bodyFont,
+                                fontFamilyFallback: ['NotoSansSC'],
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1,
+                                color: AppColors.onSecondary,
                               ),
                             ),
                           ),
@@ -296,7 +295,7 @@ class ProfileScreen extends ConsumerWidget {
                     Expanded(
                       child: _ContributionCard(
                         label: s.profileItemsRegistered,
-                        value: '142',
+                        value: allItems.value?.length.toString() ?? '0',
                         icon: Icons.inventory_2,
                         color: AppColors.primary,
                       ),
@@ -305,7 +304,7 @@ class ProfileScreen extends ConsumerWidget {
                     Expanded(
                       child: _ContributionCard(
                         label: s.profileSpending,
-                        value: '¥1,280',
+                        value: '----',
                         icon: Icons.payments,
                         color: AppColors.secondary,
                       ),
@@ -314,7 +313,7 @@ class ProfileScreen extends ConsumerWidget {
                     Expanded(
                       child: _ContributionCard(
                         label: s.profileWasteSaved,
-                        value: '85%',
+                        value: '----',
                         icon: Icons.eco,
                         color: AppColors.tertiary,
                       ),

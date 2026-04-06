@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
@@ -8,6 +9,7 @@ import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/shopping_list_item.dart';
 import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/repositories/mock_repository.dart';
+import 'package:home_management_app/widgets/nav_drawer.dart';
 
 class ShoppingScreen extends ConsumerWidget {
   const ShoppingScreen({super.key});
@@ -22,6 +24,7 @@ class ShoppingScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.surface,
+      drawer: const NavDrawer(),
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
@@ -122,8 +125,53 @@ class ShoppingScreen extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: GestureDetector(
-                        onTap: () =>
-                            _showComingSoon(context, s.detailComingSoonMsg),
+                        onTap: () {
+                          final controller = TextEditingController();
+                          showDialog(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              title: Text(s.shoppingAddManual),
+                              content: TextField(
+                                controller: controller,
+                                decoration: InputDecoration(
+                                  hintText: s.addItemNameHint,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.of(ctx).pop(),
+                                  child: Text(s.shoppingCancel),
+                                ),
+                                TextButton(
+                                  onPressed: () {
+                                    if (controller.text.trim().isNotEmpty) {
+                                      ref
+                                          .read(shoppingListProvider.notifier)
+                                          .addItem(
+                                            ShoppingListItem(
+                                              listId: const Uuid().v4(),
+                                              familyId: 'family_vance',
+                                              itemName: controller.text.trim(),
+                                              quantity: 1,
+                                              addedBy: 'user_eleanor',
+                                              createdAt: DateTime.now(),
+                                            ),
+                                          );
+                                    }
+                                    Navigator.of(ctx).pop();
+                                  },
+                                  child: Text(s.shoppingAddManual),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           decoration: BoxDecoration(
@@ -295,7 +343,7 @@ class ShoppingScreen extends ConsumerWidget {
   }
 }
 
-class _ShoppingCheckItem extends StatefulWidget {
+class _ShoppingCheckItem extends ConsumerStatefulWidget {
   final ShoppingListItem item;
   final String addedByName;
   final MockRepository repo;
@@ -311,10 +359,10 @@ class _ShoppingCheckItem extends StatefulWidget {
   });
 
   @override
-  State<_ShoppingCheckItem> createState() => _ShoppingCheckItemState();
+  ConsumerState<_ShoppingCheckItem> createState() => _ShoppingCheckItemState();
 }
 
-class _ShoppingCheckItemState extends State<_ShoppingCheckItem> {
+class _ShoppingCheckItemState extends ConsumerState<_ShoppingCheckItem> {
   late bool _checked;
 
   @override
@@ -330,6 +378,9 @@ class _ShoppingCheckItemState extends State<_ShoppingCheckItem> {
         setState(() {
           _checked = !_checked;
         });
+        ref
+            .read(shoppingListProvider.notifier)
+            .togglePurchased(widget.item.listId);
       },
       onLongPress: () {
         _showDeleteConfirm(context);
@@ -450,7 +501,9 @@ class _ShoppingCheckItemState extends State<_ShoppingCheckItem> {
           ),
           TextButton(
             onPressed: () {
-              Navigator.of(ctx).pop();
+              ref
+                  .read(shoppingListProvider.notifier)
+                  .removeItem(widget.item.listId);
               Navigator.of(ctx).pop();
             },
             child: Text(widget.s.shoppingDelete),

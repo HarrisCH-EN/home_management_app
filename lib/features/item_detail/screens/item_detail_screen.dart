@@ -278,6 +278,18 @@ class ItemDetailScreen extends ConsumerWidget {
                               ref
                                   .read(itemsNotifierProvider.notifier)
                                   .useOneItem(item.itemId);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    '${s.detailUseOne} - ${item.name}',
+                                  ),
+                                  backgroundColor: AppColors.secondary,
+                                  behavior: SnackBarBehavior.floating,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              );
                             },
                           ),
                         ),
@@ -287,7 +299,20 @@ class ItemDetailScreen extends ConsumerWidget {
                             label: s.detailAddToList,
                             backgroundColor: AppColors.secondary,
                             textColor: AppColors.onSecondary,
-                            onTap: () => _showComingSoon(context, s),
+                            onTap: () {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    '${item.name} ${s.detailAddToList}',
+                                  ),
+                                  backgroundColor: AppColors.secondary,
+                                  behavior: SnackBarBehavior.floating,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -311,7 +336,38 @@ class ItemDetailScreen extends ConsumerWidget {
                             label: s.inventoryDelete,
                             backgroundColor: AppColors.error,
                             textColor: AppColors.onError,
-                            onTap: () => context.pop(),
+                            onTap: () {
+                              showDialog(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  title: Text(s.inventoryDeleteTitle),
+                                  content: Text(
+                                    s.inventoryDeleteConfirm(item.name),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.of(ctx).pop(),
+                                      child: Text(s.inventoryCancel),
+                                    ),
+                                    TextButton(
+                                      onPressed: () {
+                                        Navigator.of(ctx).pop();
+                                        ref
+                                            .read(
+                                              itemsNotifierProvider.notifier,
+                                            )
+                                            .deleteItem(item.itemId);
+                                        context.go(AppRoutes.inventory);
+                                      },
+                                      child: Text(s.inventoryDelete),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
                           ),
                         ),
                       ],

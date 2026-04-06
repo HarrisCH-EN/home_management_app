@@ -5,6 +5,9 @@ import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
+import 'package:home_management_app/data/models/item.dart';
+import 'package:home_management_app/data/providers/items_provider.dart';
+import 'package:uuid/uuid.dart';
 
 class VoiceEntryScreen extends ConsumerStatefulWidget {
   const VoiceEntryScreen({super.key});
@@ -283,7 +286,37 @@ class _VoiceEntryScreenState extends ConsumerState<VoiceEntryScreen>
                             child: GestureDetector(
                               onTap: () {
                                 setState(() => _isListening = false);
-                                _showComingSoon(context);
+                                final now = DateTime.now();
+                                final item = Item(
+                                  itemId: const Uuid().v4(),
+                                  familyId: 'family_vance',
+                                  name: 'Wildflower Honey',
+                                  brand: '',
+                                  category: 'Food',
+                                  quantity: 2,
+                                  maxQuantity: 5,
+                                  unit: 'jars',
+                                  location: 'Kitchen',
+                                  lowStockThreshold: 1,
+                                  status: 'unopened',
+                                  addedBy: 'user_eleanor',
+                                  createdAt: now,
+                                  updatedAt: now,
+                                );
+                                ref
+                                    .read(itemsNotifierProvider.notifier)
+                                    .addItem(item);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('${item.name} 已存入档案！'),
+                                    backgroundColor: AppColors.secondary,
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                );
+                                context.go(AppRoutes.home);
                               },
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
@@ -388,33 +421,6 @@ class _VoiceEntryScreenState extends ConsumerState<VoiceEntryScreen>
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  void _showComingSoon(BuildContext context) {
-    final s = S(ref.watch(l10nProvider));
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        content: Text(
-          s.detailComingSoon,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: AppTextStyles.headlineFont,
-            fontFamilyFallback: AppTextStyles.headlineFontFallback,
-            fontSize: 18,
-            fontStyle: FontStyle.italic,
-            color: AppColors.primary,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('OK'),
-          ),
-        ],
       ),
     );
   }

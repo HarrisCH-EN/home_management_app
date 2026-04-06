@@ -7,6 +7,7 @@ import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
+import 'package:home_management_app/widgets/nav_drawer.dart';
 import 'package:home_management_app/widgets/progress_bar.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -52,6 +53,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.surface,
+      drawer: const NavDrawer(),
       body: SafeArea(
         child: CustomScrollView(
           slivers: [

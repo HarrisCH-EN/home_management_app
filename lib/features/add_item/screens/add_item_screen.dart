@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,8 @@ import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
+import 'package:home_management_app/core/services/glm_vision_service.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 class AddItemScreen extends ConsumerStatefulWidget {
@@ -31,11 +35,65 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   DateTime? _producedOn;
   DateTime? _expiresBy;
   bool _isSaving = false;
+  bool _isRecognizing = false;
   Item? _loadedItem;
   bool _isLoadingItem = false;
+  String? _pickedImagePath;
 
   bool get _isEditing => widget.item != null || widget.itemId != null;
   Item? get _editingItem => widget.item ?? _loadedItem;
+
+  Future<void> _pickImage() async {
+    final picker = ImagePicker();
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Camera'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Gallery'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+    final picked = await picker.pickImage(source: source, maxWidth: 800);
+    if (picked == null) return;
+    setState(() {
+      _pickedImagePath = picked.path;
+      _isRecognizing = true;
+    });
+    final result = await GlmVisionService.recognize(picked.path);
+    if (!mounted) return;
+    setState(() => _isRecognizing = false);
+    if (result != null) {
+      setState(() {
+        if (result.name != null) _nameController.text = result.name!;
+        if (result.category != null) _selectedCategory = result.category!;
+        if (result.quantity != null) _quantity = result.quantity!;
+        if (result.unit != null) _selectedUnit = result.unit!;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('AI 识别完成'),
+          backgroundColor: AppColors.secondary,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
+    }
+  }
 
   @override
   void initState() {
@@ -120,7 +178,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
           ? editing.familyId
           : 'family_vance',
       name: name,
-      brand: _isEditing ? widget.item!.brand : '',
+      brand: _isEditing && editing != null ? editing.brand : '',
       category: _selectedCategory,
       quantity: _quantity,
       maxQuantity: _maxQuantity,
@@ -132,7 +190,9 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
       status: _isEditing && editing != null ? editing.status : 'unopened',
       addedBy: _isEditing && editing != null ? editing.addedBy : 'user_eleanor',
       ownerId: _isEditing && editing != null ? editing.ownerId : 'family',
-      imageUrl: _isEditing && editing != null ? editing.imageUrl : null,
+      imageUrl:
+          _pickedImagePath ??
+          (_isEditing && editing != null ? editing.imageUrl : null),
       notes: _notesController.text.trim().isEmpty
           ? null
           : _notesController.text.trim(),
@@ -240,47 +300,101 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                 ),
               ),
             ),
-            if (!_isEditing) ...[
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-                  child: GestureDetector(
-                    onTap: () {},
-                    child: Container(
-                      height: 160,
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: AppColors.outlineVariant,
-                          width: 1,
-                          style: BorderStyle.solid,
-                        ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                child: GestureDetector(
+                  onTap: _pickImage,
+                  child: Container(
+                    height: 160,
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: AppColors.outlineVariant,
+                        width: 1,
+                        style: BorderStyle.solid,
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.camera_alt_outlined,
-                            size: 40,
-                            color: AppColors.onSurfaceVariant,
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (_pickedImagePath != null)
+                          Image.file(File(_pickedImagePath!), fit: BoxFit.cover)
+                        else
+                          Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.camera_alt_outlined,
+                                size: 40,
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                s.addItemPhoto,
+                                style: TextStyle(
+                                  fontFamily: AppTextStyles.headlineFont,
+                                  fontFamilyFallback:
+                                      AppTextStyles.headlineFontFallback,
+                                  fontSize: 14,
+                                  fontStyle: FontStyle.italic,
+                                  color: AppColors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            s.addItemPhoto,
-                            style: const TextStyle(
-                              fontFamily: AppTextStyles.headlineFont,
-                              fontSize: 14,
-                              fontStyle: FontStyle.italic,
-                              color: AppColors.onSurfaceVariant,
+                        if (_pickedImagePath != null)
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: GestureDetector(
+                              onTap: () =>
+                                  setState(() => _pickedImagePath = null),
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  color: Colors.black45,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.close,
+                                  size: 18,
+                                  color: Colors.white,
+                                ),
+                              ),
                             ),
                           ),
-                        ],
-                      ),
+                        if (_isRecognizing)
+                          Container(
+                            color: Colors.black38,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                CircularProgressIndicator(color: Colors.white),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'AI 识别中...',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontFamily: AppTextStyles.bodyFont,
+                                    fontFamilyFallback:
+                                        AppTextStyles.bodyFontFallback,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
               ),
+            ),
+            if (!_isEditing) ...[
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),

@@ -194,7 +194,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       borderSide: BorderSide.none,
                     ),
                     suffixIcon: TextButton(
-                      onPressed: () {},
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('验证码已发送'),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
                       child: Text(s.loginButton),
                     ),
                   ),

@@ -132,8 +132,7 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
       lowStockThreshold: 1,
       status: 'unopened',
       addedBy: 'user_eleanor',
-      imageUrl:
-          'https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=200&h=200&fit=crop',
+      imageUrl: null,
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     );
