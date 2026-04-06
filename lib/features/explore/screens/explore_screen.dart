@@ -1,35 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
+import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 
 class _ExploreCategory {
-  final String title;
-  final String subtitle;
-  final String volume;
+  final String key;
   final IconData icon;
   final Color accentColor;
   final double bookmarkLeftPercent;
 
   const _ExploreCategory({
-    required this.title,
-    required this.subtitle,
-    required this.volume,
+    required this.key,
     required this.icon,
     required this.accentColor,
     required this.bookmarkLeftPercent,
   });
 }
 
-class ExploreScreen extends StatefulWidget {
+class ExploreScreen extends ConsumerStatefulWidget {
   const ExploreScreen({super.key});
 
   @override
-  State<ExploreScreen> createState() => _ExploreScreenState();
+  ConsumerState<ExploreScreen> createState() => _ExploreScreenState();
 }
 
-class _ExploreScreenState extends State<ExploreScreen>
+class _ExploreScreenState extends ConsumerState<ExploreScreen>
     with SingleTickerProviderStateMixin {
   int _activeIndex = 0;
   late AnimationController _animationController;
@@ -37,33 +35,25 @@ class _ExploreScreenState extends State<ExploreScreen>
 
   static const _categories = [
     _ExploreCategory(
-      title: 'Culinary',
-      subtitle: 'The Taste of Sunday Mornings',
-      volume: 'Volume I — Section 01',
+      key: 'Culinary',
       icon: Icons.bakery_dining,
       accentColor: AppColors.primary,
       bookmarkLeftPercent: 0.04,
     ),
     _ExploreCategory(
-      title: 'Wardrobe',
-      subtitle: 'Your Personal Style Archive',
-      volume: 'Volume II — Section 02',
+      key: 'Wardrobe',
       icon: Icons.dry_cleaning,
       accentColor: AppColors.secondary,
       bookmarkLeftPercent: 0.26,
     ),
     _ExploreCategory(
-      title: 'Medicine',
-      subtitle: 'Health & Wellness Cabinet',
-      volume: 'Volume III — Section 03',
+      key: 'Medicine',
       icon: Icons.medication,
       accentColor: AppColors.tertiary,
       bookmarkLeftPercent: 0.48,
     ),
     _ExploreCategory(
-      title: 'Household',
-      subtitle: 'Home Essentials & Care',
-      volume: 'Volume IV — Section 04',
+      key: 'Household',
       icon: Icons.shelves,
       accentColor: AppColors.primaryContainer,
       bookmarkLeftPercent: 0.70,
@@ -105,6 +95,7 @@ class _ExploreScreenState extends State<ExploreScreen>
 
   @override
   Widget build(BuildContext context) {
+    final s = S(ref.watch(l10nProvider));
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
@@ -119,10 +110,12 @@ class _ExploreScreenState extends State<ExploreScreen>
                     children: [
                       Icon(Icons.menu_book, color: AppColors.primary, size: 28),
                       const SizedBox(width: 8),
-                      const Text(
-                        'The Heirloom Archive',
+                      Text(
+                        s.exploreTitle,
                         style: TextStyle(
                           fontFamily: AppTextStyles.headlineFont,
+                          fontFamilyFallback:
+                              AppTextStyles.headlineFontFallback,
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                           color: AppColors.primary,
@@ -152,7 +145,7 @@ class _ExploreScreenState extends State<ExploreScreen>
                 builder: (context, constraints) {
                   final cardHeight = constraints.maxHeight * 0.72;
                   return Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+                    padding: const EdgeInsets.fromLTRB(24, 88, 24, 8),
                     child: GestureDetector(
                       onTapDown: (details) {
                         final dx = details.localPosition.dx;
@@ -163,37 +156,38 @@ class _ExploreScreenState extends State<ExploreScreen>
                           _goToNext();
                         }
                       },
-                      child: Stack(
-                        children: _buildStackedCards(cardHeight),
-                      ),
+                      child: Stack(children: _buildStackedCards(cardHeight, s)),
                     ),
                   );
                 },
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
               child: Wrap(
                 alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
+                spacing: 12,
+                runSpacing: 12,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Text(
-                    'Quick Filter:',
-                    style: TextStyle(
-                      fontFamily: AppTextStyles.bodyFont,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5,
-                      color: AppColors.onSurfaceVariant,
+                  Padding(
+                    padding: const EdgeInsets.only(right: 16),
+                    child: Text(
+                      s.exploreQuickFilter,
+                      style: TextStyle(
+                        fontFamily: AppTextStyles.bodyFont,
+                        fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                        color: AppColors.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  _FilterChip(label: 'All Artifacts', selected: true),
-                  _FilterChip(label: 'Recently Scanned'),
-                  _FilterChip(label: 'Fragile'),
-                  _FilterChip(label: 'Uncategorized'),
+                  _FilterChip(label: s.exploreAllArtifacts, selected: true),
+                  _FilterChip(label: s.exploreRecentlyScanned),
+                  _FilterChip(label: s.exploreFragile),
+                  _FilterChip(label: s.exploreUncategorized),
                 ],
               ),
             ),
@@ -203,7 +197,7 @@ class _ExploreScreenState extends State<ExploreScreen>
     );
   }
 
-  List<Widget> _buildStackedCards(double cardHeight) {
+  List<Widget> _buildStackedCards(double cardHeight, S s) {
     final cards = <Widget>[];
 
     for (int i = _categories.length - 1; i >= 0; i--) {
@@ -242,7 +236,13 @@ class _ExploreScreenState extends State<ExploreScreen>
             );
           },
           child: _StackedCard(
-            category: category,
+            title: s.exploreCategoryTitle(category.key),
+            subtitle: s.exploreCategorySubtitle(category.key),
+            volume: s.exploreVolume(i + 1, i + 1),
+            openLabel: s.exploreOpenArchive,
+            icon: category.icon,
+            accentColor: category.accentColor,
+            bookmarkLeftPercent: category.bookmarkLeftPercent,
             isFront: distanceFromActive == 0,
             cardHeight: cardHeight,
             onTap: () {
@@ -260,13 +260,25 @@ class _ExploreScreenState extends State<ExploreScreen>
 }
 
 class _StackedCard extends StatelessWidget {
-  final _ExploreCategory category;
+  final String title;
+  final String subtitle;
+  final String volume;
+  final String openLabel;
+  final IconData icon;
+  final Color accentColor;
+  final double bookmarkLeftPercent;
   final bool isFront;
   final double cardHeight;
   final VoidCallback onTap;
 
   const _StackedCard({
-    required this.category,
+    required this.title,
+    required this.subtitle,
+    required this.volume,
+    required this.openLabel,
+    required this.icon,
+    required this.accentColor,
+    required this.bookmarkLeftPercent,
     required this.isFront,
     required this.cardHeight,
     required this.onTap,
@@ -279,7 +291,7 @@ class _StackedCard extends StatelessWidget {
         final cardWidth = constraints.maxWidth;
         final bookmarkWidth = cardWidth * 0.25;
         final bookmarkHeight = 40.0;
-        final bookmarkLeft = cardWidth * category.bookmarkLeftPercent;
+        final bookmarkLeft = cardWidth * bookmarkLeftPercent;
 
         return SizedBox(
           height: cardHeight,
@@ -322,9 +334,10 @@ class _StackedCard extends StatelessWidget {
                   ),
                   child: Center(
                     child: Text(
-                      category.title,
+                      title,
                       style: TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
+                        fontFamilyFallback: AppTextStyles.headlineFontFallback,
                         fontSize: isFront ? 16 : 12,
                         fontWeight: FontWeight.w700,
                         fontStyle: FontStyle.italic,
@@ -365,12 +378,12 @@ class _StackedCard extends StatelessWidget {
                     child: Stack(
                       children: [
                         Container(
-                          color: category.accentColor.withValues(alpha: 0.05),
+                          color: accentColor.withValues(alpha: 0.05),
                           child: Center(
                             child: Icon(
-                              category.icon,
+                              icon,
                               size: 100,
-                              color: category.accentColor.withValues(alpha: 0.08),
+                              color: accentColor.withValues(alpha: 0.08),
                             ),
                           ),
                         ),
@@ -394,9 +407,11 @@ class _StackedCard extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  category.volume,
-                                  style: const TextStyle(
+                                  volume,
+                                  style: TextStyle(
                                     fontFamily: AppTextStyles.bodyFont,
+                                    fontFamilyFallback:
+                                        AppTextStyles.bodyFontFallback,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 2,
@@ -405,9 +420,11 @@ class _StackedCard extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  category.subtitle,
-                                  style: const TextStyle(
+                                  subtitle,
+                                  style: TextStyle(
                                     fontFamily: AppTextStyles.headlineFont,
+                                    fontFamilyFallback:
+                                        AppTextStyles.headlineFontFallback,
                                     fontSize: 28,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.onPrimary,
@@ -429,21 +446,26 @@ class _StackedCard extends StatelessWidget {
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                     ),
-                                    child: const Row(
+                                    child: Row(
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
                                         Text(
-                                          'Open Archive',
+                                          openLabel,
                                           style: TextStyle(
                                             fontFamily: AppTextStyles.bodyFont,
+                                            fontFamilyFallback:
+                                                AppTextStyles.bodyFontFallback,
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
                                             letterSpacing: 1.5,
                                           ),
                                         ),
-                                        SizedBox(width: 8),
-                                        Icon(Icons.arrow_forward, size: 16),
+                                        const SizedBox(width: 8),
+                                        const Icon(
+                                          Icons.arrow_forward,
+                                          size: 16,
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -469,15 +491,12 @@ class _FilterChip extends StatelessWidget {
   final String label;
   final bool selected;
 
-  const _FilterChip({
-    required this.label,
-    this.selected = false,
-  });
+  const _FilterChip({required this.label, this.selected = false});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       decoration: BoxDecoration(
         color: selected
             ? AppColors.secondaryFixed
@@ -497,8 +516,10 @@ class _FilterChip extends StatelessWidget {
         label,
         style: TextStyle(
           fontFamily: AppTextStyles.bodyFont,
-          fontSize: 11,
+          fontFamilyFallback: AppTextStyles.bodyFontFallback,
+          fontSize: 10,
           fontWeight: FontWeight.w700,
+          letterSpacing: 0.5,
           color: selected
               ? AppColors.onSecondaryFixedVariant
               : AppColors.onSurfaceVariant,

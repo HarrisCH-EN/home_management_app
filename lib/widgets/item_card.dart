@@ -1,22 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/repositories/mock_repository.dart';
 import 'package:home_management_app/widgets/progress_bar.dart';
 
-class ItemCard extends StatelessWidget {
+class ItemCard extends ConsumerWidget {
   final Item item;
   final VoidCallback? onTap;
 
-  const ItemCard({
-    super.key,
-    required this.item,
-    this.onTap,
-  });
+  const ItemCard({super.key, required this.item, this.onTap});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = S(ref.watch(l10nProvider));
     final repo = MockRepository();
     final addedByName = repo.getMemberName(item.addedBy);
 
@@ -29,7 +28,7 @@ class ItemCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: AppColors.shadow.withOpacity(0.02),
+              color: AppColors.shadow.withValues(alpha: 0.02),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -53,7 +52,8 @@ class ItemCard extends StatelessWidget {
                       ? Image.network(
                           item.imageUrl!,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const _PlaceholderIcon(),
+                          errorBuilder: (_, __, ___) =>
+                              const _PlaceholderIcon(),
                         )
                       : const _PlaceholderIcon(),
                 ),
@@ -68,8 +68,10 @@ class ItemCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               item.name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: AppTextStyles.headlineFont,
+                                fontFamilyFallback:
+                                    AppTextStyles.headlineFontFallback,
                                 fontSize: 20,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.primary,
@@ -80,31 +82,34 @@ class ItemCard extends StatelessWidget {
                           ),
                           if (item.isExpired)
                             _StatusBadge(
-                              label: 'EXPIRED',
+                              label: l10n.cardExpired,
                               color: AppColors.tertiary,
                             )
                           else if (item.isExpiringSoon)
                             _StatusBadge(
-                              label: 'EXPIRES SOON',
-                              color: AppColors.tertiaryContainer,
+                              label: l10n.cardExpiresSoon,
+                              color: AppColors.error,
+                              textColor: Colors.white,
                             )
                           else if (item.isLowStock)
                             _StatusBadge(
-                              label: 'LOW STOCK',
+                              label: l10n.cardLowStock,
                               color: AppColors.tertiary,
                             )
                           else
                             _StatusBadge(
-                              label: 'HEALTHY',
+                              label: l10n.cardHealthy,
                               color: AppColors.secondaryContainer,
                             ),
                         ],
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        item.location,
-                        style: const TextStyle(
+                        l10n.location(item.location),
+                        style: TextStyle(
                           fontFamily: AppTextStyles.headlineFont,
+                          fontFamilyFallback:
+                              AppTextStyles.headlineFontFallback,
                           fontSize: 14,
                           fontStyle: FontStyle.italic,
                           color: AppColors.primary,
@@ -130,9 +135,11 @@ class ItemCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            'Added by $addedByName',
-                            style: const TextStyle(
+                            '${l10n.cardAddedBy} $addedByName',
+                            style: TextStyle(
                               fontFamily: AppTextStyles.bodyFont,
+                              fontFamilyFallback:
+                                  AppTextStyles.bodyFontFallback,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.5,
@@ -148,31 +155,23 @@ class ItemCard extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             _ProgressSection(
-              label: 'Stock Status',
+              label: l10n.cardStock,
               value: item.stockPercentage,
               detail: '${item.quantity}/${item.maxQuantity} ${item.unit}',
             ),
             const SizedBox(height: 16),
             _ProgressSection(
-              label: 'Expiration Progress',
+              label: l10n.cardExpires,
               value: item.expirationProgress,
               detail: item.expireDate != null
-                  ? 'Exp. ${_formatDate(item.expireDate!)}'
-                  : 'No expiry date',
+                  ? '${l10n.cardExpiryPrefix}. ${l10n.formatDate(item.expireDate!)}'
+                  : l10n.cardNoExpiryDate,
               isExpiration: true,
             ),
           ],
         ),
       ),
     );
-  }
-
-  String _formatDate(DateTime date) {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    return '${date.day.toString().padLeft(2, '0')} ${months[date.month - 1]} ${date.year}';
   }
 }
 
@@ -195,10 +194,12 @@ class _PlaceholderIcon extends StatelessWidget {
 class _StatusBadge extends StatelessWidget {
   final String label;
   final Color color;
+  final Color? textColor;
 
   const _StatusBadge({
     required this.label,
     required this.color,
+    this.textColor,
   });
 
   @override
@@ -211,11 +212,13 @@ class _StatusBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: AppTextStyles.bodyFont,
+          fontFamilyFallback: AppTextStyles.bodyFontFallback,
           fontSize: 10,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.5,
+          color: textColor,
         ),
       ),
     );
@@ -245,8 +248,9 @@ class _ProgressSection extends StatelessWidget {
           children: [
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTextStyles.bodyFont,
+                fontFamilyFallback: AppTextStyles.bodyFontFallback,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.5,
@@ -255,8 +259,9 @@ class _ProgressSection extends StatelessWidget {
             ),
             Text(
               detail,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTextStyles.bodyFont,
+                fontFamilyFallback: AppTextStyles.bodyFontFallback,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.5,
@@ -266,10 +271,7 @@ class _ProgressSection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        AppProgressBar(
-          value: value,
-          height: isExpiration ? 6 : 8,
-        ),
+        AppProgressBar(value: value, height: isExpiration ? 6 : 8),
       ],
     );
   }

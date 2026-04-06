@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:home_management_app/core/constants/app_constants.dart';
+import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/repositories/family_repository.dart';
@@ -88,6 +90,7 @@ class FamilyScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = S(ref.watch(l10nProvider));
     final familyState = ref.watch(familyStateProvider);
 
     return Scaffold(
@@ -102,16 +105,17 @@ class FamilyScreen extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton(
-                      onPressed: () => context.pop(),
+                      onPressed: () => context.go(AppRoutes.home),
                       icon: const Icon(
                         Icons.arrow_back,
                         color: AppColors.primary,
                       ),
                     ),
-                    const Text(
-                      'Family Archive',
+                    Text(
+                      s.familyTitle,
                       style: TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
+                        fontFamilyFallback: AppTextStyles.headlineFontFallback,
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                         fontStyle: FontStyle.italic,
@@ -138,14 +142,20 @@ class FamilyScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(Icons.home, color: AppColors.primary, size: 28),
-                          SizedBox(width: 12),
+                          const Icon(
+                            Icons.home,
+                            color: AppColors.primary,
+                            size: 28,
+                          ),
+                          const SizedBox(width: 12),
                           Text(
                             'The Vance Manor',
                             style: TextStyle(
                               fontFamily: AppTextStyles.headlineFont,
+                              fontFamilyFallback:
+                                  AppTextStyles.headlineFontFallback,
                               fontSize: 22,
                               fontWeight: FontWeight.w600,
                               color: AppColors.primary,
@@ -160,10 +170,12 @@ class FamilyScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'Invite Code',
+                                Text(
+                                  s.familyYourCode,
                                   style: TextStyle(
                                     fontFamily: AppTextStyles.bodyFont,
+                                    fontFamilyFallback:
+                                        AppTextStyles.bodyFontFallback,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 1.5,
@@ -179,10 +191,10 @@ class FamilyScreen extends ConsumerWidget {
                                       ),
                                     );
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Invite code copied!'),
+                                      SnackBar(
+                                        content: Text(s.familyCopied),
                                         behavior: SnackBarBehavior.floating,
-                                        duration: Duration(seconds: 1),
+                                        duration: const Duration(seconds: 1),
                                       ),
                                     );
                                   },
@@ -200,8 +212,10 @@ class FamilyScreen extends ConsumerWidget {
                                       children: [
                                         Text(
                                           familyState.inviteCode,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontFamily: AppTextStyles.bodyFont,
+                                            fontFamilyFallback:
+                                                AppTextStyles.bodyFontFallback,
                                             fontSize: 18,
                                             fontWeight: FontWeight.w700,
                                             letterSpacing: 4,
@@ -227,9 +241,10 @@ class FamilyScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        '${familyState.memberCount} Active Members',
-                        style: const TextStyle(
+                        '${familyState.memberCount} ${s.familyMembers}',
+                        style: TextStyle(
                           fontFamily: AppTextStyles.bodyFont,
+                          fontFamilyFallback: AppTextStyles.bodyFontFallback,
                           fontSize: 11,
                           color: AppColors.onSurfaceVariant,
                         ),
@@ -245,10 +260,11 @@ class FamilyScreen extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Members',
+                    Text(
+                      s.familyMembers,
                       style: TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
+                        fontFamilyFallback: AppTextStyles.headlineFontFallback,
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
                         fontStyle: FontStyle.italic,
@@ -258,7 +274,7 @@ class FamilyScreen extends ConsumerWidget {
                     TextButton.icon(
                       onPressed: () => _showAddMemberDialog(context, ref),
                       icon: const Icon(Icons.person_add, size: 18),
-                      label: const Text('Add'),
+                      label: Text(s.familyAdd),
                     ),
                   ],
                 ),
@@ -274,6 +290,7 @@ class FamilyScreen extends ConsumerWidget {
                     child: _MemberCard(
                       member: member,
                       isCurrentUser: member.userId == 'user_eleanor',
+                      youLabel: s.familyYou,
                       onRemove: () => _confirmRemove(context, ref, member),
                     ),
                   );
@@ -287,44 +304,51 @@ class FamilyScreen extends ConsumerWidget {
   }
 
   void _showAddMemberDialog(BuildContext context, WidgetRef ref) {
+    final s = S(ref.read(l10nProvider));
     final nameController = TextEditingController();
-    final roleController = TextEditingController(text: 'Member');
+    final roleController = TextEditingController(text: s.familyRoleMember);
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Add Family Member'),
+        title: Text(s.familyAddMember),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: nameController,
-              decoration: const InputDecoration(
-                labelText: 'Name',
-                hintText: 'Enter member name',
+              decoration: InputDecoration(
+                labelText: s.familyMemberName,
+                hintText: s.familyMemberName,
               ),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: 'Member',
-              decoration: const InputDecoration(labelText: 'Role'),
-              items: const [
-                DropdownMenuItem(value: 'Member', child: Text('Member')),
+              value: s.familyRoleMember,
+              decoration: InputDecoration(labelText: s.familyRole),
+              items: [
                 DropdownMenuItem(
-                  value: 'Co-Curator',
-                  child: Text('Co-Curator'),
+                  value: s.familyRoleMember,
+                  child: Text(s.familyRoleMember),
                 ),
-                DropdownMenuItem(value: 'Viewer', child: Text('Viewer')),
+                DropdownMenuItem(
+                  value: s.familyRoleCoCurating,
+                  child: Text(s.familyRoleCoCurating),
+                ),
+                DropdownMenuItem(
+                  value: s.familyRoleViewer,
+                  child: Text(s.familyRoleViewer),
+                ),
               ],
-              onChanged: (v) => roleController.text = v ?? 'Member',
+              onChanged: (v) => roleController.text = v ?? s.familyRoleMember,
             ),
           ],
         ),
         actions: [
           TextButton(
-            onPressed: () => context.pop(),
-            child: const Text('Cancel'),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(s.familyCancel),
           ),
           ElevatedButton(
             onPressed: () {
@@ -332,10 +356,10 @@ class FamilyScreen extends ConsumerWidget {
                 ref
                     .read(familyStateProvider.notifier)
                     .addMember(nameController.text, roleController.text);
-                context.pop();
+                Navigator.of(context).pop();
               }
             },
-            child: const Text('Add'),
+            child: Text(s.familyAdd),
           ),
         ],
       ),
@@ -347,27 +371,28 @@ class FamilyScreen extends ConsumerWidget {
     WidgetRef ref,
     FamilyMember member,
   ) {
+    final s = S(ref.read(l10nProvider));
     if (member.userId == 'user_eleanor') return;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Remove Member'),
-        content: Text('Remove ${member.name} from the family?'),
+        title: Text(s.familyRemoveTitle),
+        content: Text(s.familyRemoveConfirm(member.name)),
         actions: [
           TextButton(
-            onPressed: () => context.pop(),
-            child: const Text('Cancel'),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(s.familyCancel),
           ),
           TextButton(
             onPressed: () {
               ref
                   .read(familyStateProvider.notifier)
                   .removeMember(member.userId);
-              context.pop();
+              Navigator.of(context).pop();
             },
             style: TextButton.styleFrom(foregroundColor: AppColors.tertiary),
-            child: const Text('Remove'),
+            child: Text(s.familyRemove),
           ),
         ],
       ),
@@ -378,11 +403,13 @@ class FamilyScreen extends ConsumerWidget {
 class _MemberCard extends StatelessWidget {
   final FamilyMember member;
   final bool isCurrentUser;
+  final String youLabel;
   final VoidCallback onRemove;
 
   const _MemberCard({
     required this.member,
     required this.isCurrentUser,
+    required this.youLabel,
     required this.onRemove,
   });
 
@@ -415,8 +442,9 @@ class _MemberCard extends StatelessWidget {
             child: Center(
               child: Text(
                 member.name.substring(0, 1).toUpperCase(),
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTextStyles.headlineFont,
+                  fontFamilyFallback: AppTextStyles.headlineFontFallback,
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
                   color: AppColors.onPrimary,
@@ -433,8 +461,9 @@ class _MemberCard extends StatelessWidget {
                   children: [
                     Text(
                       member.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTextStyles.bodyFont,
+                        fontFamilyFallback: AppTextStyles.bodyFontFallback,
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                         color: AppColors.onSurface,
@@ -451,10 +480,11 @@ class _MemberCard extends StatelessWidget {
                           color: AppColors.primary.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Text(
-                          'YOU',
+                        child: Text(
+                          youLabel,
                           style: TextStyle(
                             fontFamily: AppTextStyles.bodyFont,
+                            fontFamilyFallback: AppTextStyles.bodyFontFallback,
                             fontSize: 8,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1,
@@ -468,8 +498,9 @@ class _MemberCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   member.role,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTextStyles.bodyFont,
+                    fontFamilyFallback: AppTextStyles.bodyFontFallback,
                     fontSize: 12,
                     color: AppColors.onSurfaceVariant,
                   ),

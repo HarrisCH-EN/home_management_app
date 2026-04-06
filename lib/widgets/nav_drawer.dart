@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
+import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 
-class NavDrawer extends StatelessWidget {
+class NavDrawer extends ConsumerWidget {
   const NavDrawer({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = S(ref.watch(l10nProvider));
+
     return Drawer(
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.only(
@@ -52,10 +56,11 @@ class NavDrawer extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'The Curator',
                     style: TextStyle(
                       fontFamily: AppTextStyles.headlineFont,
+                      fontFamilyFallback: AppTextStyles.headlineFontFallback,
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
                       fontStyle: FontStyle.italic,
@@ -63,10 +68,11 @@ class NavDrawer extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Eleanor Vance',
                     style: TextStyle(
                       fontFamily: AppTextStyles.bodyFont,
+                      fontFamilyFallback: AppTextStyles.bodyFontFallback,
                       fontSize: 14,
                       color: AppColors.onSurfaceVariant,
                     ),
@@ -80,10 +86,11 @@ class NavDrawer extends StatelessWidget {
                         color: AppColors.onSurfaceVariant,
                       ),
                       const SizedBox(width: 4),
-                      const Text(
+                      Text(
                         'Archive Est. 2024',
                         style: TextStyle(
                           fontFamily: AppTextStyles.bodyFont,
+                          fontFamilyFallback: AppTextStyles.bodyFontFallback,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: AppColors.onSurfaceVariant,
@@ -97,7 +104,7 @@ class NavDrawer extends StatelessWidget {
             const SizedBox(height: 8),
             _DrawerMenuItem(
               icon: Icons.person_outline,
-              label: 'Profile',
+              label: l10n.drawerProfile,
               isSelected: true,
               onTap: () {
                 Navigator.of(context).pop();
@@ -106,7 +113,7 @@ class NavDrawer extends StatelessWidget {
             ),
             _DrawerMenuItem(
               icon: Icons.group,
-              label: 'Family Archive',
+              label: l10n.drawerFamilyArchive,
               onTap: () {
                 Navigator.of(context).pop();
                 context.go('/family');
@@ -114,26 +121,26 @@ class NavDrawer extends StatelessWidget {
             ),
             _DrawerMenuItem(
               icon: Icons.upload_file,
-              label: 'Export Data',
+              label: l10n.drawerExportData,
               onTap: () {
                 Navigator.of(context).pop();
-                _showUnderDevelopment(context);
+                _showUnderDevelopment(context, ref);
               },
             ),
             _DrawerMenuItem(
               icon: Icons.cloud_sync,
-              label: 'Backup History',
+              label: l10n.drawerBackupHistory,
               onTap: () {
                 Navigator.of(context).pop();
-                _showUnderDevelopment(context);
+                _showUnderDevelopment(context, ref);
               },
             ),
             _DrawerMenuItem(
               icon: Icons.tune,
-              label: 'App Preferences',
+              label: l10n.drawerPreferences,
               onTap: () {
                 Navigator.of(context).pop();
-                _showUnderDevelopment(context);
+                _showUnderDevelopment(context, ref);
               },
             ),
             const Spacer(),
@@ -148,11 +155,13 @@ class NavDrawer extends StatelessWidget {
                       color: AppColors.primary,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Center(
+                    child: Center(
                       child: Text(
                         'V',
                         style: TextStyle(
                           fontFamily: AppTextStyles.headlineFont,
+                          fontFamilyFallback:
+                              AppTextStyles.headlineFontFallback,
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                           color: AppColors.onPrimary,
@@ -161,10 +170,11 @@ class NavDrawer extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Text(
-                    'Vance Household Ledger',
+                  Text(
+                    l10n.drawerHouseholdLedger,
                     style: TextStyle(
                       fontFamily: AppTextStyles.headlineFont,
+                      fontFamilyFallback: AppTextStyles.headlineFontFallback,
                       fontSize: 14,
                       fontStyle: FontStyle.italic,
                       color: AppColors.primary,
@@ -179,24 +189,32 @@ class NavDrawer extends StatelessWidget {
     );
   }
 
-  void _showUnderDevelopment(BuildContext context) {
+  void _showUnderDevelopment(BuildContext context, WidgetRef ref) {
+    final l10n = S(ref.watch(l10nProvider));
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          '开发中',
+        title: Text(
+          l10n.detailComingSoon,
           style: TextStyle(
             fontFamily: AppTextStyles.headlineFont,
+            fontFamilyFallback: AppTextStyles.headlineFontFallback,
             fontWeight: FontWeight.w600,
           ),
         ),
-        content: const Text(
-          '此功能正在开发中，敬请期待。',
-          style: TextStyle(fontFamily: AppTextStyles.bodyFont),
+        content: Text(
+          l10n.detailComingSoonMsg,
+          style: TextStyle(
+            fontFamily: AppTextStyles.bodyFont,
+            fontFamilyFallback: AppTextStyles.bodyFontFallback,
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => context.pop(), child: const Text('好的')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.profileCancel),
+          ),
         ],
       ),
     );
@@ -241,6 +259,7 @@ class _DrawerMenuItem extends StatelessWidget {
               label,
               style: TextStyle(
                 fontFamily: AppTextStyles.bodyFont,
+                fontFamilyFallback: AppTextStyles.bodyFontFallback,
                 fontSize: 14,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                 color: isSelected ? AppColors.primary : AppColors.onSurface,

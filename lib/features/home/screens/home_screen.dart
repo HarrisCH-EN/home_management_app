@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
+import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
@@ -9,17 +10,23 @@ import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/data/repositories/item_repository.dart';
 import 'package:home_management_app/widgets/progress_bar.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final s = S(ref.watch(l10nProvider));
     final expiringItems = ref.watch(expiringItemsProvider);
     final lowStockItems = ref.watch(lowStockItemsProvider);
     final recentlyAdded = ref.watch(recentlyAddedProvider);
     final allItems = ref.watch(allItemsProvider);
 
-    final categories = ['All'];
+    final categories = [s.inventoryAll];
     if (allItems.hasValue) {
       final cats = allItems.value!.map((e) => e.category).toSet().toList()
         ..sort();
@@ -52,10 +59,12 @@ class HomeScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
+                        Text(
                           AppConstants.appName,
                           style: TextStyle(
                             fontFamily: AppTextStyles.headlineFont,
+                            fontFamilyFallback:
+                                AppTextStyles.headlineFontFallback,
                             fontSize: 24,
                             fontWeight: FontWeight.w500,
                             fontStyle: FontStyle.italic,
@@ -93,9 +102,10 @@ class HomeScreen extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
                 child: TextField(
                   decoration: InputDecoration(
-                    hintText: 'Find an heirloom item...',
+                    hintText: s.homeSearchHint,
                     hintStyle: TextStyle(
                       fontFamily: AppTextStyles.headlineFont,
+                      fontFamilyFallback: AppTextStyles.headlineFontFallback,
                       fontSize: 18,
                       fontStyle: FontStyle.italic,
                       color: AppColors.primary.withValues(alpha: 0.3),
@@ -126,7 +136,7 @@ class HomeScreen extends ConsumerWidget {
                     Expanded(
                       child: _QuickActionCard(
                         icon: Icons.qr_code_scanner,
-                        label: 'Scan',
+                        label: s.homeScan,
                         backgroundColor: AppColors.surfaceContainerHigh,
                         iconColor: AppColors.primary,
                         onTap: () => context.go(AppRoutes.barcodeScan),
@@ -136,7 +146,7 @@ class HomeScreen extends ConsumerWidget {
                     Expanded(
                       child: _QuickActionCard(
                         icon: Icons.mic,
-                        label: 'Voice',
+                        label: s.homeVoice,
                         backgroundColor: AppColors.secondaryContainer,
                         iconColor: AppColors.onSecondaryContainer,
                         onTap: () => context.go(AppRoutes.voiceEntry),
@@ -146,9 +156,10 @@ class HomeScreen extends ConsumerWidget {
                     Expanded(
                       child: _QuickActionCard(
                         icon: Icons.add,
-                        label: 'Add Item',
+                        label: s.homeAddItem,
                         backgroundColor: AppColors.primary,
                         iconColor: AppColors.onPrimary,
+                        textColor: AppColors.onPrimary,
                         onTap: () => context.go(AppRoutes.addItem),
                       ),
                     ),
@@ -169,7 +180,9 @@ class HomeScreen extends ConsumerWidget {
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: FilterChip(
-                        label: Text(category.toUpperCase()),
+                        label: Text(
+                          index == 0 ? category : s.category(category),
+                        ),
                         selected: isSelected,
                         onSelected: (_) {},
                         selectedColor: AppColors.primary,
@@ -190,10 +203,11 @@ class HomeScreen extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Soon to Expire',
+                    Text(
+                      s.homeSoonExpire,
                       style: TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
+                        fontFamilyFallback: AppTextStyles.headlineFontFallback,
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
                         fontStyle: FontStyle.italic,
@@ -202,9 +216,12 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     expiringItems.when(
                       data: (items) => Text(
-                        '${items.length} Alerts',
-                        style: const TextStyle(
+                        items.isEmpty
+                            ? s.dashPlaceholder
+                            : '${items.length} ${s.homeSoonExpire}',
+                        style: TextStyle(
                           fontFamily: AppTextStyles.bodyFont,
+                          fontFamilyFallback: AppTextStyles.bodyFontFallback,
                           fontSize: 9,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1.5,
@@ -219,18 +236,28 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
             expiringItems.when(
-              data: (items) => SliverPadding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final item = items[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: _AlertItemRow(item: item),
-                    );
-                  }, childCount: items.length.clamp(0, 4)),
-                ),
-              ),
+              data: (items) {
+                if (items.isEmpty) {
+                  return SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                      child: _EmptyStateCard(s: s),
+                    ),
+                  );
+                }
+                return SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final item = items[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _AlertItemRow(item: item, s: s),
+                      );
+                    }, childCount: items.length.clamp(0, 4)),
+                  ),
+                );
+              },
               loading: () => const SliverToBoxAdapter(
                 child: Center(child: CircularProgressIndicator()),
               ),
@@ -242,43 +269,61 @@ class HomeScreen extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Low Stock',
+                    Text(
+                      s.homeLowStock,
                       style: TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
+                        fontFamilyFallback: AppTextStyles.headlineFontFallback,
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
                         fontStyle: FontStyle.italic,
                         color: AppColors.primary,
                       ),
                     ),
-                    const Text(
-                      'PANTRY',
-                      style: TextStyle(
-                        fontFamily: AppTextStyles.bodyFont,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.5,
-                        color: AppColors.secondary,
+                    lowStockItems.when(
+                      data: (items) => Text(
+                        items.isEmpty
+                            ? s.dashPlaceholder
+                            : '${items.length} ${s.homeLowStock}',
+                        style: TextStyle(
+                          fontFamily: AppTextStyles.bodyFont,
+                          fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.5,
+                          color: AppColors.tertiary,
+                        ),
                       ),
+                      loading: () => const SizedBox.shrink(),
+                      error: (_, __) => const SizedBox.shrink(),
                     ),
                   ],
                 ),
               ),
             ),
             lowStockItems.when(
-              data: (items) => SliverPadding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final item = items[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: _AlertItemRow(item: item),
-                    );
-                  }, childCount: items.length.clamp(0, 4)),
-                ),
-              ),
+              data: (items) {
+                if (items.isEmpty) {
+                  return SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                      child: _EmptyStateCard(s: s),
+                    ),
+                  );
+                }
+                return SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final item = items[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _AlertItemRow(item: item, s: s),
+                      );
+                    }, childCount: items.length.clamp(0, 4)),
+                  ),
+                );
+              },
               loading: () => const SliverToBoxAdapter(
                 child: Center(child: CircularProgressIndicator()),
               ),
@@ -290,10 +335,11 @@ class HomeScreen extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Recently Added',
+                    Text(
+                      s.homeRecentlyAdded,
                       style: TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
+                        fontFamilyFallback: AppTextStyles.headlineFontFallback,
                         fontSize: 24,
                         fontWeight: FontWeight.w600,
                         fontStyle: FontStyle.italic,
@@ -302,10 +348,11 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     TextButton(
                       onPressed: () => context.go(AppRoutes.inventory),
-                      child: const Text(
-                        'VIEW ALL',
+                      child: Text(
+                        s.homeViewAll.toUpperCase(),
                         style: TextStyle(
                           fontFamily: AppTextStyles.bodyFont,
+                          fontFamilyFallback: AppTextStyles.bodyFontFallback,
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1.5,
@@ -329,7 +376,7 @@ class HomeScreen extends ConsumerWidget {
                       final item = items[index];
                       return Padding(
                         padding: const EdgeInsets.only(right: 16),
-                        child: _RecentItemCard(item: item),
+                        child: _RecentItemCard(item: item, s: s),
                       );
                     },
                   ),
@@ -353,6 +400,7 @@ class _QuickActionCard extends StatelessWidget {
   final String label;
   final Color backgroundColor;
   final Color iconColor;
+  final Color? textColor;
   final VoidCallback onTap;
 
   const _QuickActionCard({
@@ -360,6 +408,7 @@ class _QuickActionCard extends StatelessWidget {
     required this.label,
     required this.backgroundColor,
     required this.iconColor,
+    this.textColor,
     required this.onTap,
   });
 
@@ -388,11 +437,13 @@ class _QuickActionCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTextStyles.bodyFont,
+                fontFamilyFallback: AppTextStyles.bodyFontFallback,
                 fontSize: 9,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.5,
+                color: textColor,
               ),
             ),
           ],
@@ -404,8 +455,9 @@ class _QuickActionCard extends StatelessWidget {
 
 class _AlertItemRow extends StatelessWidget {
   final Item item;
+  final S s;
 
-  const _AlertItemRow({required this.item});
+  const _AlertItemRow({required this.item, required this.s});
 
   @override
   Widget build(BuildContext context) {
@@ -451,8 +503,9 @@ class _AlertItemRow extends StatelessWidget {
                 children: [
                   Text(
                     item.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTextStyles.headlineFont,
+                      fontFamilyFallback: AppTextStyles.headlineFontFallback,
                       fontSize: 14,
                       color: AppColors.primary,
                     ),
@@ -461,12 +514,13 @@ class _AlertItemRow extends StatelessWidget {
                   ),
                   Text(
                     item.isExpired
-                        ? 'Expired'
+                        ? s.cardExpired
                         : item.isExpiringSoon
-                        ? '${item.daysUntilExpiry} days left'
+                        ? '${item.daysUntilExpiry} ${s.detailDaysLeft}'
                         : '${item.stockPercentage.toStringAsFixed(0)}%',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTextStyles.bodyFont,
+                      fontFamilyFallback: AppTextStyles.bodyFontFallback,
                       fontSize: 10,
                       color: AppColors.onSurfaceVariant,
                     ),
@@ -492,8 +546,9 @@ class _AlertItemRow extends StatelessWidget {
 
 class _RecentItemCard extends StatelessWidget {
   final Item item;
+  final S s;
 
-  const _RecentItemCard({required this.item});
+  const _RecentItemCard({required this.item, required this.s});
 
   @override
   Widget build(BuildContext context) {
@@ -555,7 +610,7 @@ class _RecentItemCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            item.isLowStock ? 'LOW' : 'IN STOCK',
+                            item.isLowStock ? s.cardLowStock : s.cardHealthy,
                             style: const TextStyle(
                               fontSize: 8,
                               fontWeight: FontWeight.w700,
@@ -571,8 +626,9 @@ class _RecentItemCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 item.name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTextStyles.headlineFont,
+                  fontFamilyFallback: AppTextStyles.headlineFontFallback,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: AppColors.primary,
@@ -583,8 +639,9 @@ class _RecentItemCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 item.addedBy,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTextStyles.bodyFont,
+                  fontFamilyFallback: AppTextStyles.bodyFontFallback,
                   fontSize: 9,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.5,
@@ -594,6 +651,43 @@ class _RecentItemCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _EmptyStateCard extends StatelessWidget {
+  final S s;
+  const _EmptyStateCard({required this.s});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            Icons.check_circle_outline,
+            size: 36,
+            color: AppColors.secondary.withValues(alpha: 0.5),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            s.inventoryEmpty,
+            style: TextStyle(
+              fontFamily: AppTextStyles.headlineFont,
+              fontFamilyFallback: AppTextStyles.headlineFontFallback,
+              fontSize: 14,
+              fontStyle: FontStyle.italic,
+              color: AppColors.onSurfaceVariant.withValues(alpha: 0.6),
+            ),
+          ),
+        ],
       ),
     );
   }

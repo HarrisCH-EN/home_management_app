@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_management_app/app.dart';
+import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/data/repositories/auth_repository.dart';
 import 'package:home_management_app/data/repositories/family_repository.dart';
 import 'package:home_management_app/data/repositories/item_repository.dart';
 import 'package:home_management_app/features/auth/screens/login_screen.dart';
 import 'package:home_management_app/features/family/screens/family_screen.dart';
-
-final itemRepositoryProvider = Provider<ItemRepository>((ref) {
-  throw UnimplementedError('Must be overridden in main()');
-});
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

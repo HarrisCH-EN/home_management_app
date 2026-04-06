@@ -8,6 +8,7 @@ class AppRoutes {
   static const String shopping = '/shopping';
   static const String profile = '/profile';
   static const String addItem = '/add-item';
+  static const String editItem = '/edit-item/:itemId';
   static const String barcodeScan = '/barcode-scan';
   static const String voiceEntry = '/voice-entry';
   static const String statistics = '/statistics';

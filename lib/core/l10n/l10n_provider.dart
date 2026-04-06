@@ -1,0 +1,430 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+enum AppLang { zh, en }
+
+final l10nProvider = StateNotifierProvider<L10nNotifier, AppLang>((ref) {
+  return L10nNotifier();
+});
+
+class L10nNotifier extends StateNotifier<AppLang> {
+  L10nNotifier() : super(AppLang.zh) {
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final lang = prefs.getString('app_lang');
+    if (lang == 'en') state = AppLang.en;
+  }
+
+  Future<void> setLang(AppLang lang) async {
+    state = lang;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('app_lang', lang == AppLang.en ? 'en' : 'zh');
+  }
+}
+
+class S {
+  final AppLang lang;
+  S(this.lang);
+
+  bool get isZh => lang == AppLang.zh;
+
+  // ── Bottom Nav ──────────────────────────────────────
+  String get navHome => isZh ? '首页' : 'HOME';
+  String get navInventory => isZh ? '库存' : 'INVENTORY';
+  String get navExplore => isZh ? '探索' : 'EXPLORE';
+  String get navShopping => isZh ? '购物' : 'SHOPPING';
+  String get navProfile => isZh ? '我的' : 'PROFILE';
+
+  // ── Home ────────────────────────────────────────────
+  String get homeGreeting => isZh ? '早上好，策展人' : 'Good Morning, Curator';
+  String get homeSearchHint => isZh ? '搜索档案...' : 'Search the archive...';
+  String get homeScan => isZh ? '扫码' : 'Scan';
+  String get homeVoice => isZh ? '语音' : 'Voice';
+  String get homeAddItem => isZh ? '添加物品' : 'Add Item';
+  String get homeSoonExpire => isZh ? '即将过期' : 'Soon to Expire';
+  String get homeLowStock => isZh ? '库存不足' : 'Low Stock';
+  String get homeRecentlyAdded => isZh ? '最近添加' : 'Recently Added';
+  String get homeViewAll => isZh ? '查看全部' : 'View All';
+  String get homeDaysLeft => isZh ? '天' : 'days';
+  String get homeStock => isZh ? '库存' : 'Stock';
+  String get homeExpires => isZh ? '过期' : 'Expires';
+  String get homeNoItems => isZh ? '暂无物品' : 'No items yet';
+  String get homeStartByScanning =>
+      isZh ? '点击下方扫码添加第一件物品' : 'Scan to add your first item';
+
+  // ── Inventory ───────────────────────────────────────
+  String get inventoryTitle => isZh ? '物品档案' : 'Pantry Archive';
+  String get inventorySearchHint => isZh ? '搜索档案...' : 'Search the archive...';
+  String get inventoryCategory => isZh ? '分类' : 'Category';
+  String get inventoryAll => isZh ? '全部' : 'All';
+  String get inventoryEdit => isZh ? '编辑' : 'Edit';
+  String get inventoryDelete => isZh ? '删除' : 'Delete';
+  String get inventoryDeleteTitle => isZh ? '删除物品' : 'Delete Item';
+  String inventoryDeleteConfirm(String name) =>
+      isZh ? '确定要删除"$name"吗？' : 'Are you sure you want to delete "$name"?';
+  String get inventoryCancel => isZh ? '取消' : 'Cancel';
+  String get inventoryEmpty =>
+      isZh ? '暂无数据，快快去添加吧' : 'No data yet. Go add some items!';
+  String get dashPlaceholder => '----';
+
+  // ── Add / Edit Item ─────────────────────────────────
+  String get addItemTitle => isZh ? '添加新物品' : 'Archive New Item';
+  String get editItemTitle => isZh ? '编辑物品' : 'Edit Archive Item';
+  String get addItemPhoto => isZh ? '点击拍照' : 'Tap to Capture Photo';
+  String get addItemScanBarcode => isZh ? '扫码录入' : 'Scan Barcode';
+  String get addItemVoiceEntry => isZh ? '语音录入' : 'Voice Entry';
+  String get addItemName => isZh ? '物品名称' : 'Item Name';
+  String get addItemNameHint => isZh ? '例如：野花蜂蜜' : 'e.g. Wildflower Honey';
+  String get addItemCategory => isZh ? '分类' : 'Category';
+  String get addItemLocation => isZh ? '存放位置' : 'Storage Location';
+  String get addItemQuantity => isZh ? '数量' : 'Quantity';
+  String get addItemUnit => isZh ? '单位' : 'Unit';
+  String get addItemProducedOn => isZh ? '生产日期' : 'Produced On';
+  String get addItemExpiresBy => isZh ? '过期日期' : 'Expires By';
+  String get addItemSelectDate => isZh ? '选择日期' : 'Select date';
+  String get addItemAdditional => isZh ? '附加信息' : 'Additional Archives';
+  String get addItemLowStockAlert => isZh ? '低库存提醒' : 'Low Stock Alert';
+  String get addItemNotes => isZh ? '来源与备注' : 'Provenance & Notes';
+  String get addItemNotesHint =>
+      isZh ? '来源说明，特殊备注...' : 'Origin story, special notes...';
+  String get addItemCommit => isZh ? '存入档案' : 'Commit to Archive';
+  String get addItemUpdate => isZh ? '更新档案' : 'Update Archive';
+  String get addItemNameRequired =>
+      isZh ? '请输入物品名称' : 'Please enter an item name';
+  String addItemAdded(String name) =>
+      isZh ? '$name 已存入档案！' : '$name added to archive!';
+  String addItemUpdated(String name) =>
+      isZh ? '$name 更新成功！' : '$name updated successfully!';
+  String get addItemSaving => isZh ? '保存中...' : 'Saving...';
+
+  // Units
+  String get unitUnits => isZh ? '件' : 'units';
+  String get unitJars => isZh ? '罐' : 'jars';
+  String get unitBottles => isZh ? '瓶' : 'bottles';
+  String get unitPacks => isZh ? '包' : 'packs';
+  String get unitLiters => isZh ? '升' : 'liters';
+  String get unitKg => isZh ? '千克' : 'kg';
+  String get unitTablets => isZh ? '片' : 'tablets';
+
+  List<String> get unitList => [
+    isZh ? '件' : 'units',
+    isZh ? '罐' : 'jars',
+    isZh ? '瓶' : 'bottles',
+    isZh ? '包' : 'packs',
+    isZh ? '升' : 'liters',
+    isZh ? '千克' : 'kg',
+    isZh ? '片' : 'tablets',
+  ];
+
+  // ── Item Detail ─────────────────────────────────────
+  String get detailArchiveTitle => isZh ? '物品档案' : 'Pantry Archive';
+  String get detailNotFound => isZh ? '物品未找到' : 'Item not found';
+  String get detailBackToInventory => isZh ? '返回库存' : 'Back to Inventory';
+  String get detailUseOne => isZh ? '使用一件' : 'Use 1 Item';
+  String get detailAddToList => isZh ? '加入清单' : 'Add to List';
+  String get detailEdit => isZh ? '编辑' : 'Edit';
+  String get detailVitalStats => isZh ? '核心数据' : 'Vital Statistics';
+  String get detailStockLevel => isZh ? '库存水平' : 'Stock Level';
+  String get detailFreshnessLock => isZh ? '新鲜度' : 'Freshness Lock';
+  String get detailDaysLeft => isZh ? '天剩余' : 'days left';
+  String get detailNoExpiry => isZh ? '无过期' : 'No expiry';
+  String get detailCuratorInfo => isZh ? '策展人信息' : 'Curator Info';
+  String get detailAdded => isZh ? '添加于' : 'Added';
+  String get detailUsageHistory => isZh ? '使用记录' : 'Usage History';
+  String get detailViewItemRegistered => isZh ? '物品已登记' : 'Item registered';
+  String get detailStockChecked => isZh ? '库存已检查' : 'Stock checked';
+  String get detailDetailsUpdated => isZh ? '详情已更新' : 'Details updated';
+  String get detailViewFullLedger => isZh ? '查看完整记录' : 'View Full Ledger';
+  String get detailUnknownBrand => isZh ? '未知品牌' : 'Unknown Brand';
+  String get detailStocked =>
+      isZh ? '${'PLACEHOLDER'}% 库存' : '${'PLACEHOLDER'}% Stocked';
+  String detailStockedPct(int pct) => isZh ? '$pct% 库存' : '$pct% Stocked';
+  String get detailComingSoon => isZh ? '开发中' : 'Coming Soon';
+  String get detailComingSoonMsg =>
+      isZh ? '此功能正在开发中，敬请期待。' : 'This feature is under development.';
+
+  // ── Shopping ────────────────────────────────────────
+  String get shoppingTitle => isZh ? '库存补货' : 'Pantry Replenishment';
+  String get shoppingAddManual => isZh ? '手动添加' : 'Add Manual Item';
+  String get shoppingAutoAdd => isZh ? '自动补充低库存' : 'Auto-Add Low Stock';
+  String get shoppingDeleteTitle => isZh ? '删除项目' : 'Delete Item';
+  String shoppingDeleteConfirm(String name) =>
+      isZh ? '确定从清单中删除"$name"吗？' : 'Remove "$name" from the list?';
+  String get shoppingCancel => isZh ? '取消' : 'Cancel';
+  String get shoppingDelete => isZh ? '删除' : 'Delete';
+  String get shoppingEmpty =>
+      isZh ? '清单为空，点击上方添加' : 'List is empty. Tap above to add items.';
+  String shoppingAwaiting(int count) =>
+      isZh ? '$count 件待采购' : '$count items awaiting procurement';
+  String get shoppingCurrentRequirements =>
+      isZh ? '当前需求' : 'Current Requirements';
+  String get shoppingProcuredArchived => isZh ? '已采购归档' : 'Procured & Archived';
+  String get shoppingQty => isZh ? '数量' : 'Qty';
+
+  // ── Explore ─────────────────────────────────────────
+  String get exploreTitle => isZh ? '传世档案' : 'The Heirloom Archive';
+  String get exploreQuickFilter => isZh ? '快速筛选：' : 'Quick Filter:';
+  String get exploreAllArtifacts => isZh ? '全部档案' : 'All Artifacts';
+  String get exploreRecentlyScanned => isZh ? '最近扫描' : 'Recently Scanned';
+  String get exploreFragile => isZh ? '易碎品' : 'Fragile';
+  String get exploreUncategorized => isZh ? '未分类' : 'Uncategorized';
+  String get exploreOpenArchive => isZh ? '打开档案' : 'Open Archive';
+
+  String exploreCategoryTitle(String key) {
+    switch (key) {
+      case 'Culinary':
+        return isZh ? '美食' : 'Culinary';
+      case 'Wardrobe':
+        return isZh ? '衣橱' : 'Wardrobe';
+      case 'Medicine':
+        return isZh ? '药品' : 'Medicine';
+      case 'Household':
+        return isZh ? '家居' : 'Household';
+      default:
+        return key;
+    }
+  }
+
+  String exploreCategorySubtitle(String key) {
+    switch (key) {
+      case 'Culinary':
+        return isZh ? '周日清晨的味道' : 'The Taste of Sunday Mornings';
+      case 'Wardrobe':
+        return isZh ? '你的个人风格档案' : 'Your Personal Style Archive';
+      case 'Medicine':
+        return isZh ? '健康与保健柜' : 'Health & Wellness Cabinet';
+      case 'Household':
+        return isZh ? '家庭必需品与护理' : 'Home Essentials & Care';
+      default:
+        return key;
+    }
+  }
+
+  String exploreVolume(int num, int section) => isZh
+      ? '第$num卷 — 第${section.toString().padLeft(2, '0')}节'
+      : 'Volume ${_roman(num)} — Section ${section.toString().padLeft(2, '0')}';
+
+  String _roman(int n) {
+    const map = {1: 'I', 2: 'II', 3: 'III', 4: 'IV'};
+    return map[n] ?? n.toString();
+  }
+
+  // ── Item Card extra ────────────────────────────────
+  String get cardExpiryPrefix => isZh ? '过期' : 'Exp.';
+  String get cardNoExpiryDate => isZh ? '无过期日期' : 'No expiry date';
+
+  String monthName(int month) {
+    const en = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    if (isZh) return '$month月';
+    return en[month - 1];
+  }
+
+  String formatDate(DateTime date) {
+    return '${date.day.toString().padLeft(2, '0')} ${monthName(date.month)} ${date.year}';
+  }
+
+  String formatDateShort(DateTime date) {
+    return '${date.day} ${monthName(date.month)}';
+  }
+
+  // ── Profile ─────────────────────────────────────────
+  String get profileHeadOfHouse => isZh ? '家族主管' : 'Head of House';
+  String get profileFamilyArchive => isZh ? '家族档案' : 'Family Archive';
+  String profileActiveMembers(int count) =>
+      isZh ? '$count 位活跃成员' : '$count Active Members';
+  String get profileInviteMember => isZh ? '邀请新成员' : 'Invite New Member';
+  String get profileContribution => isZh ? '档案贡献' : 'Archival Contribution';
+  String get profileItemsRegistered => isZh ? '已登记物品' : 'Items Registered';
+  String get profileSpending => isZh ? '支出' : 'Spending';
+  String get profileWasteSaved => isZh ? '减少浪费' : 'Waste Saved';
+  String get profileTools => isZh ? '档案工具' : 'Archive Tools';
+  String get profileExportData => isZh ? '导出数据' : 'Export Data';
+  String get profileExportFormat => isZh ? 'JSON / Excel' : 'JSON / Excel';
+  String get profileCloudBackup => isZh ? '云端备份' : 'Cloud Backup';
+  String get profileBackupHistory => isZh ? '历史记录' : 'History';
+  String get profileTheme => isZh ? '主题偏好' : 'Theme Preferences';
+  String get profileThemeLight => isZh ? '浅色' : 'Light';
+  String get profileNotifications => isZh ? '通知设置' : 'Notification Settings';
+  String get profileStatistics => isZh ? '月度统计' : 'Monthly Statistics';
+  String get profileLanguage => isZh ? '语言' : 'Language';
+  String get profileLanguageZh => isZh ? '中文' : 'Chinese';
+  String get profileLanguageEn => isZh ? 'English' : 'English';
+  String get profileSelectLanguage => isZh ? '选择语言' : 'Select Language';
+  String get profileSignOut => isZh ? '退出登录' : 'Sign Out';
+  String get profileSignOutConfirm =>
+      isZh ? '确定要退出登录吗？' : 'Are you sure you want to sign out?';
+  String get profileCancel => isZh ? '取消' : 'Cancel';
+  String get profileSignOutAction => isZh ? '退出' : 'Sign Out';
+
+  // ── Family ──────────────────────────────────────────
+  String get familyTitle => isZh ? '家族档案' : 'Family Archive';
+  String get familyYourCode => isZh ? '你的邀请码' : 'Your Invite Code';
+  String get familyCopied => isZh ? '已复制到剪贴板' : 'Copied to clipboard';
+  String get familyMembers => isZh ? '成员' : 'Members';
+  String get familyYou => isZh ? '你' : 'YOU';
+  String get familyAddMember => isZh ? '添加成员' : 'Add Member';
+  String get familyMemberName => isZh ? '成员姓名' : 'Member Name';
+  String get familyRole => isZh ? '角色' : 'Role';
+  String get familyRoleMember => isZh ? '成员' : 'Member';
+  String get familyRoleCoCurating => isZh ? '共同策展人' : 'Co-Curator';
+  String get familyRoleViewer => isZh ? '访客' : 'Viewer';
+  String get familyAdd => isZh ? '添加' : 'Add';
+  String get familyCancel => isZh ? '取消' : 'Cancel';
+  String get familyRemoveTitle => isZh ? '移除成员' : 'Remove Member';
+  String familyRemoveConfirm(String name) =>
+      isZh ? '确定移除 $name 吗？' : 'Remove $name from the family?';
+  String get familyRemove => isZh ? '移除' : 'Remove';
+
+  // ── Login ───────────────────────────────────────────
+  String get loginTitle => isZh ? '传世档案' : 'The Heirloom Archive';
+  String get loginSubtitle =>
+      isZh ? '家庭库存管理智能平台' : 'Family Inventory Management';
+  String get loginPhone => isZh ? '手机号码' : 'Phone Number';
+  String get loginPhoneHint => isZh ? '请输入手机号码' : 'Enter phone number';
+  String get loginCode => isZh ? '验证码' : 'Verification Code';
+  String get loginCodeHint => isZh ? '请输入6位验证码' : 'Enter 6-digit code';
+  String get loginButton => isZh ? '登录' : 'Sign In';
+  String get loginPhoneRequired =>
+      isZh ? '请输入手机号' : 'Please enter phone number';
+  String get loginCodeRequired =>
+      isZh ? '请输入验证码' : 'Please enter verification code';
+  String get loginFailed =>
+      isZh ? '登录失败，请重试' : 'Login failed, please try again';
+
+  // ── Statistics ──────────────────────────────────────
+  String get statsTitle => isZh ? '月度审计' : 'Monthly Audit';
+  String get statsMonthlySpend => isZh ? '月度支出' : 'Monthly Spend';
+  String get statsTotalItems => isZh ? '物品总数' : 'Total Items';
+  String get statsWasteReduction => isZh ? '减少浪费' : 'Waste Reduction';
+  String get statsMonthlyTrends => isZh ? '月度趋势' : 'Monthly Trends';
+  String get statsCategoryUtilization =>
+      isZh ? '分类利用率' : 'Category Utilization';
+  String get statsFood => isZh ? '食品' : 'Food';
+  String get statsMedicine => isZh ? '药品' : 'Medicine';
+  String get statsHousehold => isZh ? '家居' : 'Household';
+  String get statsEfficiencyLeakage => isZh ? '效率损失' : 'Efficiency Leakage';
+  String get statsExpiredItems => isZh ? '过期物品' : 'Expired Items';
+  String get statsMoneyLost => isZh ? '损失金额' : 'Money Lost';
+  String get statsRecommendation => isZh ? '策展人建议' : "Curator's Recommendation";
+  String get statsRecommendationText => isZh
+      ? '根据您的库存模式，考虑将乳制品的最大库存减少 20%，以减少过期浪费。'
+      : 'Based on your inventory patterns, consider reducing the max stock of Dairy items by 20% to minimize expiry waste.';
+
+  // ── Nav Drawer ──────────────────────────────────────
+  String get drawerProfile => isZh ? '个人档案' : 'Profile';
+  String get drawerFamilyArchive => isZh ? '家族档案' : 'Family Archive';
+  String get drawerExportData => isZh ? '导出数据' : 'Export Data';
+  String get drawerBackupHistory => isZh ? '备份历史' : 'Backup History';
+  String get drawerPreferences => isZh ? '应用偏好' : 'App Preferences';
+  String get drawerHouseholdLedger =>
+      isZh ? '家庭档案账本' : 'Vance Household Ledger';
+
+  // ── Item Card ───────────────────────────────────────
+  String get cardExpired => isZh ? '已过期' : 'EXPIRED';
+  String get cardExpiresSoon => isZh ? '即将过期' : 'EXPIRES SOON';
+  String get cardLowStock => isZh ? '库存不足' : 'LOW STOCK';
+  String get cardHealthy => isZh ? '状态良好' : 'HEALTHY';
+  String get cardAddedBy => isZh ? '添加者' : 'Added by';
+  String get cardStock => isZh ? '库存' : 'Stock';
+  String get cardExpires => isZh ? '过期' : 'Expires';
+
+  // ── Categories (used in filters) ────────────────────
+  String category(String cat) {
+    switch (cat) {
+      case 'Food':
+        return isZh ? '食品' : 'Food';
+      case 'Dairy':
+        return isZh ? '乳制品' : 'Dairy';
+      case 'Medicine':
+        return isZh ? '药品' : 'Medicine';
+      case 'Household':
+        return isZh ? '家居' : 'Household';
+      case 'Pet':
+        return isZh ? '宠物' : 'Pet';
+      case 'Spices':
+        return isZh ? '调味料' : 'Spices';
+      case 'Beverages':
+        return isZh ? '饮料' : 'Beverages';
+      case 'Clothing':
+        return isZh ? '衣物' : 'Clothing';
+      case 'Cosmetics':
+        return isZh ? '化妆品' : 'Cosmetics';
+      default:
+        return cat;
+    }
+  }
+
+  // ── Locations ───────────────────────────────────────
+  String location(String loc) {
+    switch (loc) {
+      case 'Kitchen':
+        return isZh ? '厨房' : 'Kitchen';
+      case 'Pantry':
+        return isZh ? '储藏室' : 'Pantry';
+      case 'Refrigerator':
+        return isZh ? '冰箱' : 'Refrigerator';
+      case 'Freezer':
+        return isZh ? '冷冻室' : 'Freezer';
+      case 'Bathroom':
+        return isZh ? '浴室' : 'Bathroom';
+      case 'Medicine Cabinet':
+        return isZh ? '药箱' : 'Medicine Cabinet';
+      case 'Storage Room':
+        return isZh ? '储物间' : 'Storage Room';
+      case 'Garage':
+        return isZh ? '车库' : 'Garage';
+      case 'Bedroom':
+        return isZh ? '卧室' : 'Bedroom';
+      case 'Living Room':
+        return isZh ? '客厅' : 'Living Room';
+      default:
+        return loc;
+    }
+  }
+
+  // ── Status ──────────────────────────────────────────
+  String status(String s) {
+    switch (s) {
+      case 'unopened':
+        return isZh ? '未开封' : 'Unopened';
+      case 'opened':
+        return isZh ? '已开封' : 'Opened';
+      case 'in_use':
+        return isZh ? '使用中' : 'In Use';
+      default:
+        return s;
+    }
+  }
+
+  // ── Voice Entry ─────────────────────────────────────
+  String get voiceTitle => isZh ? '语音录入' : 'Voice Entry';
+  String get voiceActiveCurator => isZh ? '当前策展人：AI' : 'Active Curator: AI';
+  String get voiceListening => isZh ? '正在聆听...' : 'Listening...';
+  String get voiceStopConfirm => isZh ? '停止并确认' : 'Stop & Confirm';
+  String get voiceParsedFields => isZh ? '已解析字段' : 'Parsed Fields';
+
+  // ── Barcode Scan ────────────────────────────────────
+  String get barcodeTitle => isZh ? '扫描条码' : 'Scan Barcode';
+  String get barcodeScanning => isZh ? '正在扫描...' : 'Scanning...';
+  String get barcodeProductFound => isZh ? '找到产品' : 'Product Found';
+  String get barcodeConfirmArchive => isZh ? '确认并存档' : 'Confirm & Archive';
+  String get barcodeRescan => isZh ? '重新扫描' : 'Rescan';
+  String get barcodeSearching =>
+      isZh ? '正在查找产品信息...' : 'Searching product info...';
+}

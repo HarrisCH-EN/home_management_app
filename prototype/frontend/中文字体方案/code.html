@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&amp;family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&amp;family=Noto+Serif+SC:wght@400;700&amp;family=Noto+Sans+SC:wght@300;400;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-container-high": "#ebe8df",
+                    "surface-variant": "#e5e2da",
+                    "surface-container-highest": "#e5e2da",
+                    "surface-container": "#f1eee5",
+                    "on-tertiary": "#ffffff",
+                    "on-secondary": "#ffffff",
+                    "on-secondary-fixed-variant": "#3c4c20",
+                    "secondary": "#546435",
+                    "on-tertiary-container": "#fc9d80",
+                    "on-error": "#ffffff",
+                    "inverse-surface": "#31312b",
+                    "tertiary-container": "#76331d",
+                    "on-primary-container": "#d4ada1",
+                    "surface-tint": "#77574d",
+                    "background": "#fcf9f0",
+                    "tertiary-fixed-dim": "#ffb59e",
+                    "on-secondary-container": "#586839",
+                    "surface-container-low": "#f6f3ea",
+                    "surface": "#fcf9f0",
+                    "on-primary-fixed-variant": "#5d4037",
+                    "on-tertiary-fixed": "#3a0b00",
+                    "on-tertiary-fixed-variant": "#76321c",
+                    "error": "#ba1a1a",
+                    "surface-bright": "#fcf9f0",
+                    "primary-fixed-dim": "#e7bdb1",
+                    "outline": "#827470",
+                    "inverse-on-surface": "#f4f1e8",
+                    "tertiary-fixed": "#ffdbd0",
+                    "error-container": "#ffdad6",
+                    "inverse-primary": "#e7bdb1",
+                    "primary-container": "#5d4037",
+                    "on-surface": "#1c1c17",
+                    "on-secondary-fixed": "#131f00",
+                    "tertiary": "#591d08",
+                    "primary-fixed": "#ffdbd0",
+                    "secondary-container": "#d4e7ac",
+                    "surface-container-lowest": "#ffffff",
+                    "outline-variant": "#d4c3be",
+                    "surface-dim": "#dddad1",
+                    "on-background": "#1c1c17",
+                    "primary": "#442a22",
+                    "on-surface-variant": "#504441",
+                    "secondary-fixed-dim": "#bbce95",
+                    "secondary-fixed": "#d6eaaf",
+                    "on-primary-fixed": "#2c160e",
+                    "on-error-container": "#93000a",
+                    "on-primary": "#ffffff"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "1.5rem",
+                    "full": "9999px"
+            },
+            "fontFamily": {
+                    "headline": ["Newsreader", "Noto Serif SC", "serif"],
+                    "body": ["Plus Jakarta Sans", "Noto Sans SC", "sans-serif"],
+                    "label": ["Plus Jakarta Sans", "Noto Sans SC", "sans-serif"]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+    body {
+        background-color: #fcf9f0;
+        background-image: url(https://lh3.googleusercontent.com/aida-public/AB6AXuB192YclAYSxZ7UzLYPm18Xq2JATXsgZoV4GtLjbClJa4wiEOCQPt6Ofn6cyZg5p8Q-8HxHI1fTaXJHLFt4f3m-V_noN51qQQbfoz-9bzczLeyScBSOosD1jY9uY1D4UpZD4u3fBfd-cRl3Dwqk1SmUatOMkONMG6PwMnp8HjlV9pXylRxptQCgNpwhjQDMhZvD_JLO3pb6JjZBUQjtIR0KctI1ppb4MDxfiIkg5SfcHBS0TtutnFY22S6oIFQqYa8Azz5kMtqp5e0);
+        background-attachment: fixed;
+        min-height: max(884px, 100dvh);
+    }
+    .material-symbols-outlined {
+        font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24
+    }
+    .grain-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 9999;
+        opacity: 0.02;
+        background-image: url(https://lh3.googleusercontent.com/aida-public/AB6AXuCsYAGgJNkxdIGzeVzoBtjdWPV32sjbOYIOllIyg2j2ACDlfhIp3uk54ZXv3HHbuwhS94NGqhbx6P2wuv3rE-4jeO6KFVSL0u1W-5pDdjKf_1itoTEm9xCebMlfrUiNlfNq1T9gl3xLgvdshjF5FO1YGEYb8Q1A7cm9tRY6HnU1otIzFXXkNINYf3uKyY9_2vNt3KDMlURmzvC4Na0SHM1ozssW-16S_TKiTWU8dxThy54YaC5sGJ-gVSdUeOAf6_O1Tzkncz7zJPQ)
+    }
+    </style>
+</head>
+<body class="font-body text-on-surface selection:bg-secondary-container selection:text-on-secondary-container">
+<div class="grain-overlay"></div>
+<header class="w-full top-0 sticky z-50 bg-[#fcf9f0] dark:bg-[#1c1c17] flex justify-between items-center px-6 py-4">
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-primary cursor-pointer">menu</span>
+<h1 class="text-2xl font-serif text-[#442a22] dark:text-[#f6f3ea] font-['Newsreader'] italic font-medium">视觉策展指南</h1>
+</div>
+<div class="w-10 h-10 rounded-full bg-surface-container-highest overflow-hidden">
+<img alt="Curator Portrait" class="w-full h-full object-cover" data-alt="Classic portrait of a refined man in a tweed jacket, soft warm indoor lighting, archival aesthetic" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAx71nC5trNhT9C6aQuZ4Hyr8MeW9xjH8suYipmRFvyjkAmWky1-01wi8MZ5g4dkQ0TtlroaHIk9Y_OceGntwXREgm3M57cM4QGsxaW2rEYsnQej58qlr_8QvAsoYcsaNGTNedArAqu3BgBnppOo-G_ZXL5yodcErpxa6WuMHo6JVgkENKKKH3YIp9mLE-zxIdIj8bITI8MhNWBdUti2Wuw_ZHvwsgg6_QL5Obv2Nf62rb8pFP10mH28jhFeJ4e8PH08NJOUOtpWrI"/>
+</div>
+</header>
+<main class="max-w-7xl mx-auto px-6 py-12 space-y-16 pb-32">
+<section class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+<div class="space-y-6">
+<h2 class="font-headline text-5xl italic text-primary leading-tight">品牌哲学</h2>
+<div class="bg-surface-container-low p-8 rounded-xl space-y-4">
+<h3 class="font-headline text-2xl text-primary-container">数字策展人</h3>
+<p class="text-lg leading-relaxed text-on-surface-variant">
+                        「传世档案」的设计核心源于“数字策展人”的概念。这是一种拒绝冰冷现代主义的体验，转而追求家族庄园般的温润质感。我们的使命是为家族传承建立一个归宿，使其不仅是一个数据库，更像是一本装帧精美的皮质账本——温暖、可靠且井然有序。
+                    </p>
+</div>
+</div>
+<div class="relative">
+<div class="aspect-[4/3] rounded-xl overflow-hidden shadow-2xl shadow-on-surface/5 transform rotate-1">
+<img alt="Vintage Workspace" class="w-full h-full object-cover" data-alt="Close-up of vintage journals, an ink pen, and dried herbs on a rustic wooden table with warm afternoon light" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCJgIuFfltsf-kSZLBxXx1WmVfMOi8_m4lt59xgQkzqOCYc3AOzOEUS9RjFtlp1hXqcSebSssNevexJbCFq7_ENRAuzzgXiodDkLb1dOASJjwztqR7yef0omKQD4h1inF3XYv7KVw_a4gOnquLC1FyRGVOr_QuAjnzSf6xdHjbBpEjiGHUIlS6nSoE-ZQlKVwKmGWKWLSJpOjDdd_m-gFMEQUwmgLqgxWFJSnkbLUTQpbpjy-qOSTWDtmlmB7esB3vccCkbTnfb2dQ"/>
+</div>
+<div class="absolute -bottom-6 -left-6 bg-secondary-container p-6 rounded-xl shadow-lg transform -rotate-2 hidden md:block">
+<p class="font-headline italic text-on-secondary-container text-xl">“珍藏每一份关怀的本色。”</p>
+</div>
+</div>
+</section>
+<section class="space-y-8">
+<div class="flex items-baseline justify-between border-b border-outline-variant/30 pb-4">
+<h2 class="font-headline text-3xl text-primary">色彩方案</h2>
+<span class="text-outline-variant font-label text-sm tracking-widest uppercase">色调调色板</span>
+</div>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+<div class="space-y-3 group cursor-pointer">
+<div class="aspect-square rounded-xl bg-[#442A22] shadow-sm transition-transform group-hover:-translate-y-1"></div>
+<div>
+<p class="font-bold text-primary">深邃可可</p>
+<code class="text-sm text-outline">#442A22</code>
+</div>
+</div>
+<div class="space-y-3 group cursor-pointer">
+<div class="aspect-square rounded-xl bg-[#5D4037] shadow-sm transition-transform group-hover:-translate-y-1"></div>
+<div>
+<p class="font-bold text-primary">传世古褐</p>
+<code class="text-sm text-outline">#5D4037</code>
+</div>
+</div>
+<div class="space-y-3 group cursor-pointer">
+<div class="aspect-square rounded-xl bg-[#FCF9F0] border border-outline-variant/20 shadow-sm transition-transform group-hover:-translate-y-1"></div>
+<div>
+<p class="font-bold text-primary">羊皮象牙</p>
+<code class="text-sm text-outline">#FCF9F0</code>
+</div>
+</div>
+<div class="space-y-3 group cursor-pointer">
+<div class="aspect-square rounded-xl bg-[#C5E1A5] shadow-sm transition-transform group-hover:-translate-y-1"></div>
+<div>
+<p class="font-bold text-primary">葱郁点缀</p>
+<code class="text-sm text-outline">#C5E1A5</code>
+</div>
+</div>
+</div>
+</section>
+<section class="space-y-8">
+<div class="flex items-baseline justify-between border-b border-outline-variant/30 pb-4">
+<h2 class="font-headline text-3xl text-primary">字体排版</h2>
+<span class="text-outline-variant font-label text-sm tracking-widest uppercase">编辑风格语调</span>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+<div class="bg-surface-container-low p-10 rounded-xl space-y-6">
+<span class="bg-primary text-on-primary px-3 py-1 rounded-full text-xs font-bold">主展示字体</span>
+<div class="flex flex-col gap-1">
+<h3 class="font-headline text-5xl text-primary">Newsreader / 思源宋体</h3>
+</div>
+<div class="space-y-4">
+<p class="font-headline text-3xl italic text-on-surface-variant">敏捷的棕色狐狸跳过了懒惰的狗。</p>
+<p class="font-headline text-3xl text-on-surface-variant leading-snug">以文学般的优雅与永恒的特质，捕捉历史的瞬间。</p>
+</div>
+</div>
+<div class="bg-surface-container-low p-10 rounded-xl space-y-6">
+<span class="bg-secondary text-on-secondary px-3 py-1 rounded-full text-xs font-bold">功能性 UI</span>
+<h3 class="font-body text-4xl font-bold text-primary">Plus Jakarta Sans / 思源黑体</h3>
+<div class="space-y-4">
+<p class="font-body text-xl text-on-surface-variant">敏捷的棕色狐狸跳过了懒惰的狗。</p>
+<p class="font-body text-lg leading-relaxed text-on-surface-variant">旨在为所有精心策划的档案界面提供清晰、现代和无障碍的体验。</p>
+</div>
+</div>
+</div>
+</section>
+<section class="space-y-8">
+<div class="flex items-baseline justify-between border-b border-outline-variant/30 pb-4">
+<h2 class="font-headline text-3xl text-primary">UI 元素</h2>
+<span class="text-outline-variant font-label text-sm tracking-widest uppercase">视觉原语</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+<div class="space-y-6">
+<h4 class="font-headline text-xl text-primary italic">交互状态</h4>
+<div class="flex flex-col gap-4">
+<button class="bg-primary text-on-primary px-8 py-3 rounded-full font-bold transition-all hover:-translate-y-0.5 active:scale-95 w-fit">首要动作</button>
+<button class="bg-secondary-container text-on-secondary-container px-8 py-3 rounded-full font-bold transition-all hover:-translate-y-0.5 active:scale-95 w-fit">次要操作</button>
+<button class="text-primary font-bold underline underline-offset-4 decoration-outline-variant hover:decoration-primary transition-all w-fit">辅助链接</button>
+</div>
+</div>
+<div class="space-y-6">
+<h4 class="font-headline text-xl text-primary italic">卡片架构</h4>
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-[0_4px_24px_rgba(28,28,23,0.04)] border-none space-y-3">
+<div class="w-full h-32 bg-surface-container rounded-lg overflow-hidden">
+<img alt="Organic Textures" class="w-full h-full object-cover" data-alt="Macro photo of sun-dried herbs and spices on parchment paper, earth tones" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBIEC8oGMxmu_GbSLQ9dAGYqzhXTOXOGnn4uaq4LcTiN7-3mkEdUsmTiIlkHF54i57wVcTJK4-I9HxzWy3bYxsM5ys6n3g-0F6daadrhMfy_ozX-5q7lJaeaxOBMTKYovpeDV1FHrMIV7ISBCQ_YVCpmNlhlgpNBvFFkG0kH2yXEd4XCHMVm5IQt3BU00IdX5_4stnFvw7hxyIQn32zfA5CwTnoV4vkKtpeY-b0ZTiv7HYkJQdcg62JOH2FoxJCfl4ra6NHjnmlmsY"/>
+</div>
+<h5 class="font-headline text-lg text-primary">档案条目</h5>
+<p class="text-sm text-on-surface-variant line-clamp-2 leading-relaxed">展示内容如何被安置在精心设计的容器中。</p>
+</div>
+</div>
+<div class="space-y-6">
+<h4 class="font-headline text-xl text-primary italic">图标系统</h4>
+<div class="grid grid-cols-3 gap-4">
+<div class="w-12 h-12 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">inventory_2</span>
+</div>
+<div class="w-12 h-12 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">history_edu</span>
+</div>
+<div class="w-12 h-12 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">analytics</span>
+</div>
+<div class="w-12 h-12 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">person_book</span>
+</div>
+<div class="w-12 h-12 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">file_export</span>
+</div>
+<div class="w-12 h-12 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">tune</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 pb-6 pt-2 bg-[#fcf9f0]/80 dark:bg-[#1c1c17]/80 backdrop-blur-xl shadow-[0_-4px_24px_rgba(28,28,23,0.04)] z-50 rounded-t-[1.5rem]">
+<div class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#a0948d] px-5 py-2.5 scale-95 active:scale-90 transition-transform hover:text-[#442a22]">
+<span class="material-symbols-outlined">inventory_2</span>
+<span class="font-body text-[11px] uppercase tracking-wider mt-1">清单</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#a0948d] px-5 py-2.5 scale-95 active:scale-90 transition-transform hover:text-[#442a22]">
+<span class="material-symbols-outlined">history_edu</span>
+<span class="font-body text-[11px] uppercase tracking-wider mt-1">档案</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#5d4037] dark:text-[#a0948d] px-5 py-2.5 scale-95 active:scale-90 transition-transform hover:text-[#442a22]">
+<span class="material-symbols-outlined">analytics</span>
+<span class="font-body text-[11px] uppercase tracking-wider mt-1">统计</span>
+</div>
+<div class="flex flex-col items-center justify-center bg-[#e5e2da] dark:bg-[#3d3830] text-[#442a22] dark:text-[#f6f3ea] rounded-2xl px-5 py-2.5 scale-95 active:scale-90 transition-transform">
+<span class="material-symbols-outlined">settings</span>
+<span class="font-body text-[11px] uppercase tracking-wider mt-1">设置</span>
+</div>
+</nav>
+</body></html>

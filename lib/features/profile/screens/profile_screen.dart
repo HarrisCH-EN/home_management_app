@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
+import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/features/auth/screens/login_screen.dart';
@@ -11,6 +12,8 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = S(ref.watch(l10nProvider));
+
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
@@ -37,10 +40,11 @@ class ProfileScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
+                        Text(
                           'Pantry Archive',
                           style: TextStyle(
                             fontFamily: AppTextStyles.headlineFont,
+                            fontFamilyFallback: const ['NotoSansSC'],
                             fontSize: 24,
                             fontWeight: FontWeight.w700,
                             fontStyle: FontStyle.italic,
@@ -101,7 +105,7 @@ class ProfileScreen extends ConsumerWidget {
                           bottom: 0,
                           right: 0,
                           child: GestureDetector(
-                            onTap: () => _showComingSoon(context),
+                            onTap: () => _showComingSoon(context, s),
                             child: Container(
                               width: 32,
                               height: 32,
@@ -124,10 +128,11 @@ class ProfileScreen extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Head of House',
-                      style: TextStyle(
+                    Text(
+                      s.profileHeadOfHouse,
+                      style: const TextStyle(
                         fontFamily: AppTextStyles.bodyFont,
+                        fontFamilyFallback: ['NotoSansSC'],
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.5,
@@ -135,10 +140,11 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'Eleanor Vance',
                       style: TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
+                        fontFamilyFallback: const ['NotoSansSC'],
                         fontSize: 28,
                         fontWeight: FontWeight.w600,
                         fontStyle: FontStyle.italic,
@@ -146,10 +152,11 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'Archivist since 2023',
                       style: TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
+                        fontFamilyFallback: const ['NotoSansSC'],
                         fontSize: 14,
                         fontStyle: FontStyle.italic,
                         color: AppColors.primaryContainer,
@@ -162,10 +169,11 @@ class ProfileScreen extends ConsumerWidget {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
-                child: const Text(
-                  'Family Archive',
+                child: Text(
+                  s.profileFamilyArchive,
                   style: TextStyle(
                     fontFamily: AppTextStyles.headlineFont,
+                    fontFamilyFallback: const ['NotoSansSC'],
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
                     fontStyle: FontStyle.italic,
@@ -202,7 +210,7 @@ class ProfileScreen extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(width: 12),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -210,16 +218,18 @@ class ProfileScreen extends ConsumerWidget {
                                   'The Vance Manor',
                                   style: TextStyle(
                                     fontFamily: AppTextStyles.headlineFont,
+                                    fontFamilyFallback: const ['NotoSansSC'],
                                     fontSize: 18,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.primary,
                                   ),
                                 ),
-                                SizedBox(height: 2),
+                                const SizedBox(height: 2),
                                 Text(
-                                  '4 Active Members',
-                                  style: TextStyle(
+                                  s.profileActiveMembers(4),
+                                  style: const TextStyle(
                                     fontFamily: AppTextStyles.bodyFont,
+                                    fontFamilyFallback: ['NotoSansSC'],
                                     fontSize: 12,
                                     color: AppColors.onSurfaceVariant,
                                   ),
@@ -231,7 +241,7 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 12),
                       GestureDetector(
-                        onTap: () => _showComingSoon(context),
+                        onTap: () => _showComingSoon(context, s),
                         child: GestureDetector(
                           onTap: () => context.go('/family'),
                           child: Container(
@@ -241,11 +251,12 @@ class ProfileScreen extends ConsumerWidget {
                               color: AppColors.secondary,
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Center(
+                            child: Center(
                               child: Text(
-                                'Invite New Member',
-                                style: TextStyle(
+                                s.profileInviteMember,
+                                style: const TextStyle(
                                   fontFamily: AppTextStyles.bodyFont,
+                                  fontFamilyFallback: ['NotoSansSC'],
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: 1,
@@ -264,10 +275,11 @@ class ProfileScreen extends ConsumerWidget {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
-                child: const Text(
-                  'Archival Contribution',
+                child: Text(
+                  s.profileContribution,
                   style: TextStyle(
                     fontFamily: AppTextStyles.headlineFont,
+                    fontFamilyFallback: const ['NotoSansSC'],
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
                     fontStyle: FontStyle.italic,
@@ -280,28 +292,28 @@ class ProfileScreen extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
                 child: Row(
-                  children: const [
+                  children: [
                     Expanded(
                       child: _ContributionCard(
-                        label: 'Items Registered',
+                        label: s.profileItemsRegistered,
                         value: '142',
                         icon: Icons.inventory_2,
                         color: AppColors.primary,
                       ),
                     ),
-                    SizedBox(width: 10),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: _ContributionCard(
-                        label: 'Spending',
+                        label: s.profileSpending,
                         value: '¥1,280',
                         icon: Icons.payments,
                         color: AppColors.secondary,
                       ),
                     ),
-                    SizedBox(width: 10),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: _ContributionCard(
-                        label: 'Waste Saved',
+                        label: s.profileWasteSaved,
                         value: '85%',
                         icon: Icons.eco,
                         color: AppColors.tertiary,
@@ -314,10 +326,11 @@ class ProfileScreen extends ConsumerWidget {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
-                child: const Text(
-                  'Archive Tools',
+                child: Text(
+                  s.profileTools,
                   style: TextStyle(
                     fontFamily: AppTextStyles.headlineFont,
+                    fontFamilyFallback: const ['NotoSansSC'],
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
                     fontStyle: FontStyle.italic,
@@ -332,21 +345,21 @@ class ProfileScreen extends ConsumerWidget {
                 delegate: SliverChildListDelegate([
                   _ProfileToolItem(
                     icon: Icons.upload_file,
-                    title: 'Export Data',
-                    subtitle: 'JSON / Excel',
-                    onTap: () => _showComingSoon(context),
+                    title: s.profileExportData,
+                    subtitle: s.profileExportFormat,
+                    onTap: () => _showComingSoon(context, s),
                   ),
                   const SizedBox(height: 8),
                   _ProfileToolItem(
                     icon: Icons.cloud_sync,
-                    title: 'Cloud Backup',
-                    subtitle: 'History',
-                    onTap: () => _showComingSoon(context),
+                    title: s.profileCloudBackup,
+                    subtitle: s.profileBackupHistory,
+                    onTap: () => _showComingSoon(context, s),
                   ),
                   const SizedBox(height: 8),
                   _ProfileToolItem(
                     icon: Icons.palette_outlined,
-                    title: 'Theme Preferences',
+                    title: s.profileTheme,
                     trailing: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -356,28 +369,119 @@ class ProfileScreen extends ConsumerWidget {
                         color: AppColors.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Text(
-                        'Light',
-                        style: TextStyle(
+                      child: Text(
+                        s.profileThemeLight,
+                        style: const TextStyle(
                           fontFamily: AppTextStyles.bodyFont,
+                          fontFamilyFallback: ['NotoSansSC'],
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           color: AppColors.onSurfaceVariant,
                         ),
                       ),
                     ),
-                    onTap: () => _showComingSoon(context),
+                    onTap: () => _showComingSoon(context, s),
                   ),
                   const SizedBox(height: 8),
                   _ProfileToolItem(
                     icon: Icons.notifications_outlined,
-                    title: 'Notification Settings',
-                    onTap: () => _showComingSoon(context),
+                    title: s.profileNotifications,
+                    onTap: () => _showComingSoon(context, s),
+                  ),
+                  const SizedBox(height: 8),
+                  _ProfileToolItem(
+                    icon: Icons.language,
+                    title: s.profileLanguage,
+                    trailing: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        ref.watch(l10nProvider) == AppLang.zh
+                            ? '中文'
+                            : 'English',
+                        style: const TextStyle(
+                          fontFamily: AppTextStyles.bodyFont,
+                          fontFamilyFallback: ['NotoSansSC'],
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    onTap: () {
+                      showModalBottomSheet(
+                        context: context,
+                        builder: (ctx) {
+                          final currentLang = ref.read(l10nProvider);
+                          return SafeArea(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Text(
+                                    s.profileSelectLanguage,
+                                    style: const TextStyle(
+                                      fontFamily: AppTextStyles.headlineFont,
+                                      fontFamilyFallback: ['NotoSansSC'],
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                                ListTile(
+                                  leading: currentLang == AppLang.zh
+                                      ? const Icon(
+                                          Icons.check,
+                                          color: AppColors.primary,
+                                        )
+                                      : const SizedBox(width: 24),
+                                  title: const Text(
+                                    '中文',
+                                    style: TextStyle(
+                                      fontFamilyFallback: ['NotoSansSC'],
+                                    ),
+                                  ),
+                                  onTap: () {
+                                    ref
+                                        .read(l10nProvider.notifier)
+                                        .setLang(AppLang.zh);
+                                    Navigator.pop(ctx);
+                                  },
+                                ),
+                                ListTile(
+                                  leading: currentLang == AppLang.en
+                                      ? const Icon(
+                                          Icons.check,
+                                          color: AppColors.primary,
+                                        )
+                                      : const SizedBox(width: 24),
+                                  title: const Text('English'),
+                                  onTap: () {
+                                    ref
+                                        .read(l10nProvider.notifier)
+                                        .setLang(AppLang.en);
+                                    Navigator.pop(ctx);
+                                  },
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      );
+                    },
                   ),
                   const SizedBox(height: 8),
                   _ProfileToolItem(
                     icon: Icons.bar_chart,
-                    title: 'Monthly Statistics',
+                    title: s.profileStatistics,
                     onTap: () => context.go(AppRoutes.statistics),
                   ),
                   const SizedBox(height: 16),
@@ -389,24 +493,42 @@ class ProfileScreen extends ConsumerWidget {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          title: const Text('Sign Out'),
-                          content: const Text(
-                            'Are you sure you want to sign out?',
+                          title: Text(
+                            s.profileSignOut,
+                            style: const TextStyle(
+                              fontFamilyFallback: ['NotoSansSC'],
+                            ),
+                          ),
+                          content: Text(
+                            s.profileSignOutConfirm,
+                            style: const TextStyle(
+                              fontFamilyFallback: ['NotoSansSC'],
+                            ),
                           ),
                           actions: [
                             TextButton(
-                              onPressed: () => context.pop(),
-                              child: const Text('Cancel'),
+                              onPressed: () => Navigator.of(context).pop(),
+                              child: Text(
+                                s.profileCancel,
+                                style: const TextStyle(
+                                  fontFamilyFallback: ['NotoSansSC'],
+                                ),
+                              ),
                             ),
                             TextButton(
                               onPressed: () {
-                                context.pop();
+                                Navigator.of(context).pop();
                                 ref.read(authStateProvider.notifier).logout();
                               },
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.tertiary,
                               ),
-                              child: const Text('Sign Out'),
+                              child: Text(
+                                s.profileSignOutAction,
+                                style: const TextStyle(
+                                  fontFamilyFallback: ['NotoSansSC'],
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -418,15 +540,16 @@ class ProfileScreen extends ConsumerWidget {
                         color: AppColors.tertiary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.logout, color: AppColors.tertiary),
-                          SizedBox(width: 8),
+                          const Icon(Icons.logout, color: AppColors.tertiary),
+                          const SizedBox(width: 8),
                           Text(
-                            'Sign Out',
-                            style: TextStyle(
+                            s.profileSignOut,
+                            style: const TextStyle(
                               fontFamily: AppTextStyles.bodyFont,
+                              fontFamilyFallback: ['NotoSansSC'],
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: AppColors.tertiary,
@@ -445,16 +568,17 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  void _showComingSoon(BuildContext context) {
+  void _showComingSoon(BuildContext context, S s) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        content: const Text(
-          '开发中',
+        content: Text(
+          s.detailComingSoon,
           textAlign: TextAlign.center,
-          style: TextStyle(
+          style: const TextStyle(
             fontFamily: AppTextStyles.headlineFont,
+            fontFamilyFallback: ['NotoSansSC'],
             fontSize: 18,
             fontStyle: FontStyle.italic,
             color: AppColors.primary,
@@ -501,6 +625,7 @@ class _ContributionCard extends StatelessWidget {
             label,
             style: const TextStyle(
               fontFamily: AppTextStyles.bodyFont,
+              fontFamilyFallback: ['NotoSansSC'],
               fontSize: 9,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.8,
@@ -512,6 +637,7 @@ class _ContributionCard extends StatelessWidget {
             value,
             style: TextStyle(
               fontFamily: AppTextStyles.headlineFont,
+              fontFamilyFallback: const ['NotoSansSC'],
               fontSize: 18,
               fontWeight: FontWeight.w700,
               color: color,
@@ -560,6 +686,7 @@ class _ProfileToolItem extends StatelessWidget {
                     title,
                     style: const TextStyle(
                       fontFamily: AppTextStyles.bodyFont,
+                      fontFamilyFallback: ['NotoSansSC'],
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                       color: AppColors.onSurface,
@@ -571,6 +698,7 @@ class _ProfileToolItem extends StatelessWidget {
                       subtitle!,
                       style: const TextStyle(
                         fontFamily: AppTextStyles.bodyFont,
+                        fontFamilyFallback: ['NotoSansSC'],
                         fontSize: 11,
                         color: AppColors.onSurfaceVariant,
                       ),

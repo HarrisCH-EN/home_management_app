@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/repositories/auth_repository.dart';
@@ -74,15 +75,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _handleLogin() async {
+    final s = S(ref.read(l10nProvider));
     final phone = _phoneController.text.trim();
     final code = _codeController.text.trim();
 
     if (phone.isEmpty) {
-      _showError('请输入手机号');
+      _showError(s.loginPhoneRequired);
       return;
     }
     if (code.isEmpty) {
-      _showError('请输入验证码');
+      _showError(s.loginCodeRequired);
       return;
     }
 
@@ -97,7 +99,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (success && mounted) {
       context.go('/');
     } else if (mounted) {
-      _showError('登录失败，请重试');
+      _showError(s.loginFailed);
     }
   }
 
@@ -114,6 +116,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S(ref.watch(l10nProvider));
+
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
@@ -137,10 +141,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                const Text(
-                  'The Heirloom Archive',
+                Text(
+                  s.loginTitle,
                   style: TextStyle(
                     fontFamily: AppTextStyles.headlineFont,
+                    fontFamilyFallback: AppTextStyles.headlineFontFallback,
                     fontSize: 32,
                     fontWeight: FontWeight.w700,
                     fontStyle: FontStyle.italic,
@@ -148,10 +153,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Sign in to your archive',
+                Text(
+                  s.loginSubtitle,
                   style: TextStyle(
                     fontFamily: AppTextStyles.bodyFont,
+                    fontFamilyFallback: AppTextStyles.bodyFontFallback,
                     fontSize: 16,
                     color: AppColors.onSurfaceVariant,
                   ),
@@ -161,8 +167,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
                   decoration: InputDecoration(
-                    labelText: 'Phone Number',
-                    hintText: '+86 138 0000 0000',
+                    labelText: s.loginPhone,
+                    hintText: s.loginPhoneHint,
                     prefixIcon: const Icon(Icons.phone),
                     filled: true,
                     fillColor: AppColors.surfaceContainerLow,
@@ -178,8 +184,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   keyboardType: TextInputType.number,
                   maxLength: 6,
                   decoration: InputDecoration(
-                    labelText: 'Verification Code',
-                    hintText: 'Enter 6-digit code',
+                    labelText: s.loginCode,
+                    hintText: s.loginCodeHint,
                     prefixIcon: const Icon(Icons.lock),
                     filled: true,
                     fillColor: AppColors.surfaceContainerLow,
@@ -189,7 +195,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     suffixIcon: TextButton(
                       onPressed: () {},
-                      child: const Text('Send'),
+                      child: Text(s.loginButton),
                     ),
                   ),
                 ),
@@ -210,10 +216,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               color: AppColors.onPrimary,
                             ),
                           )
-                        : const Text(
-                            'Sign In',
+                        : Text(
+                            s.loginButton,
                             style: TextStyle(
                               fontFamily: AppTextStyles.bodyFont,
+                              fontFamilyFallback:
+                                  AppTextStyles.bodyFontFallback,
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.5,
@@ -224,10 +232,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 16),
                 TextButton(
                   onPressed: () {},
-                  child: const Text(
-                    'Create New Archive',
+                  child: Text(
+                    s.loginSubtitle,
                     style: TextStyle(
                       fontFamily: AppTextStyles.bodyFont,
+                      fontFamilyFallback: AppTextStyles.bodyFontFallback,
                       fontSize: 14,
                       color: AppColors.primary,
                     ),
@@ -240,24 +249,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     color: AppColors.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Column(
+                  child: Column(
                     children: [
                       Text(
-                        'Demo Mode',
+                        s.loginTitle,
                         style: TextStyle(
                           fontFamily: AppTextStyles.headlineFont,
+                          fontFamilyFallback:
+                              AppTextStyles.headlineFontFallback,
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                           fontStyle: FontStyle.italic,
                           color: AppColors.primary,
                         ),
                       ),
-                      SizedBox(height: 8),
+                      const SizedBox(height: 8),
                       Text(
-                        'Enter any phone number and code to sign in.\nNo real SMS verification needed.',
+                        s.loginSubtitle,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: AppTextStyles.bodyFont,
+                          fontFamilyFallback: AppTextStyles.bodyFontFallback,
                           fontSize: 13,
                           color: AppColors.onSurfaceVariant,
                         ),

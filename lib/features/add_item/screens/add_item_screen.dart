@@ -1,27 +1,197 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
+import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
+import 'package:home_management_app/data/models/item.dart';
+import 'package:home_management_app/data/providers/items_provider.dart';
+import 'package:uuid/uuid.dart';
 
-class AddItemScreen extends StatefulWidget {
-  const AddItemScreen({super.key});
+class AddItemScreen extends ConsumerStatefulWidget {
+  final Item? item;
+  final String? itemId;
+
+  const AddItemScreen({super.key, this.item, this.itemId});
 
   @override
-  State<AddItemScreen> createState() => _AddItemScreenState();
+  ConsumerState<AddItemScreen> createState() => _AddItemScreenState();
 }
 
-class _AddItemScreenState extends State<AddItemScreen> {
-  String _selectedCategory = 'Food';
-  String _selectedLocation = 'Kitchen';
-  String _selectedUnit = 'units';
-  int _quantity = 1;
-  bool _lowStockAlert = true;
+class _AddItemScreenState extends ConsumerState<AddItemScreen> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _notesController;
+  late String _selectedCategory;
+  late String _selectedLocation;
+  late String _selectedUnit;
+  late int _quantity;
+  late int _maxQuantity;
+  late bool _lowStockAlert;
   DateTime? _producedOn;
   DateTime? _expiresBy;
+  bool _isSaving = false;
+  Item? _loadedItem;
+  bool _isLoadingItem = false;
+
+  bool get _isEditing => widget.item != null || widget.itemId != null;
+  Item? get _editingItem => widget.item ?? _loadedItem;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController();
+    _notesController = TextEditingController();
+    _selectedCategory = 'Food';
+    _selectedLocation = 'Kitchen';
+    _selectedUnit = 'units';
+    _quantity = 1;
+    _maxQuantity = 2;
+    _lowStockAlert = true;
+
+    if (widget.item != null) {
+      _initFromItem(widget.item!);
+    } else if (widget.itemId != null) {
+      _loadItemById(widget.itemId!);
+    }
+  }
+
+  void _initFromItem(Item item) {
+    _nameController.text = item.name;
+    _notesController.text = item.notes ?? '';
+    _selectedCategory = item.category;
+    _selectedLocation = item.location;
+    _selectedUnit = item.unit.isNotEmpty ? item.unit : 'units';
+    _quantity = item.quantity;
+    _maxQuantity = item.maxQuantity;
+    _lowStockAlert = item.lowStockThreshold > 0;
+    _producedOn = item.produceDate;
+    _expiresBy = item.expireDate;
+  }
+
+  Future<void> _loadItemById(String itemId) async {
+    setState(() => _isLoadingItem = true);
+    final repo = ref.read(itemRepositoryProvider);
+    final item = repo.getById(itemId);
+    if (mounted && item != null) {
+      setState(() {
+        _loadedItem = item;
+        _isLoadingItem = false;
+        _initFromItem(item);
+      });
+    } else if (mounted) {
+      setState(() => _isLoadingItem = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveItem() async {
+    final s = S(ref.read(l10nProvider));
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(s.addItemNameRequired),
+          backgroundColor: AppColors.tertiary,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+
+    final now = DateTime.now();
+    final editing = _editingItem;
+    final item = Item(
+      itemId: _isEditing && editing != null
+          ? editing.itemId
+          : const Uuid().v4(),
+      familyId: _isEditing && editing != null
+          ? editing.familyId
+          : 'family_vance',
+      name: name,
+      brand: _isEditing ? widget.item!.brand : '',
+      category: _selectedCategory,
+      quantity: _quantity,
+      maxQuantity: _maxQuantity,
+      unit: _selectedUnit,
+      location: _selectedLocation,
+      produceDate: _producedOn,
+      expireDate: _expiresBy,
+      lowStockThreshold: _lowStockAlert ? 1 : 0,
+      status: _isEditing && editing != null ? editing.status : 'unopened',
+      addedBy: _isEditing && editing != null ? editing.addedBy : 'user_eleanor',
+      ownerId: _isEditing && editing != null ? editing.ownerId : 'family',
+      imageUrl: _isEditing && editing != null ? editing.imageUrl : null,
+      notes: _notesController.text.trim().isEmpty
+          ? null
+          : _notesController.text.trim(),
+      createdAt: _isEditing && editing != null ? editing.createdAt : now,
+      updatedAt: now,
+    );
+
+    try {
+      if (_isEditing) {
+        await ref.read(itemsNotifierProvider.notifier).updateItem(item);
+      } else {
+        await ref.read(itemsNotifierProvider.notifier).addItem(item);
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _isEditing
+                  ? s.addItemUpdated(item.name)
+                  : s.addItemAdded(item.name),
+            ),
+            backgroundColor: AppColors.secondary,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        );
+        context.go(AppRoutes.inventory);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: AppColors.tertiary,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final s = S(ref.watch(l10nProvider));
+
+    if (_isLoadingItem) {
+      return Scaffold(
+        backgroundColor: AppColors.surface,
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
@@ -34,12 +204,21 @@ class _AddItemScreenState extends State<AddItemScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton(
-                      onPressed: () => context.pop(),
-                      icon: const Icon(Icons.arrow_back, color: AppColors.primary),
+                      onPressed: () {
+                        if (context.canPop()) {
+                          context.pop();
+                        } else {
+                          context.go(AppRoutes.home);
+                        }
+                      },
+                      icon: const Icon(
+                        Icons.arrow_back,
+                        color: AppColors.primary,
+                      ),
                     ),
-                    const Text(
-                      'Archive New Item',
-                      style: TextStyle(
+                    Text(
+                      _isEditing ? s.editItemTitle : s.addItemTitle,
+                      style: const TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
@@ -47,80 +226,93 @@ class _AddItemScreenState extends State<AddItemScreen> {
                         color: AppColors.primary,
                       ),
                     ),
-                    IconButton(
-                      onPressed: () => context.go(AppRoutes.barcodeScan),
-                      icon: const Icon(Icons.qr_code_scanner, color: AppColors.primary),
-                    ),
+                    if (_isEditing)
+                      const SizedBox(width: 48)
+                    else
+                      IconButton(
+                        onPressed: () => context.go(AppRoutes.barcodeScan),
+                        icon: const Icon(
+                          Icons.qr_code_scanner,
+                          color: AppColors.primary,
+                        ),
+                      ),
                   ],
                 ),
               ),
             ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-                child: GestureDetector(
-                  onTap: () {},
-                  child: Container(
-                    height: 160,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: AppColors.outlineVariant,
-                        width: 1,
-                        style: BorderStyle.solid,
+            if (!_isEditing) ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                  child: GestureDetector(
+                    onTap: () {},
+                    child: Container(
+                      height: 160,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: AppColors.outlineVariant,
+                          width: 1,
+                          style: BorderStyle.solid,
+                        ),
                       ),
-                    ),
-                    child: const Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.camera_alt_outlined, size: 40, color: AppColors.onSurfaceVariant),
-                        SizedBox(height: 8),
-                        Text(
-                          'Tap to Capture Photo',
-                          style: TextStyle(
-                            fontFamily: AppTextStyles.headlineFont,
-                            fontSize: 14,
-                            fontStyle: FontStyle.italic,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.camera_alt_outlined,
+                            size: 40,
                             color: AppColors.onSurfaceVariant,
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 8),
+                          Text(
+                            s.addItemPhoto,
+                            style: const TextStyle(
+                              fontFamily: AppTextStyles.headlineFont,
+                              fontSize: 14,
+                              fontStyle: FontStyle.italic,
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _QuickActionTile(
-                        icon: Icons.qr_code_scanner,
-                        label: 'Scan Barcode',
-                        onTap: () => context.go(AppRoutes.barcodeScan),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _QuickActionTile(
+                          icon: Icons.qr_code_scanner,
+                          label: s.addItemScanBarcode,
+                          onTap: () => context.go(AppRoutes.barcodeScan),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _QuickActionTile(
-                        icon: Icons.mic,
-                        label: 'Voice Entry',
-                        onTap: () => context.go(AppRoutes.voiceEntry),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _QuickActionTile(
+                          icon: Icons.mic,
+                          label: s.addItemVoiceEntry,
+                          onTap: () => context.go(AppRoutes.voiceEntry),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
+            ],
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-                child: _TextField(
-                  label: 'Item Name',
-                  hint: 'e.g. Wildflower Honey',
+                child: _FormTextField(
+                  label: s.addItemName,
+                  hint: s.addItemNameHint,
+                  controller: _nameController,
                 ),
               ),
             ),
@@ -128,9 +320,13 @@ class _AddItemScreenState extends State<AddItemScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                 child: _DropdownField(
-                  label: 'Category',
+                  label: s.addItemCategory,
                   value: _selectedCategory,
                   items: AppConstants.defaultCategories,
+                  displayLabels: {
+                    for (final cat in AppConstants.defaultCategories)
+                      cat: s.category(cat),
+                  },
                   onChanged: (v) => setState(() => _selectedCategory = v),
                 ),
               ),
@@ -139,9 +335,13 @@ class _AddItemScreenState extends State<AddItemScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                 child: _DropdownField(
-                  label: 'Storage Location',
+                  label: s.addItemLocation,
                   value: _selectedLocation,
                   items: AppConstants.defaultLocations,
+                  displayLabels: {
+                    for (final loc in AppConstants.defaultLocations)
+                      loc: s.location(loc),
+                  },
                   onChanged: (v) => setState(() => _selectedLocation = v),
                 ),
               ),
@@ -151,9 +351,9 @@ class _AddItemScreenState extends State<AddItemScreen> {
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                 child: Row(
                   children: [
-                    const Text(
-                      'Quantity',
-                      style: TextStyle(
+                    Text(
+                      s.addItemQuantity,
+                      style: const TextStyle(
                         fontFamily: AppTextStyles.bodyFont,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -164,8 +364,12 @@ class _AddItemScreenState extends State<AddItemScreen> {
                     const Spacer(),
                     _QuantityStepper(
                       value: _quantity,
-                      onDecrement: () => setState(() => _quantity = (_quantity - 1).clamp(1, 999)),
-                      onIncrement: () => setState(() => _quantity = (_quantity + 1).clamp(1, 999)),
+                      onDecrement: () => setState(
+                        () => _quantity = (_quantity - 1).clamp(1, 999),
+                      ),
+                      onIncrement: () => setState(
+                        () => _quantity = (_quantity + 1).clamp(1, 999),
+                      ),
                     ),
                   ],
                 ),
@@ -175,9 +379,26 @@ class _AddItemScreenState extends State<AddItemScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                 child: _DropdownField(
-                  label: 'Unit',
+                  label: s.addItemUnit,
                   value: _selectedUnit,
-                  items: const ['units', 'jars', 'bottles', 'packs', 'liters', 'kg', 'tablets'],
+                  items: const [
+                    'units',
+                    'jars',
+                    'bottles',
+                    'packs',
+                    'liters',
+                    'kg',
+                    'tablets',
+                  ],
+                  displayLabels: {
+                    'units': s.unitUnits,
+                    'jars': s.unitJars,
+                    'bottles': s.unitBottles,
+                    'packs': s.unitPacks,
+                    'liters': s.unitLiters,
+                    'kg': s.unitKg,
+                    'tablets': s.unitTablets,
+                  },
                   onChanged: (v) => setState(() => _selectedUnit = v),
                 ),
               ),
@@ -189,12 +410,13 @@ class _AddItemScreenState extends State<AddItemScreen> {
                   children: [
                     Expanded(
                       child: _DatePickerField(
-                        label: 'Produced On',
+                        label: s.addItemProducedOn,
+                        selectDateLabel: s.addItemSelectDate,
                         selectedDate: _producedOn,
                         onTap: () async {
                           final date = await showDatePicker(
                             context: context,
-                            initialDate: DateTime.now(),
+                            initialDate: _producedOn ?? DateTime.now(),
                             firstDate: DateTime(2020),
                             lastDate: DateTime.now(),
                           );
@@ -205,12 +427,15 @@ class _AddItemScreenState extends State<AddItemScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: _DatePickerField(
-                        label: 'Expires By',
+                        label: s.addItemExpiresBy,
+                        selectDateLabel: s.addItemSelectDate,
                         selectedDate: _expiresBy,
                         onTap: () async {
                           final date = await showDatePicker(
                             context: context,
-                            initialDate: DateTime.now().add(const Duration(days: 30)),
+                            initialDate:
+                                _expiresBy ??
+                                DateTime.now().add(const Duration(days: 30)),
                             firstDate: DateTime.now(),
                             lastDate: DateTime(2030),
                           );
@@ -225,9 +450,9 @@ class _AddItemScreenState extends State<AddItemScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
-                child: const Text(
-                  'Additional Archives',
-                  style: TextStyle(
+                child: Text(
+                  s.addItemAdditional,
+                  style: const TextStyle(
                     fontFamily: AppTextStyles.headlineFont,
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
@@ -241,7 +466,10 @@ class _AddItemScreenState extends State<AddItemScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(12),
@@ -249,9 +477,9 @@ class _AddItemScreenState extends State<AddItemScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Low Stock Alert',
-                        style: TextStyle(
+                      Text(
+                        s.addItemLowStockAlert,
+                        style: const TextStyle(
                           fontFamily: AppTextStyles.bodyFont,
                           fontSize: 14,
                           color: AppColors.onSurface,
@@ -260,7 +488,7 @@ class _AddItemScreenState extends State<AddItemScreen> {
                       Switch(
                         value: _lowStockAlert,
                         onChanged: (v) => setState(() => _lowStockAlert = v),
-                        activeColor: AppColors.secondary,
+                        activeThumbColor: AppColors.secondary,
                       ),
                     ],
                   ),
@@ -271,9 +499,10 @@ class _AddItemScreenState extends State<AddItemScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
                 child: TextField(
+                  controller: _notesController,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    labelText: 'Provenance & Notes',
+                    labelText: s.addItemNotes,
                     labelStyle: const TextStyle(
                       fontFamily: AppTextStyles.bodyFont,
                       fontSize: 11,
@@ -281,7 +510,7 @@ class _AddItemScreenState extends State<AddItemScreen> {
                       letterSpacing: 1,
                       color: AppColors.onSurfaceVariant,
                     ),
-                    hintText: 'Origin story, special notes...',
+                    hintText: s.addItemNotesHint,
                     filled: true,
                     fillColor: AppColors.surfaceContainerLow,
                     border: OutlineInputBorder(
@@ -297,12 +526,14 @@ class _AddItemScreenState extends State<AddItemScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 32, 24, 100),
                 child: GestureDetector(
-                  onTap: () => _showComingSoon(context),
+                  onTap: _isSaving ? null : _saveItem,
                   child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 18),
                     decoration: BoxDecoration(
-                      color: AppColors.primary,
+                      color: _isSaving
+                          ? AppColors.primary.withValues(alpha: 0.5)
+                          : AppColors.primary,
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
@@ -312,17 +543,26 @@ class _AddItemScreenState extends State<AddItemScreen> {
                         ),
                       ],
                     ),
-                    child: const Center(
-                      child: Text(
-                        'Commit to Archive',
-                        style: TextStyle(
-                          fontFamily: AppTextStyles.headlineFont,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          fontStyle: FontStyle.italic,
-                          color: AppColors.onPrimary,
-                        ),
-                      ),
+                    child: Center(
+                      child: _isSaving
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.onPrimary,
+                              ),
+                            )
+                          : Text(
+                              _isEditing ? s.addItemUpdate : s.addItemCommit,
+                              style: const TextStyle(
+                                fontFamily: AppTextStyles.headlineFont,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                fontStyle: FontStyle.italic,
+                                color: AppColors.onPrimary,
+                              ),
+                            ),
                     ),
                   ),
                 ),
@@ -330,31 +570,6 @@ class _AddItemScreenState extends State<AddItemScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  void _showComingSoon(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        content: const Text(
-          '开发中',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: AppTextStyles.headlineFont,
-            fontSize: 18,
-            fontStyle: FontStyle.italic,
-            color: AppColors.primary,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('OK'),
-          ),
-        ],
       ),
     );
   }
@@ -403,11 +618,16 @@ class _QuickActionTile extends StatelessWidget {
   }
 }
 
-class _TextField extends StatelessWidget {
+class _FormTextField extends StatelessWidget {
   final String label;
   final String hint;
+  final TextEditingController controller;
 
-  const _TextField({required this.label, required this.hint});
+  const _FormTextField({
+    required this.label,
+    required this.hint,
+    required this.controller,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -426,6 +646,7 @@ class _TextField extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         TextField(
+          controller: controller,
           decoration: InputDecoration(
             hintText: hint,
             filled: true,
@@ -434,7 +655,10 @@ class _TextField extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none,
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
           ),
         ),
       ],
@@ -446,12 +670,14 @@ class _DropdownField extends StatelessWidget {
   final String label;
   final String value;
   final List<String> items;
+  final Map<String, String>? displayLabels;
   final ValueChanged<String> onChanged;
 
   const _DropdownField({
     required this.label,
     required this.value,
     required this.items,
+    this.displayLabels,
     required this.onChanged,
   });
 
@@ -485,7 +711,9 @@ class _DropdownField extends StatelessWidget {
                 return DropdownMenuItem(
                   value: item,
                   child: Text(
-                    item,
+                    displayLabels != null
+                        ? (displayLabels![item] ?? item)
+                        : item,
                     style: const TextStyle(
                       fontFamily: AppTextStyles.bodyFont,
                       fontSize: 14,
@@ -558,11 +786,13 @@ class _QuantityStepper extends StatelessWidget {
 
 class _DatePickerField extends StatelessWidget {
   final String label;
+  final String selectDateLabel;
   final DateTime? selectedDate;
   final VoidCallback onTap;
 
   const _DatePickerField({
     required this.label,
+    required this.selectDateLabel,
     this.selectedDate,
     required this.onTap,
   });
@@ -597,14 +827,20 @@ class _DatePickerField extends StatelessWidget {
                 Text(
                   selectedDate != null
                       ? '${selectedDate!.day}/${selectedDate!.month}/${selectedDate!.year}'
-                      : 'Select date',
+                      : selectDateLabel,
                   style: TextStyle(
                     fontFamily: AppTextStyles.bodyFont,
                     fontSize: 14,
-                    color: selectedDate != null ? AppColors.onSurface : AppColors.onSurfaceVariant,
+                    color: selectedDate != null
+                        ? AppColors.onSurface
+                        : AppColors.onSurfaceVariant,
                   ),
                 ),
-                const Icon(Icons.calendar_today, size: 18, color: AppColors.primary),
+                const Icon(
+                  Icons.calendar_today,
+                  size: 18,
+                  color: AppColors.primary,
+                ),
               ],
             ),
           ),

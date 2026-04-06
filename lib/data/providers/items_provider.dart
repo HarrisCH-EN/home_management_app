@@ -2,9 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/repositories/item_repository.dart';
 
+/// The single source of truth for ItemRepository.
+/// Override in ProviderScope with the initialized instance from main().
 final itemRepositoryProvider = Provider<ItemRepository>((ref) {
-  final repo = ItemRepository();
-  return repo;
+  throw UnimplementedError('Must be overridden in main()');
 });
 
 final allItemsProvider = FutureProvider<List<Item>>((ref) async {

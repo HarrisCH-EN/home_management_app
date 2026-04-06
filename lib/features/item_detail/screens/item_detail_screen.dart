@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
+import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
@@ -14,6 +15,7 @@ class ItemDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = S(ref.watch(l10nProvider));
     final itemAsync = ref.watch(itemByIdProvider(itemId));
 
     return Scaffold(
@@ -32,14 +34,17 @@ class ItemDetailScreen extends ConsumerWidget {
                       color: AppColors.onSurfaceVariant,
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Item not found',
-                      style: TextStyle(fontFamily: AppTextStyles.bodyFont),
+                    Text(
+                      s.detailNotFound,
+                      style: TextStyle(
+                        fontFamily: AppTextStyles.bodyFont,
+                        fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
                       onPressed: () => context.go(AppRoutes.inventory),
-                      child: const Text('Back to Inventory'),
+                      child: Text(s.detailBackToInventory),
                     ),
                   ],
                 ),
@@ -54,18 +59,20 @@ class ItemDetailScreen extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         IconButton(
-                          onPressed: () => context.pop(),
+                          onPressed: () => context.go(AppRoutes.home),
                           icon: const Icon(
                             Icons.arrow_back,
                             color: AppColors.primary,
                           ),
                         ),
-                        const Text(
-                          'Pantry Archive',
+                        Text(
+                          s.detailArchiveTitle,
                           style: TextStyle(
                             fontFamily: AppTextStyles.headlineFont,
+                            fontFamilyFallback:
+                                AppTextStyles.headlineFontFallback,
                             fontSize: 20,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             fontStyle: FontStyle.italic,
                             color: AppColors.primary,
                           ),
@@ -158,9 +165,13 @@ class ItemDetailScreen extends ConsumerWidget {
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
-                                    '${(item.stockPercentage * 100).toInt()}% Stocked',
-                                    style: const TextStyle(
+                                    s.detailStockedPct(
+                                      (item.stockPercentage * 100).toInt(),
+                                    ),
+                                    style: TextStyle(
                                       fontFamily: AppTextStyles.bodyFont,
+                                      fontFamilyFallback:
+                                          AppTextStyles.bodyFontFallback,
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0.5,
@@ -190,9 +201,11 @@ class ItemDetailScreen extends ConsumerWidget {
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
-                                      item.category,
-                                      style: const TextStyle(
+                                      s.category(item.category),
+                                      style: TextStyle(
                                         fontFamily: AppTextStyles.bodyFont,
+                                        fontFamilyFallback:
+                                            AppTextStyles.bodyFontFallback,
                                         fontSize: 10,
                                         fontWeight: FontWeight.w700,
                                         color:
@@ -203,8 +216,10 @@ class ItemDetailScreen extends ConsumerWidget {
                                   const SizedBox(width: 6),
                                   Text(
                                     'ID: ${item.itemId.substring(0, 6)}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: AppTextStyles.bodyFont,
+                                      fontFamilyFallback:
+                                          AppTextStyles.bodyFontFallback,
                                       fontSize: 9,
                                       fontWeight: FontWeight.w600,
                                       letterSpacing: 1,
@@ -216,8 +231,10 @@ class ItemDetailScreen extends ConsumerWidget {
                               const SizedBox(height: 12),
                               Text(
                                 item.name,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTextStyles.headlineFont,
+                                  fontFamilyFallback:
+                                      AppTextStyles.headlineFontFallback,
                                   fontSize: 24,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.primary,
@@ -228,16 +245,18 @@ class ItemDetailScreen extends ConsumerWidget {
                               Text(
                                 item.brand.isNotEmpty
                                     ? item.brand
-                                    : 'Unknown Brand',
-                                style: const TextStyle(
+                                    : s.detailUnknownBrand,
+                                style: TextStyle(
                                   fontFamily: AppTextStyles.headlineFont,
+                                  fontFamilyFallback:
+                                      AppTextStyles.headlineFontFallback,
                                   fontSize: 14,
                                   fontStyle: FontStyle.italic,
                                   color: AppColors.primaryContainer,
                                 ),
                               ),
                               const SizedBox(height: 16),
-                              _StatGrid(item: item),
+                              _StatGrid(item: item, s: s),
                             ],
                           ),
                         ),
@@ -252,7 +271,7 @@ class ItemDetailScreen extends ConsumerWidget {
                       children: [
                         Expanded(
                           child: _ActionButton(
-                            label: 'Use 1 Item',
+                            label: s.detailUseOne,
                             backgroundColor: AppColors.primary,
                             textColor: AppColors.onPrimary,
                             onTap: () {
@@ -265,20 +284,34 @@ class ItemDetailScreen extends ConsumerWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: _ActionButton(
-                            label: 'Add to List',
+                            label: s.detailAddToList,
                             backgroundColor: AppColors.secondary,
                             textColor: AppColors.onSecondary,
-                            onTap: () => _showComingSoon(context),
+                            onTap: () => _showComingSoon(context, s),
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: _ActionButton(
-                            label: 'Edit',
+                            label: s.detailEdit,
                             backgroundColor: Colors.transparent,
                             textColor: AppColors.primary,
                             borderColor: AppColors.outlineVariant,
-                            onTap: () => _showComingSoon(context),
+                            onTap: () => context.go(
+                              AppRoutes.editItem.replaceAll(
+                                ':itemId',
+                                item.itemId,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _ActionButton(
+                            label: s.inventoryDelete,
+                            backgroundColor: AppColors.error,
+                            textColor: AppColors.onError,
+                            onTap: () => context.pop(),
                           ),
                         ),
                       ],
@@ -288,10 +321,11 @@ class ItemDetailScreen extends ConsumerWidget {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
-                    child: const Text(
-                      'Vital Statistics',
+                    child: Text(
+                      s.detailVitalStats,
                       style: TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
+                        fontFamilyFallback: AppTextStyles.headlineFontFallback,
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
                         fontStyle: FontStyle.italic,
@@ -307,7 +341,7 @@ class ItemDetailScreen extends ConsumerWidget {
                       children: [
                         Expanded(
                           child: _StatCard(
-                            title: 'Stock Level',
+                            title: s.detailStockLevel,
                             value:
                                 '${item.quantity}/${item.maxQuantity} ${item.unit}',
                             progress: item.stockPercentage,
@@ -316,10 +350,10 @@ class ItemDetailScreen extends ConsumerWidget {
                         const SizedBox(width: 12),
                         Expanded(
                           child: _StatCard(
-                            title: 'Freshness Lock',
+                            title: s.detailFreshnessLock,
                             value: item.expireDate != null
-                                ? '${item.daysUntilExpiry > 0 ? item.daysUntilExpiry : 0} days left'
-                                : 'No expiry',
+                                ? '${item.daysUntilExpiry > 0 ? item.daysUntilExpiry : 0} ${s.detailDaysLeft}'
+                                : s.detailNoExpiry,
                             progress: item.expirationProgress,
                           ),
                         ),
@@ -330,10 +364,11 @@ class ItemDetailScreen extends ConsumerWidget {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
-                    child: const Text(
-                      'Curator Info',
+                    child: Text(
+                      s.detailCuratorInfo,
                       style: TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
+                        fontFamilyFallback: AppTextStyles.headlineFontFallback,
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
                         fontStyle: FontStyle.italic,
@@ -360,11 +395,13 @@ class ItemDetailScreen extends ConsumerWidget {
                               color: AppColors.primary,
                               shape: BoxShape.circle,
                             ),
-                            child: const Center(
+                            child: Center(
                               child: Text(
                                 'E',
                                 style: TextStyle(
                                   fontFamily: AppTextStyles.headlineFont,
+                                  fontFamilyFallback:
+                                      AppTextStyles.headlineFontFallback,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.onPrimary,
@@ -377,19 +414,23 @@ class ItemDetailScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                Text(
                                   'Eleanor Vance',
                                   style: TextStyle(
                                     fontFamily: AppTextStyles.headlineFont,
+                                    fontFamilyFallback:
+                                        AppTextStyles.headlineFontFallback,
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.primary,
                                   ),
                                 ),
                                 Text(
-                                  'Added ${_formatDate(item.createdAt)}',
-                                  style: const TextStyle(
+                                  '${s.detailAdded} ${_formatDate(item.createdAt)}',
+                                  style: TextStyle(
                                     fontFamily: AppTextStyles.bodyFont,
+                                    fontFamilyFallback:
+                                        AppTextStyles.bodyFontFallback,
                                     fontSize: 11,
                                     color: AppColors.onSurfaceVariant,
                                   ),
@@ -405,10 +446,11 @@ class ItemDetailScreen extends ConsumerWidget {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
-                    child: const Text(
-                      'Usage History',
+                    child: Text(
+                      s.detailUsageHistory,
                       style: TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
+                        fontFamilyFallback: AppTextStyles.headlineFontFallback,
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
                         fontStyle: FontStyle.italic,
@@ -424,27 +466,27 @@ class ItemDetailScreen extends ConsumerWidget {
                       _HistoryEntry(
                         icon: Icons.add_circle,
                         iconColor: AppColors.secondary,
-                        action: 'Item registered',
+                        action: s.detailViewItemRegistered,
                         date: _formatDate(item.createdAt),
-                        location: item.location,
+                        location: s.location(item.location),
                       ),
                       _HistoryEntry(
                         icon: Icons.visibility,
                         iconColor: AppColors.primary,
-                        action: 'Stock checked',
+                        action: s.detailStockChecked,
                         date: _formatDate(item.updatedAt),
-                        location: item.location,
+                        location: s.location(item.location),
                       ),
                       _HistoryEntry(
                         icon: Icons.edit,
                         iconColor: AppColors.tertiary,
-                        action: 'Details updated',
+                        action: s.detailDetailsUpdated,
                         date: _formatDate(item.updatedAt),
-                        location: item.location,
+                        location: s.location(item.location),
                       ),
                       TextButton(
-                        onPressed: () => _showComingSoon(context),
-                        child: const Text('View Full Ledger'),
+                        onPressed: () => _showComingSoon(context, s),
+                        child: Text(s.detailViewFullLedger),
                       ),
                     ]),
                   ),
@@ -477,15 +519,18 @@ class ItemDetailScreen extends ConsumerWidget {
     return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
-  void _showComingSoon(BuildContext context) {
+  void _showComingSoon(BuildContext context, S s) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('开发中'),
-        content: const Text('此功能正在开发中，敬请期待。'),
+        title: Text(s.detailComingSoon),
+        content: Text(s.detailComingSoonMsg),
         actions: [
-          TextButton(onPressed: () => context.pop(), child: const Text('好的')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('OK'),
+          ),
         ],
       ),
     );
@@ -494,7 +539,8 @@ class ItemDetailScreen extends ConsumerWidget {
 
 class _StatGrid extends StatelessWidget {
   final dynamic item;
-  const _StatGrid({this.item});
+  final S s;
+  const _StatGrid({this.item, required this.s});
 
   @override
   Widget build(BuildContext context) {
@@ -504,23 +550,29 @@ class _StatGrid extends StatelessWidget {
         Row(
           children: [
             _StatItem(
-              label: 'Quantity',
+              label: s.addItemQuantity,
               value: '${item.quantity} ${item.unit}',
             ),
             const SizedBox(width: 8),
-            _StatItem(label: 'Location', value: item.location),
+            _StatItem(
+              label: s.addItemLocation,
+              value: s.location(item.location),
+            ),
           ],
         ),
         const SizedBox(height: 8),
         Row(
           children: [
-            _StatItem(label: 'Status', value: item.status),
+            _StatItem(
+              label: s.status(item.status),
+              value: s.status(item.status),
+            ),
             const SizedBox(width: 8),
             _StatItem(
-              label: 'Expires',
+              label: s.homeExpires,
               value: item.expireDate != null
                   ? _formatDate(item.expireDate)
-                  : 'N/A',
+                  : s.detailNoExpiry,
             ),
           ],
         ),
@@ -566,8 +618,9 @@ class _StatItem extends StatelessWidget {
           children: [
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTextStyles.bodyFont,
+                fontFamilyFallback: AppTextStyles.bodyFontFallback,
                 fontSize: 9,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1,
@@ -577,8 +630,9 @@ class _StatItem extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTextStyles.bodyFont,
+                fontFamilyFallback: AppTextStyles.bodyFontFallback,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.onSurface,
@@ -623,6 +677,7 @@ class _ActionButton extends StatelessWidget {
             label,
             style: TextStyle(
               fontFamily: AppTextStyles.bodyFont,
+              fontFamilyFallback: AppTextStyles.bodyFontFallback,
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 1,
@@ -658,8 +713,9 @@ class _StatCard extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.bodyFont,
+              fontFamilyFallback: AppTextStyles.bodyFontFallback,
               fontSize: 10,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.5,
@@ -669,8 +725,9 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.headlineFont,
+              fontFamilyFallback: AppTextStyles.headlineFontFallback,
               fontSize: 18,
               fontWeight: FontWeight.w600,
               color: AppColors.primary,
@@ -725,8 +782,9 @@ class _HistoryEntry extends StatelessWidget {
               children: [
                 Text(
                   action,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTextStyles.bodyFont,
+                    fontFamilyFallback: AppTextStyles.bodyFontFallback,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: AppColors.onSurface,
@@ -734,8 +792,9 @@ class _HistoryEntry extends StatelessWidget {
                 ),
                 Text(
                   '$date · $location',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTextStyles.bodyFont,
+                    fontFamilyFallback: AppTextStyles.bodyFontFallback,
                     fontSize: 11,
                     color: AppColors.onSurfaceVariant,
                   ),

@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
+import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 
-class StatisticsScreen extends StatelessWidget {
+class StatisticsScreen extends ConsumerWidget {
   const StatisticsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S(ref.watch(l10nProvider));
+
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
@@ -24,7 +28,10 @@ class StatisticsScreen extends StatelessWidget {
                       children: [
                         IconButton(
                           onPressed: () => Scaffold.of(context).openDrawer(),
-                          icon: const Icon(Icons.menu, color: AppColors.primary),
+                          icon: const Icon(
+                            Icons.menu,
+                            color: AppColors.primary,
+                          ),
                           style: IconButton.styleFrom(
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(20),
@@ -32,10 +39,12 @@ class StatisticsScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
-                          'Monthly Audit',
+                        Text(
+                          s.statsTitle,
                           style: TextStyle(
                             fontFamily: AppTextStyles.headlineFont,
+                            fontFamilyFallback:
+                                AppTextStyles.headlineFontFallback,
                             fontSize: 24,
                             fontWeight: FontWeight.w700,
                             fontStyle: FontStyle.italic,
@@ -57,7 +66,11 @@ class StatisticsScreen extends StatelessWidget {
                             width: 2,
                           ),
                         ),
-                        child: const Icon(Icons.person, size: 20, color: AppColors.onSurfaceVariant),
+                        child: const Icon(
+                          Icons.person,
+                          size: 20,
+                          color: AppColors.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ],
@@ -71,7 +84,7 @@ class StatisticsScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _BentoCard(
-                        label: 'Monthly Spend',
+                        label: s.statsMonthlySpend,
                         value: '¥1,280',
                         icon: Icons.payments_outlined,
                         accentColor: AppColors.primary,
@@ -80,7 +93,7 @@ class StatisticsScreen extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: _BentoCard(
-                        label: 'Total Items',
+                        label: s.statsTotalItems,
                         value: '142',
                         icon: Icons.inventory_2_outlined,
                         accentColor: AppColors.secondary,
@@ -110,41 +123,48 @@ class StatisticsScreen extends StatelessWidget {
                               painter: _CircularProgressPainter(
                                 progress: 0.85,
                                 color: AppColors.secondary,
-                                backgroundColor: AppColors.surfaceContainerHighest,
+                                backgroundColor:
+                                    AppColors.surfaceContainerHighest,
                                 strokeWidth: 12,
                               ),
                             ),
                           ),
                           const SizedBox(width: 20),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Waste Reduction',
+                                  s.statsWasteReduction,
                                   style: TextStyle(
                                     fontFamily: AppTextStyles.bodyFont,
+                                    fontFamilyFallback:
+                                        AppTextStyles.bodyFontFallback,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 1.2,
                                     color: AppColors.onSurfaceVariant,
                                   ),
                                 ),
-                                SizedBox(height: 4),
+                                const SizedBox(height: 4),
                                 Text(
                                   '85%',
                                   style: TextStyle(
                                     fontFamily: AppTextStyles.headlineFont,
+                                    fontFamilyFallback:
+                                        AppTextStyles.headlineFontFallback,
                                     fontSize: 36,
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.secondary,
                                   ),
                                 ),
-                                SizedBox(height: 4),
+                                const SizedBox(height: 4),
                                 Text(
                                   'vs 62% last month',
                                   style: TextStyle(
                                     fontFamily: AppTextStyles.bodyFont,
+                                    fontFamilyFallback:
+                                        AppTextStyles.bodyFontFallback,
                                     fontSize: 12,
                                     color: AppColors.onSurfaceVariant,
                                   ),
@@ -171,10 +191,11 @@ class StatisticsScreen extends StatelessWidget {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
-                child: const Text(
-                  'Monthly Trends',
+                child: Text(
+                  s.statsMonthlyTrends,
                   style: TextStyle(
                     fontFamily: AppTextStyles.headlineFont,
+                    fontFamilyFallback: AppTextStyles.headlineFontFallback,
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
                     fontStyle: FontStyle.italic,
@@ -203,10 +224,11 @@ class StatisticsScreen extends StatelessWidget {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
-                child: const Text(
-                  'Category Utilization',
+                child: Text(
+                  s.statsCategoryUtilization,
                   style: TextStyle(
                     fontFamily: AppTextStyles.headlineFont,
+                    fontFamilyFallback: AppTextStyles.headlineFontFallback,
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
                     fontStyle: FontStyle.italic,
@@ -219,11 +241,23 @@ class StatisticsScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  _CategoryBar(label: 'Food', value: 0.72, color: AppColors.primary),
+                  _CategoryBar(
+                    label: s.statsFood,
+                    value: 0.72,
+                    color: AppColors.primary,
+                  ),
                   const SizedBox(height: 10),
-                  _CategoryBar(label: 'Medicine', value: 0.18, color: AppColors.tertiary),
+                  _CategoryBar(
+                    label: s.statsMedicine,
+                    value: 0.18,
+                    color: AppColors.tertiary,
+                  ),
                   const SizedBox(height: 10),
-                  _CategoryBar(label: 'Household', value: 0.44, color: AppColors.secondary),
+                  _CategoryBar(
+                    label: s.statsHousehold,
+                    value: 0.44,
+                    color: AppColors.secondary,
+                  ),
                 ]),
               ),
             ),
@@ -235,19 +269,28 @@ class StatisticsScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.tertiaryFixed.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.tertiaryFixed, width: 1),
+                    border: Border.all(
+                      color: AppColors.tertiaryFixed,
+                      width: 1,
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(Icons.warning_amber_rounded, color: AppColors.tertiary, size: 20),
-                          SizedBox(width: 8),
+                          const Icon(
+                            Icons.warning_amber_rounded,
+                            color: AppColors.tertiary,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
                           Text(
-                            'Efficiency Leakage',
+                            s.statsEfficiencyLeakage,
                             style: TextStyle(
                               fontFamily: AppTextStyles.headlineFont,
+                              fontFamilyFallback:
+                                  AppTextStyles.headlineFontFallback,
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
                               fontStyle: FontStyle.italic,
@@ -260,11 +303,17 @@ class StatisticsScreen extends StatelessWidget {
                       Row(
                         children: [
                           Expanded(
-                            child: _LeakageStat(label: 'Expired Items', value: '12'),
+                            child: _LeakageStat(
+                              label: s.statsExpiredItems,
+                              value: '12',
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: _LeakageStat(label: 'Money Lost', value: r'$42.15'),
+                            child: _LeakageStat(
+                              label: s.statsMoneyLost,
+                              value: r'$42.15',
+                            ),
                           ),
                         ],
                       ),
@@ -278,11 +327,13 @@ class StatisticsScreen extends StatelessWidget {
                             color: AppColors.tertiary,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Center(
+                          child: Center(
                             child: Text(
-                              'Review Expiry Log',
+                              s.detailViewFullLedger,
                               style: TextStyle(
                                 fontFamily: AppTextStyles.bodyFont,
+                                fontFamilyFallback:
+                                    AppTextStyles.bodyFontFallback,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 1,
@@ -309,10 +360,12 @@ class StatisticsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        "Curator's Recommendation",
+                      Text(
+                        s.statsRecommendation,
                         style: TextStyle(
                           fontFamily: AppTextStyles.headlineFont,
+                          fontFamilyFallback:
+                              AppTextStyles.headlineFontFallback,
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
                           fontStyle: FontStyle.italic,
@@ -333,28 +386,36 @@ class StatisticsScreen extends StatelessWidget {
                             child: Image.network(
                               'https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=160&h=160&fit=crop',
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Icon(Icons.inventory_2, size: 32, color: AppColors.onSurfaceVariant),
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.inventory_2,
+                                size: 32,
+                                color: AppColors.onSurfaceVariant,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Optimize Spice Storage',
+                                  s.statsRecommendationText,
                                   style: TextStyle(
                                     fontFamily: AppTextStyles.headlineFont,
+                                    fontFamilyFallback:
+                                        AppTextStyles.headlineFontFallback,
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.primary,
                                   ),
                                 ),
-                                SizedBox(height: 4),
+                                const SizedBox(height: 4),
                                 Text(
-                                  'Move spices to airtight containers. Estimated savings: ¥80/month.',
+                                  s.statsRecommendationText,
                                   style: TextStyle(
                                     fontFamily: AppTextStyles.bodyFont,
+                                    fontFamilyFallback:
+                                        AppTextStyles.bodyFontFallback,
                                     fontSize: 12,
                                     color: AppColors.onSurfaceVariant,
                                     height: 1.4,
@@ -375,11 +436,13 @@ class StatisticsScreen extends StatelessWidget {
                             color: AppColors.primary,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Center(
+                          child: Center(
                             child: Text(
-                              'Optimize Now',
+                              s.addItemCommit,
                               style: TextStyle(
                                 fontFamily: AppTextStyles.bodyFont,
+                                fontFamilyFallback:
+                                    AppTextStyles.bodyFontFallback,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 1,
@@ -394,9 +457,7 @@ class StatisticsScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const SliverToBoxAdapter(
-              child: SizedBox(height: 100),
-            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 100)),
           ],
         ),
       ),
@@ -408,11 +469,12 @@ class StatisticsScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        content: const Text(
+        content: Text(
           '开发中',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: AppTextStyles.headlineFont,
+            fontFamilyFallback: AppTextStyles.headlineFontFallback,
             fontSize: 18,
             fontStyle: FontStyle.italic,
             color: AppColors.primary,
@@ -457,8 +519,9 @@ class _BentoCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.bodyFont,
+              fontFamilyFallback: AppTextStyles.bodyFontFallback,
               fontSize: 10,
               fontWeight: FontWeight.w700,
               letterSpacing: 1,
@@ -470,6 +533,7 @@ class _BentoCard extends StatelessWidget {
             value,
             style: TextStyle(
               fontFamily: AppTextStyles.headlineFont,
+              fontFamilyFallback: AppTextStyles.headlineFontFallback,
               fontSize: 22,
               fontWeight: FontWeight.w700,
               color: accentColor,
@@ -502,8 +566,9 @@ class _CategoryBar extends StatelessWidget {
           children: [
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTextStyles.bodyFont,
+                fontFamilyFallback: AppTextStyles.bodyFontFallback,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: AppColors.onSurface,
@@ -513,6 +578,7 @@ class _CategoryBar extends StatelessWidget {
               '${(value * 100).toInt()}%',
               style: TextStyle(
                 fontFamily: AppTextStyles.bodyFont,
+                fontFamilyFallback: AppTextStyles.bodyFontFallback,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: color,
@@ -562,8 +628,9 @@ class _LeakageStat extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.bodyFont,
+              fontFamilyFallback: AppTextStyles.bodyFontFallback,
               fontSize: 10,
               fontWeight: FontWeight.w700,
               letterSpacing: 1,
@@ -573,8 +640,9 @@ class _LeakageStat extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.headlineFont,
+              fontFamilyFallback: AppTextStyles.headlineFontFallback,
               fontSize: 20,
               fontWeight: FontWeight.w700,
               color: AppColors.tertiary,
@@ -626,8 +694,9 @@ class _CircularProgressPainter extends CustomPainter {
     final textPainter = TextPainter(
       text: TextSpan(
         text: '${(progress * 100).toInt()}%',
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: AppTextStyles.headlineFont,
+          fontFamilyFallback: AppTextStyles.headlineFontFallback,
           fontSize: 24,
           fontWeight: FontWeight.w700,
           color: AppColors.onSurface,
@@ -699,16 +768,8 @@ class _TrendChartPainter extends CustomPainter {
     canvas.drawPath(path, linePaint);
 
     for (final point in points) {
-      canvas.drawCircle(
-        point,
-        4,
-        Paint()..color = AppColors.primary,
-      );
-      canvas.drawCircle(
-        point,
-        2,
-        Paint()..color = AppColors.surface,
-      );
+      canvas.drawCircle(point, 4, Paint()..color = AppColors.primary);
+      canvas.drawCircle(point, 2, Paint()..color = AppColors.surface);
     }
 
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'];
@@ -716,8 +777,9 @@ class _TrendChartPainter extends CustomPainter {
       final tp = TextPainter(
         text: TextSpan(
           text: months[i],
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTextStyles.bodyFont,
+            fontFamilyFallback: AppTextStyles.bodyFontFallback,
             fontSize: 9,
             color: AppColors.onSurfaceVariant,
           ),

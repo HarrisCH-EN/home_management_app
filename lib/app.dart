@@ -71,6 +71,13 @@ final _router = GoRouter(
           MaterialPage(child: const AddItemScreen()),
     ),
     GoRoute(
+      path: AppRoutes.editItem,
+      pageBuilder: (context, state) {
+        final itemId = state.pathParameters['itemId'] ?? '';
+        return MaterialPage(child: AddItemScreen(itemId: itemId));
+      },
+    ),
+    GoRoute(
       path: AppRoutes.barcodeScan,
       pageBuilder: (context, state) =>
           MaterialPage(child: const BarcodeScanScreen()),

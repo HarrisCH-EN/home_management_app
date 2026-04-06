@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
+import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
@@ -114,6 +115,7 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
   }
 
   Future<void> _confirmAndArchive() async {
+    final s = S(ref.watch(l10nProvider));
     if (_itemName.isEmpty) return;
 
     final newItem = Item(
@@ -141,7 +143,7 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('$_itemName added to archive!'),
+          content: Text(s.addItemAdded(_itemName)),
           backgroundColor: AppColors.secondary,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
@@ -155,6 +157,8 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S(ref.watch(l10nProvider));
+
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
@@ -167,16 +171,17 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton(
-                      onPressed: () => context.pop(),
+                      onPressed: () => context.go(AppRoutes.home),
                       icon: const Icon(
                         Icons.arrow_back,
                         color: AppColors.primary,
                       ),
                     ),
-                    const Text(
-                      'Archive Item',
+                    Text(
+                      s.barcodeTitle,
                       style: TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
+                        fontFamilyFallback: AppTextStyles.headlineFontFallback,
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                         fontStyle: FontStyle.italic,
@@ -194,13 +199,20 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                         }
                       },
                       itemBuilder: (context) => [
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'torch',
                           child: Row(
                             children: [
-                              Icon(Icons.flash_on, size: 20),
-                              SizedBox(width: 8),
-                              Text('Toggle Flash'),
+                              const Icon(Icons.flash_on, size: 20),
+                              const SizedBox(width: 8),
+                              Text(
+                                s.isZh ? '开关闪光灯' : 'Toggle Flash',
+                                style: TextStyle(
+                                  fontFamily: AppTextStyles.bodyFont,
+                                  fontFamilyFallback:
+                                      AppTextStyles.bodyFontFallback,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -227,10 +239,11 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'Point camera at barcode',
+                      Text(
+                        s.barcodeScanning,
                         style: TextStyle(
                           fontFamily: AppTextStyles.bodyFont,
+                          fontFamilyFallback: AppTextStyles.bodyFontFallback,
                           fontSize: 14,
                           color: AppColors.onSurfaceVariant,
                         ),
@@ -261,10 +274,12 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Match Confirmed',
+                              Text(
+                                s.barcodeProductFound,
                                 style: TextStyle(
                                   fontFamily: AppTextStyles.headlineFont,
+                                  fontFamilyFallback:
+                                      AppTextStyles.headlineFontFallback,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.onSecondaryFixedVariant,
@@ -272,8 +287,10 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                               ),
                               Text(
                                 'Barcode: $_scannedBarcode',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTextStyles.bodyFont,
+                                  fontFamilyFallback:
+                                      AppTextStyles.bodyFontFallback,
                                   fontSize: 12,
                                   color: AppColors.onSecondaryFixedVariant,
                                 ),
@@ -294,8 +311,10 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                     children: [
                       Text(
                         _itemName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppTextStyles.headlineFont,
+                          fontFamilyFallback:
+                              AppTextStyles.headlineFontFallback,
                           fontSize: 24,
                           fontWeight: FontWeight.w700,
                           color: AppColors.primary,
@@ -304,8 +323,10 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                       const SizedBox(height: 4),
                       Text(
                         _brand,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppTextStyles.headlineFont,
+                          fontFamilyFallback:
+                              AppTextStyles.headlineFontFallback,
                           fontSize: 16,
                           fontStyle: FontStyle.italic,
                           color: AppColors.primaryContainer,
@@ -322,9 +343,10 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          _selectedCategory,
-                          style: const TextStyle(
+                          s.category(_selectedCategory),
+                          style: TextStyle(
                             fontFamily: AppTextStyles.bodyFont,
+                            fontFamilyFallback: AppTextStyles.bodyFontFallback,
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1,
@@ -339,10 +361,11 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-                  child: const Text(
-                    'Edit Details',
+                  child: Text(
+                    s.inventoryEdit,
                     style: TextStyle(
                       fontFamily: AppTextStyles.headlineFont,
+                      fontFamilyFallback: AppTextStyles.headlineFontFallback,
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
                       fontStyle: FontStyle.italic,
@@ -355,9 +378,10 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
                   child: _DropdownField(
-                    label: 'Category',
+                    label: s.addItemCategory,
                     value: _selectedCategory,
                     items: AppConstants.defaultCategories,
+                    displayName: (item) => s.category(item),
                     onChanged: (v) => setState(() => _selectedCategory = v!),
                   ),
                 ),
@@ -366,9 +390,10 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
                   child: _DropdownField(
-                    label: 'Storage Location',
+                    label: s.addItemLocation,
                     value: _selectedLocation,
                     items: AppConstants.defaultLocations,
+                    displayName: (item) => s.location(item),
                     onChanged: (v) => setState(() => _selectedLocation = v!),
                   ),
                 ),
@@ -377,6 +402,7 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
                   child: _QuantityStepper(
+                    label: s.addItemQuantity,
                     quantity: _quantity,
                     onChanged: (v) => setState(() => _quantity = v),
                   ),
@@ -386,8 +412,9 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
                   child: _DatePickerField(
-                    label: 'Estimated Expiration',
+                    label: s.addItemExpiresBy,
                     value: _estimatedExpiration,
+                    placeholder: s.addItemSelectDate,
                     onSelected: (d) => setState(() => _estimatedExpiration = d),
                   ),
                 ),
@@ -404,10 +431,12 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                           style: ElevatedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 16),
                           ),
-                          child: const Text(
-                            'Confirm & Archive',
+                          child: Text(
+                            s.barcodeConfirmArchive,
                             style: TextStyle(
                               fontFamily: AppTextStyles.bodyFont,
+                              fontFamilyFallback:
+                                  AppTextStyles.bodyFontFallback,
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.5,
@@ -425,11 +454,13 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                             color: AppColors.surfaceContainer,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Center(
+                          child: Center(
                             child: Text(
-                              'Rescan Item',
+                              s.barcodeRescan,
                               style: TextStyle(
                                 fontFamily: AppTextStyles.bodyFont,
+                                fontFamilyFallback:
+                                    AppTextStyles.bodyFontFallback,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 1.5,
@@ -456,11 +487,13 @@ class _DropdownField extends StatelessWidget {
   final String label;
   final String value;
   final List<String> items;
+  final String Function(String)? displayName;
   final ValueChanged<String?> onChanged;
   const _DropdownField({
     required this.label,
     required this.value,
     required this.items,
+    this.displayName,
     required this.onChanged,
   });
 
@@ -471,8 +504,9 @@ class _DropdownField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTextStyles.bodyFont,
+            fontFamilyFallback: AppTextStyles.bodyFontFallback,
             fontSize: 11,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.5,
@@ -491,7 +525,18 @@ class _DropdownField extends StatelessWidget {
               value: value,
               isExpanded: true,
               items: items
-                  .map((i) => DropdownMenuItem(value: i, child: Text(i)))
+                  .map(
+                    (i) => DropdownMenuItem(
+                      value: i,
+                      child: Text(
+                        displayName != null ? displayName!(i) : i,
+                        style: TextStyle(
+                          fontFamily: AppTextStyles.bodyFont,
+                          fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                        ),
+                      ),
+                    ),
+                  )
                   .toList(),
               onChanged: onChanged,
             ),
@@ -503,18 +548,24 @@ class _DropdownField extends StatelessWidget {
 }
 
 class _QuantityStepper extends StatelessWidget {
+  final String label;
   final int quantity;
   final ValueChanged<int> onChanged;
-  const _QuantityStepper({required this.quantity, required this.onChanged});
+  const _QuantityStepper({
+    required this.label,
+    required this.quantity,
+    required this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Text(
-          'Quantity',
+        Text(
+          label,
           style: TextStyle(
             fontFamily: AppTextStyles.bodyFont,
+            fontFamilyFallback: AppTextStyles.bodyFontFallback,
             fontSize: 11,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.5,
@@ -531,8 +582,9 @@ class _QuantityStepper extends StatelessWidget {
           alignment: Alignment.center,
           child: Text(
             '$quantity',
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.bodyFont,
+              fontFamilyFallback: AppTextStyles.bodyFontFallback,
               fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
@@ -550,10 +602,12 @@ class _QuantityStepper extends StatelessWidget {
 class _DatePickerField extends StatelessWidget {
   final String label;
   final DateTime? value;
+  final String? placeholder;
   final ValueChanged<DateTime> onSelected;
   const _DatePickerField({
     required this.label,
     required this.value,
+    this.placeholder,
     required this.onSelected,
   });
 
@@ -574,8 +628,9 @@ class _DatePickerField extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.bodyFont,
+              fontFamilyFallback: AppTextStyles.bodyFontFallback,
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.5,
@@ -595,9 +650,10 @@ class _DatePickerField extends StatelessWidget {
                 Text(
                   value != null
                       ? '${value!.year}-${value!.month.toString().padLeft(2, '0')}-${value!.day.toString().padLeft(2, '0')}'
-                      : 'Select date',
+                      : (placeholder ?? 'Select date'),
                   style: TextStyle(
                     fontFamily: AppTextStyles.bodyFont,
+                    fontFamilyFallback: AppTextStyles.bodyFontFallback,
                     fontSize: 14,
                     color: value != null
                         ? AppColors.onSurface

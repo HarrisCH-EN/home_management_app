@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
+import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 
-class AppBottomNav extends StatelessWidget {
+class AppBottomNav extends ConsumerWidget {
   final int currentIndex;
 
-  const AppBottomNav({
-    super.key,
-    required this.currentIndex,
-  });
+  const AppBottomNav({super.key, required this.currentIndex});
 
   void _onTap(BuildContext context, int index) {
     switch (index) {
@@ -28,7 +27,8 @@ class AppBottomNav extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S(ref.watch(l10nProvider));
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLow.withValues(alpha: 0.9),
@@ -53,35 +53,35 @@ class AppBottomNav extends StatelessWidget {
                 _NavItem(
                   icon: Icons.home_outlined,
                   activeIcon: Icons.home,
-                  label: 'HOME',
+                  label: s.navHome,
                   isSelected: currentIndex == 0,
                   onTap: () => _onTap(context, 0),
                 ),
                 _NavItem(
                   icon: Icons.inventory_2_outlined,
                   activeIcon: Icons.inventory_2,
-                  label: 'INVENTORY',
+                  label: s.navInventory,
                   isSelected: currentIndex == 1,
                   onTap: () => _onTap(context, 1),
                 ),
                 _NavItem(
                   icon: Icons.explore_outlined,
                   activeIcon: Icons.explore,
-                  label: 'EXPLORE',
+                  label: s.navExplore,
                   isSelected: currentIndex == 2,
                   onTap: () => _onTap(context, 2),
                 ),
                 _NavItem(
                   icon: Icons.shopping_basket_outlined,
                   activeIcon: Icons.shopping_basket,
-                  label: 'SHOPPING',
+                  label: s.navShopping,
                   isSelected: currentIndex == 3,
                   onTap: () => _onTap(context, 3),
                 ),
                 _NavItem(
                   icon: Icons.person_outline,
                   activeIcon: Icons.person,
-                  label: 'PROFILE',
+                  label: s.navProfile,
                   isSelected: currentIndex == 4,
                   onTap: () => _onTap(context, 4),
                 ),
@@ -128,7 +128,9 @@ class _NavItem extends StatelessWidget {
               Icon(
                 isSelected ? activeIcon : icon,
                 size: 22,
-                color: isSelected ? AppColors.onPrimary : AppColors.onSurfaceVariant,
+                color: isSelected
+                    ? AppColors.onPrimary
+                    : AppColors.onSurfaceVariant,
               ),
               const SizedBox(height: 2),
               Text(
@@ -138,10 +140,13 @@ class _NavItem extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontFamily: AppTextStyles.bodyFont,
+                  fontFamilyFallback: AppTextStyles.bodyFontFallback,
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.5,
-                  color: isSelected ? AppColors.onPrimary : AppColors.onSurfaceVariant,
+                  color: isSelected
+                      ? AppColors.onPrimary
+                      : AppColors.onSurfaceVariant,
                 ),
               ),
             ],

@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:home_management_app/core/constants/app_constants.dart';
+import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 
-class VoiceEntryScreen extends StatefulWidget {
+class VoiceEntryScreen extends ConsumerStatefulWidget {
   const VoiceEntryScreen({super.key});
 
   @override
-  State<VoiceEntryScreen> createState() => _VoiceEntryScreenState();
+  ConsumerState<VoiceEntryScreen> createState() => _VoiceEntryScreenState();
 }
 
-class _VoiceEntryScreenState extends State<VoiceEntryScreen> with SingleTickerProviderStateMixin {
+class _VoiceEntryScreenState extends ConsumerState<VoiceEntryScreen>
+    with SingleTickerProviderStateMixin {
   late AnimationController _pulseController;
   late AnimationController _bounceController;
   late Animation<double> _pulseAnimation;
@@ -45,6 +49,8 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) {
+    final s = S(ref.watch(l10nProvider));
+
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
@@ -57,13 +63,17 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen> with SingleTickerPr
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton(
-                      onPressed: () => context.pop(),
-                      icon: const Icon(Icons.arrow_back, color: AppColors.primary),
+                      onPressed: () => context.go(AppRoutes.home),
+                      icon: const Icon(
+                        Icons.arrow_back,
+                        color: AppColors.primary,
+                      ),
                     ),
-                    const Text(
-                      'Voice Archive',
+                    Text(
+                      s.voiceTitle,
                       style: TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
+                        fontFamilyFallback: AppTextStyles.headlineFontFallback,
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                         fontStyle: FontStyle.italic,
@@ -95,7 +105,11 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen> with SingleTickerPr
                               color: AppColors.primaryFixed,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.smart_toy, size: 28, color: AppColors.primary),
+                            child: const Icon(
+                              Icons.smart_toy,
+                              size: 28,
+                              color: AppColors.primary,
+                            ),
                           ),
                           if (_isListening)
                             Positioned(
@@ -108,7 +122,9 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen> with SingleTickerPr
                                     width: 14,
                                     height: 14,
                                     decoration: BoxDecoration(
-                                      color: AppColors.secondary.withValues(alpha: _pulseAnimation.value),
+                                      color: AppColors.secondary.withValues(
+                                        alpha: _pulseAnimation.value,
+                                      ),
                                       shape: BoxShape.circle,
                                     ),
                                   );
@@ -122,10 +138,12 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen> with SingleTickerPr
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Active Curator: AI',
+                            Text(
+                              s.voiceActiveCurator,
                               style: TextStyle(
                                 fontFamily: AppTextStyles.bodyFont,
+                                fontFamilyFallback:
+                                    AppTextStyles.bodyFontFallback,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 1,
@@ -134,9 +152,11 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen> with SingleTickerPr
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              _isListening ? "I'm listening..." : 'Processing...',
-                              style: const TextStyle(
+                              _isListening ? s.voiceListening : s.addItemSaving,
+                              style: TextStyle(
                                 fontFamily: AppTextStyles.headlineFont,
+                                fontFamilyFallback:
+                                    AppTextStyles.headlineFontFallback,
                                 fontSize: 14,
                                 fontStyle: FontStyle.italic,
                                 color: AppColors.primary,
@@ -158,17 +178,22 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen> with SingleTickerPr
                   decoration: BoxDecoration(
                     color: AppColors.secondaryFixed.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.secondaryFixed, width: 1),
+                    border: Border.all(
+                      color: AppColors.secondaryFixed,
+                      width: 1,
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          const Text(
-                            'Live Analysis',
+                          Text(
+                            s.voiceParsedFields,
                             style: TextStyle(
                               fontFamily: AppTextStyles.bodyFont,
+                              fontFamilyFallback:
+                                  AppTextStyles.bodyFontFallback,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.5,
@@ -184,7 +209,9 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen> with SingleTickerPr
                                   width: 8,
                                   height: 8,
                                   decoration: BoxDecoration(
-                                    color: AppColors.secondary.withValues(alpha: _pulseAnimation.value),
+                                    color: AppColors.secondary.withValues(
+                                      alpha: _pulseAnimation.value,
+                                    ),
                                     shape: BoxShape.circle,
                                   ),
                                 );
@@ -193,11 +220,17 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen> with SingleTickerPr
                         ],
                       ),
                       const SizedBox(height: 12),
-                      _ParsedField(label: 'Item', value: 'Wildflower Honey'),
+                      _ParsedField(
+                        label: s.addItemName,
+                        value: 'Wildflower Honey',
+                      ),
                       const SizedBox(height: 8),
-                      _ParsedField(label: 'Quantity', value: '2 jars'),
+                      _ParsedField(label: s.addItemQuantity, value: '2 jars'),
                       const SizedBox(height: 8),
-                      _ParsedField(label: 'Location', value: 'Kitchen Cabinets'),
+                      _ParsedField(
+                        label: s.addItemLocation,
+                        value: 'Kitchen Cabinets',
+                      ),
                     ],
                   ),
                 ),
@@ -217,10 +250,12 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen> with SingleTickerPr
                           color: AppColors.surfaceContainerLow,
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: const Text(
+                        child: Text(
                           '"Add two jars of wildflower honey to the kitchen cabinets."',
                           style: TextStyle(
                             fontFamily: AppTextStyles.headlineFont,
+                            fontFamilyFallback:
+                                AppTextStyles.headlineFontFallback,
                             fontSize: 18,
                             fontStyle: FontStyle.italic,
                             color: AppColors.primary,
@@ -251,16 +286,20 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen> with SingleTickerPr
                                 _showComingSoon(context);
                               },
                               child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
                                 decoration: BoxDecoration(
                                   color: AppColors.primary,
                                   borderRadius: BorderRadius.circular(14),
                                 ),
-                                child: const Center(
+                                child: Center(
                                   child: Text(
-                                    'Stop & Confirm',
+                                    s.voiceStopConfirm,
                                     style: TextStyle(
                                       fontFamily: AppTextStyles.bodyFont,
+                                      fontFamilyFallback:
+                                          AppTextStyles.bodyFontFallback,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 1,
@@ -293,7 +332,9 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen> with SingleTickerPr
                               width: 120 * _pulseAnimation.value,
                               height: 120 * _pulseAnimation.value,
                               decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(alpha: 0.05 * _pulseAnimation.value),
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.05 * _pulseAnimation.value,
+                                ),
                                 shape: BoxShape.circle,
                               ),
                             );
@@ -307,7 +348,9 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen> with SingleTickerPr
                               width: 90 * _pulseAnimation.value,
                               height: 90 * _pulseAnimation.value,
                               decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(alpha: 0.08 * _pulseAnimation.value),
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.08 * _pulseAnimation.value,
+                                ),
                                 shape: BoxShape.circle,
                               ),
                             );
@@ -350,15 +393,17 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen> with SingleTickerPr
   }
 
   void _showComingSoon(BuildContext context) {
+    final s = S(ref.watch(l10nProvider));
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        content: const Text(
-          '开发中',
+        content: Text(
+          s.detailComingSoon,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: AppTextStyles.headlineFont,
+            fontFamilyFallback: AppTextStyles.headlineFontFallback,
             fontSize: 18,
             fontStyle: FontStyle.italic,
             color: AppColors.primary,
@@ -388,7 +433,7 @@ class _ParsedField extends StatelessWidget {
         Container(
           width: 6,
           height: 6,
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             color: AppColors.secondary,
             shape: BoxShape.circle,
           ),
@@ -396,8 +441,9 @@ class _ParsedField extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTextStyles.bodyFont,
+            fontFamilyFallback: AppTextStyles.bodyFontFallback,
             fontSize: 10,
             fontWeight: FontWeight.w700,
             letterSpacing: 1,
@@ -407,8 +453,9 @@ class _ParsedField extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTextStyles.headlineFont,
+            fontFamilyFallback: AppTextStyles.headlineFontFallback,
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: AppColors.primary,

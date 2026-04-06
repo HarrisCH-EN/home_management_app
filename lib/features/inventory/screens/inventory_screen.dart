@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
+import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
@@ -22,8 +23,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S(ref.watch(l10nProvider));
     final itemsAsync = ref.watch(itemsNotifierProvider);
-    final categories = ['All'];
+    final categories = [s.inventoryAll];
     if (itemsAsync.hasValue) {
       final cats = itemsAsync.value!.map((e) => e.category).toSet().toList()
         ..sort();
@@ -33,7 +35,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     final items = itemsAsync.when(
       data: (items) {
         var filtered = items;
-        if (_selectedCategory != null && _selectedCategory != 'All') {
+        if (_selectedCategory != null && _selectedCategory != s.inventoryAll) {
           filtered = filtered
               .where((i) => i.category == _selectedCategory)
               .toList();
@@ -93,10 +95,12 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            const Text(
-                              'Pantry Archive',
+                            Text(
+                              s.inventoryTitle,
                               style: TextStyle(
                                 fontFamily: AppTextStyles.headlineFont,
+                                fontFamilyFallback:
+                                    AppTextStyles.headlineFontFallback,
                                 fontSize: 24,
                                 fontWeight: FontWeight.w700,
                                 fontStyle: FontStyle.italic,
@@ -132,12 +136,14 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                       onChanged: (value) =>
                           setState(() => _searchQuery = value),
                       decoration: InputDecoration(
-                        hintText: 'Search the archive...',
+                        hintText: s.inventorySearchHint,
                         hintStyle: TextStyle(
                           fontFamily: AppTextStyles.headlineFont,
+                          fontFamilyFallback:
+                              AppTextStyles.headlineFontFallback,
                           fontSize: 16,
                           fontStyle: FontStyle.italic,
-                          color: AppColors.primary.withValues(alpha: 0.3),
+                          color: Color(0x4D4A6741),
                         ),
                         prefixIcon: const Icon(
                           Icons.search,
@@ -158,10 +164,11 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        const Text(
-                          'Category:',
+                        Text(
+                          '${s.inventoryCategory}:',
                           style: TextStyle(
                             fontFamily: AppTextStyles.bodyFont,
+                            fontFamilyFallback: AppTextStyles.bodyFontFallback,
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1.2,
@@ -210,55 +217,91 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               ),
             ),
             itemsAsync.when(
-              data: (_) => SliverPadding(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final item = items[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 24),
-                      child: Slidable(
-                        key: ValueKey(item.itemId),
-                        endActionPane: ActionPane(
-                          motion: const ScrollMotion(),
-                          children: [
-                            SlidableAction(
-                              onPressed: (_) => _showEditDialog(context, item),
-                              backgroundColor: AppColors.secondaryFixed,
-                              foregroundColor:
-                                  AppColors.onSecondaryFixedVariant,
-                              icon: Icons.edit,
-                              label: 'Edit',
-                              borderRadius: const BorderRadius.horizontal(
-                                left: Radius.circular(16),
+              data: (_) {
+                if (items.isEmpty) {
+                  return SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.inventory_2_outlined,
+                            size: 64,
+                            color: AppColors.onSurfaceVariant.withValues(
+                              alpha: 0.3,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            s.inventoryEmpty,
+                            style: TextStyle(
+                              fontFamily: AppTextStyles.headlineFont,
+                              fontFamilyFallback:
+                                  AppTextStyles.headlineFontFallback,
+                              fontSize: 16,
+                              fontStyle: FontStyle.italic,
+                              color: AppColors.onSurfaceVariant.withValues(
+                                alpha: 0.6,
                               ),
                             ),
-                            SlidableAction(
-                              onPressed: (_) => _confirmDelete(context, item),
-                              backgroundColor: AppColors.tertiary,
-                              foregroundColor: AppColors.onTertiary,
-                              icon: Icons.delete,
-                              label: 'Delete',
-                              borderRadius: const BorderRadius.horizontal(
-                                right: Radius.circular(16),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+                return SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final item = items[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 24),
+                        child: Slidable(
+                          key: ValueKey(item.itemId),
+                          endActionPane: ActionPane(
+                            motion: const ScrollMotion(),
+                            children: [
+                              SlidableAction(
+                                onPressed: (_) =>
+                                    _showEditDialog(context, item),
+                                backgroundColor: AppColors.secondaryFixed,
+                                foregroundColor:
+                                    AppColors.onSecondaryFixedVariant,
+                                icon: Icons.edit,
+                                label: s.inventoryEdit,
+                                borderRadius: const BorderRadius.horizontal(
+                                  left: Radius.circular(16),
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        child: ItemCard(
-                          item: item,
-                          onTap: () => context.go(
-                            AppRoutes.itemDetail.replaceAll(
-                              ':itemId',
-                              item.itemId,
+                              SlidableAction(
+                                onPressed: (_) => _confirmDelete(context, item),
+                                backgroundColor: AppColors.tertiary,
+                                foregroundColor: AppColors.onTertiary,
+                                icon: Icons.delete,
+                                label: s.inventoryDelete,
+                                borderRadius: const BorderRadius.horizontal(
+                                  right: Radius.circular(16),
+                                ),
+                              ),
+                            ],
+                          ),
+                          child: ItemCard(
+                            item: item,
+                            onTap: () => context.go(
+                              AppRoutes.itemDetail.replaceAll(
+                                ':itemId',
+                                item.itemId,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    );
-                  }, childCount: items.length),
-                ),
-              ),
+                      );
+                    }, childCount: items.length),
+                  ),
+                );
+              },
               loading: () => const SliverFillRemaining(
                 child: Center(child: CircularProgressIndicator()),
               ),
@@ -278,15 +321,20 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          child: const Column(
+          child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.qr_code_scanner, size: 24, color: AppColors.onPrimary),
-              SizedBox(height: 2),
+              const Icon(
+                Icons.qr_code_scanner,
+                size: 24,
+                color: AppColors.onPrimary,
+              ),
+              const SizedBox(height: 2),
               Text(
-                'Scan',
+                s.homeScan,
                 style: TextStyle(
                   fontFamily: AppTextStyles.bodyFont,
+                  fontFamilyFallback: AppTextStyles.bodyFontFallback,
                   fontSize: 9,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1,
@@ -301,24 +349,25 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   }
 
   void _confirmDelete(BuildContext context, Item item) {
+    final s = S(ref.watch(l10nProvider));
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Delete Item'),
-        content: Text('Are you sure you want to delete "${item.name}"?'),
+        title: Text(s.inventoryDeleteTitle),
+        content: Text(s.inventoryDeleteConfirm(item.name)),
         actions: [
           TextButton(
-            onPressed: () => context.pop(),
-            child: const Text('Cancel'),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(s.inventoryCancel),
           ),
           TextButton(
             onPressed: () {
               ref.read(itemsNotifierProvider.notifier).deleteItem(item.itemId);
-              context.pop();
+              Navigator.of(context).pop();
             },
             style: TextButton.styleFrom(foregroundColor: AppColors.tertiary),
-            child: const Text('Delete'),
+            child: Text(s.inventoryDelete),
           ),
         ],
       ),
@@ -326,16 +375,6 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   }
 
   void _showEditDialog(BuildContext context, Item item) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Edit Item'),
-        content: Text('Editing "${item.name}" - full edit form coming soon.'),
-        actions: [
-          TextButton(onPressed: () => context.pop(), child: const Text('OK')),
-        ],
-      ),
-    );
+    context.go(AppRoutes.editItem.replaceAll(':itemId', item.itemId));
   }
 }
