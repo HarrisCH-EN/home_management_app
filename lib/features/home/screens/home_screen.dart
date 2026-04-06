@@ -7,7 +7,6 @@ import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
-import 'package:home_management_app/data/repositories/item_repository.dart';
 import 'package:home_management_app/widgets/progress_bar.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -18,20 +17,38 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  String? _selectedCategory;
+
   @override
   Widget build(BuildContext context) {
     final s = S(ref.watch(l10nProvider));
-    final expiringItems = ref.watch(expiringItemsProvider);
-    final lowStockItems = ref.watch(lowStockItemsProvider);
-    final recentlyAdded = ref.watch(recentlyAddedProvider);
     final allItems = ref.watch(allItemsProvider);
 
     final categories = [s.inventoryAll];
+    List<Item> allItemList = [];
     if (allItems.hasValue) {
-      final cats = allItems.value!.map((e) => e.category).toSet().toList()
-        ..sort();
+      allItemList = allItems.value!;
+      final cats = allItemList.map((e) => e.category).toSet().toList()..sort();
       categories.addAll(cats);
     }
+
+    // Filter by selected category
+    final filtered = _selectedCategory == null
+        ? allItemList
+        : allItemList.where((i) => i.category == _selectedCategory).toList();
+
+    // Derive sections from filtered list
+    final filteredExpiring =
+        filtered.where((i) => i.isExpiringSoon || i.isExpired).toList()
+          ..sort((a, b) {
+            if (a.expireDate == null) return 1;
+            if (b.expireDate == null) return -1;
+            return a.expireDate!.compareTo(b.expireDate!);
+          });
+    final filteredLowStock = filtered.where((i) => i.isLowStock).toList();
+    final filteredRecent = (List<Item>.from(
+      filtered,
+    )..sort((a, b) => b.createdAt.compareTo(a.createdAt))).take(6).toList();
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -54,7 +71,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                           style: IconButton.styleFrom(
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(24),
                             ),
                           ),
                         ),
@@ -169,26 +186,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             SliverToBoxAdapter(
               child: SizedBox(
-                height: 48,
+                height: 36,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                   itemCount: categories.length,
                   itemBuilder: (context, index) {
                     final category = categories[index];
-                    final isSelected = index == 0;
+                    final isSelected =
+                        _selectedCategory == category ||
+                        (index == 0 && _selectedCategory == null);
                     return Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.only(right: 6),
                       child: FilterChip(
-                        label: Text(
-                          index == 0 ? category : s.category(category),
-                        ),
+                        label: Text(category),
                         selected: isSelected,
-                        onSelected: (_) {},
-                        selectedColor: AppColors.primary,
+                        onSelected: (_) => setState(() {
+                          _selectedCategory = index == 0 ? null : category;
+                        }),
+                        selectedColor: AppColors.secondaryFixed,
                         labelStyle: TextStyle(
+                          fontFamily: AppTextStyles.bodyFont,
+                          fontFamilyFallback: AppTextStyles.bodyFontFallback,
                           color: isSelected
-                              ? AppColors.onPrimary
+                              ? AppColors.onSecondaryFixedVariant
                               : AppColors.onSurfaceVariant,
                         ),
                       ),
@@ -214,11 +235,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         color: AppColors.primary,
                       ),
                     ),
-                    expiringItems.when(
-                      data: (items) => Text(
-                        items.isEmpty
+                    if (allItemList.isNotEmpty)
+                      Text(
+                        filteredExpiring.isEmpty
                             ? s.dashPlaceholder
-                            : '${items.length} ${s.homeSoonExpire}',
+                            : '${filteredExpiring.length} ${s.homeSoonExpire}',
                         style: TextStyle(
                           fontFamily: AppTextStyles.bodyFont,
                           fontFamilyFallback: AppTextStyles.bodyFontFallback,
@@ -228,41 +249,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           color: AppColors.tertiary,
                         ),
                       ),
-                      loading: () => const SizedBox.shrink(),
-                      error: (_, __) => const SizedBox.shrink(),
-                    ),
                   ],
                 ),
               ),
             ),
-            expiringItems.when(
-              data: (items) {
-                if (items.isEmpty) {
-                  return SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-                      child: _EmptyStateCard(s: s),
-                    ),
-                  );
-                }
-                return SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final item = items[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: _AlertItemRow(item: item, s: s),
-                      );
-                    }, childCount: items.length.clamp(0, 4)),
-                  ),
-                );
-              },
-              loading: () => const SliverToBoxAdapter(
-                child: Center(child: CircularProgressIndicator()),
+            if (filteredExpiring.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                  child: _EmptyStateCard(s: s),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final item = filteredExpiring[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _AlertItemRow(item: item, s: s),
+                    );
+                  }, childCount: filteredExpiring.length.clamp(0, 4)),
+                ),
               ),
-              error: (_, __) => const SliverToBoxAdapter(child: SizedBox()),
-            ),
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
@@ -280,55 +290,43 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         color: AppColors.primary,
                       ),
                     ),
-                    lowStockItems.when(
-                      data: (items) => Text(
-                        items.isEmpty
-                            ? s.dashPlaceholder
-                            : '${items.length} ${s.homeLowStock}',
-                        style: TextStyle(
-                          fontFamily: AppTextStyles.bodyFont,
-                          fontFamilyFallback: AppTextStyles.bodyFontFallback,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.5,
-                          color: AppColors.tertiary,
-                        ),
+                    Text(
+                      filteredLowStock.isEmpty
+                          ? s.dashPlaceholder
+                          : '${filteredLowStock.length} ${s.homeLowStock}',
+                      style: TextStyle(
+                        fontFamily: AppTextStyles.bodyFont,
+                        fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.5,
+                        color: AppColors.tertiary,
                       ),
-                      loading: () => const SizedBox.shrink(),
-                      error: (_, __) => const SizedBox.shrink(),
                     ),
                   ],
                 ),
               ),
             ),
-            lowStockItems.when(
-              data: (items) {
-                if (items.isEmpty) {
-                  return SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-                      child: _EmptyStateCard(s: s),
-                    ),
-                  );
-                }
-                return SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final item = items[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: _AlertItemRow(item: item, s: s),
-                      );
-                    }, childCount: items.length.clamp(0, 4)),
-                  ),
-                );
-              },
-              loading: () => const SliverToBoxAdapter(
-                child: Center(child: CircularProgressIndicator()),
+            if (filteredLowStock.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                  child: _EmptyStateCard(s: s),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final item = filteredLowStock[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _AlertItemRow(item: item, s: s),
+                    );
+                  }, childCount: filteredLowStock.length.clamp(0, 4)),
+                ),
               ),
-              error: (_, __) => const SliverToBoxAdapter(child: SizedBox()),
-            ),
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
@@ -364,28 +362,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
             ),
-            recentlyAdded.when(
-              data: (items) => SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 200,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    itemCount: items.length.clamp(0, 6),
-                    itemBuilder: (context, index) {
-                      final item = items[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 16),
-                        child: _RecentItemCard(item: item, s: s),
-                      );
-                    },
-                  ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 200,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  itemCount: filteredRecent.length,
+                  itemBuilder: (context, index) {
+                    final item = filteredRecent[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 16),
+                      child: _RecentItemCard(item: item, s: s),
+                    );
+                  },
                 ),
               ),
-              loading: () => const SliverToBoxAdapter(
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              error: (_, __) => const SliverToBoxAdapter(child: SizedBox()),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 100)),
           ],

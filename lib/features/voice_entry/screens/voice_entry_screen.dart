@@ -14,7 +14,7 @@ class VoiceEntryScreen extends ConsumerStatefulWidget {
 }
 
 class _VoiceEntryScreenState extends ConsumerState<VoiceEntryScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late AnimationController _pulseController;
   late AnimationController _bounceController;
   late Animation<double> _pulseAnimation;
