@@ -5,8 +5,11 @@ import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
+import 'package:home_management_app/data/models/shopping_list_item.dart';
+import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/widgets/progress_bar.dart';
+import 'package:uuid/uuid.dart';
 
 class ItemDetailScreen extends ConsumerWidget {
   final String itemId;
@@ -300,6 +303,21 @@ class ItemDetailScreen extends ConsumerWidget {
                             backgroundColor: AppColors.secondary,
                             textColor: AppColors.onSecondary,
                             onTap: () {
+                              ref
+                                  .read(shoppingListProvider.notifier)
+                                  .addItem(
+                                    ShoppingListItem(
+                                      listId: const Uuid().v4(),
+                                      familyId: item.familyId,
+                                      itemName: item.name,
+                                      quantity:
+                                          item.maxQuantity - item.quantity > 0
+                                          ? item.maxQuantity - item.quantity
+                                          : 1,
+                                      addedBy: item.addedBy,
+                                      createdAt: DateTime.now(),
+                                    ),
+                                  );
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
@@ -393,26 +411,37 @@ class ItemDetailScreen extends ConsumerWidget {
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
                   sliver: SliverToBoxAdapter(
-                    child: Row(
+                    child: Column(
                       children: [
-                        Expanded(
-                          child: _StatCard(
-                            title: s.detailStockLevel,
-                            value:
-                                '${item.quantity}/${item.maxQuantity} ${item.unit}',
-                            progress: item.stockPercentage,
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _StatCard(
+                                title: s.detailStockLevel,
+                                value:
+                                    '${item.quantity}/${item.maxQuantity} ${item.unit}',
+                                progress: item.stockPercentage,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _StatCard(
+                                title: s.detailFreshnessLock,
+                                value: item.expireDate != null
+                                    ? '${item.daysUntilExpiry > 0 ? item.daysUntilExpiry : 0} ${s.detailDaysLeft}'
+                                    : s.detailNoExpiry,
+                                progress: item.expirationProgress,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _StatCard(
-                            title: s.detailFreshnessLock,
-                            value: item.expireDate != null
-                                ? '${item.daysUntilExpiry > 0 ? item.daysUntilExpiry : 0} ${s.detailDaysLeft}'
-                                : s.detailNoExpiry,
-                            progress: item.expirationProgress,
+                        if (item.price != null) ...[
+                          const SizedBox(height: 12),
+                          _StatCardNoProgress(
+                            title: 'Price',
+                            value: '¥${item.price!.toStringAsFixed(2)}',
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
@@ -741,6 +770,50 @@ class _ActionButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _StatCardNoProgress extends StatelessWidget {
+  final String title;
+  final String value;
+  const _StatCardNoProgress({required this.title, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontFamily: AppTextStyles.bodyFont,
+              fontFamilyFallback: AppTextStyles.bodyFontFallback,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.5,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              fontFamily: AppTextStyles.headlineFont,
+              fontFamilyFallback: AppTextStyles.headlineFontFallback,
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: AppColors.primary,
+            ),
+          ),
+        ],
       ),
     );
   }

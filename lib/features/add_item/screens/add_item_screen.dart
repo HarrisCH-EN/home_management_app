@@ -7,9 +7,9 @@ import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
+import 'package:home_management_app/core/services/glm_vision_service.dart';
 import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
-import 'package:home_management_app/core/services/glm_vision_service.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
@@ -26,7 +26,8 @@ class AddItemScreen extends ConsumerStatefulWidget {
 class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   late final TextEditingController _nameController;
   late final TextEditingController _notesController;
-  late String _selectedCategory;
+  late CategoryGroup _selectedGroup;
+  late SubCategory _selectedSubCategory;
   late String _selectedLocation;
   late String _selectedUnit;
   late int _quantity;
@@ -44,55 +45,60 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   Item? get _editingItem => widget.item ?? _loadedItem;
 
   Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final source = await showModalBottomSheet<ImageSource>(
+    final mode = await showModalBottomSheet<int>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.camera_alt),
-              title: const Text('Camera'),
-              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+              leading: const Icon(Icons.camera_alt, color: AppColors.primary),
+              title: const Text('物品拍照'),
+              subtitle: const Text('拍摄实物自动识别'),
+              onTap: () => Navigator.pop(ctx, 0),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library),
-              title: const Text('Gallery'),
-              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              leading: const Icon(Icons.receipt_long, color: AppColors.primary),
+              title: const Text('订单截图'),
+              subtitle: const Text('电商订单截图自动识别'),
+              onTap: () => Navigator.pop(ctx, 1),
+            ),
+            ListTile(
+              leading: const Icon(
+                Icons.shopping_cart,
+                color: AppColors.primary,
+              ),
+              title: const Text('购物小票'),
+              subtitle: const Text('购物小票/收据自动识别'),
+              onTap: () => Navigator.pop(ctx, 2),
+            ),
+            ListTile(
+              leading: const Icon(
+                Icons.photo_library,
+                color: AppColors.primary,
+              ),
+              title: const Text('从相册选择'),
+              subtitle: const Text('从相册选择图片识别'),
+              onTap: () => Navigator.pop(ctx, 3),
             ),
           ],
         ),
       ),
     );
-    if (source == null) return;
+    if (mode == null) return;
+
+    final scanMode = ScanMode.values[mode.clamp(0, 2)];
+    final source = mode == 3 ? ImageSource.gallery : ImageSource.camera;
+
+    final picker = ImagePicker();
     final picked = await picker.pickImage(source: source, maxWidth: 800);
     if (picked == null) return;
-    setState(() {
-      _pickedImagePath = picked.path;
-      _isRecognizing = true;
-    });
-    final result = await GlmVisionService.recognize(picked.path);
-    if (!mounted) return;
-    setState(() => _isRecognizing = false);
-    if (result != null) {
-      setState(() {
-        if (result.name != null) _nameController.text = result.name!;
-        if (result.category != null) _selectedCategory = result.category!;
-        if (result.quantity != null) _quantity = result.quantity!;
-        if (result.unit != null) _selectedUnit = result.unit!;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('AI 识别完成'),
-          backgroundColor: AppColors.secondary,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      );
-    }
+
+    if (!context.mounted) return;
+    context.push(
+      '/batch-review',
+      extra: {'imagePath': picked.path, 'scanMode': scanMode.index},
+    );
   }
 
   @override
@@ -100,11 +106,12 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
     super.initState();
     _nameController = TextEditingController();
     _notesController = TextEditingController();
-    _selectedCategory = 'Food';
+    _selectedGroup = categoryGroups.first;
+    _selectedSubCategory = _selectedGroup.children.first;
     _selectedLocation = 'Kitchen';
     _selectedUnit = 'units';
     _quantity = 1;
-    _maxQuantity = 2;
+    _maxQuantity = 10;
     _lowStockAlert = true;
 
     if (widget.item != null) {
@@ -117,7 +124,14 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   void _initFromItem(Item item) {
     _nameController.text = item.name;
     _notesController.text = item.notes ?? '';
-    _selectedCategory = item.category;
+    final subCat = CategoryGroup.findByKey(item.category);
+    if (subCat != null) {
+      _selectedSubCategory = subCat;
+      _selectedGroup = categoryGroups.firstWhere(
+        (g) => g.children.contains(subCat),
+        orElse: () => categoryGroups.first,
+      );
+    }
     _selectedLocation = item.location;
     _selectedUnit = item.unit.isNotEmpty ? item.unit : 'units';
     _quantity = item.quantity;
@@ -179,7 +193,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
           : 'family_vance',
       name: name,
       brand: _isEditing && editing != null ? editing.brand : '',
-      category: _selectedCategory,
+      category: _selectedSubCategory.key,
       quantity: _quantity,
       maxQuantity: _maxQuantity,
       unit: _selectedUnit,
@@ -433,15 +447,19 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                child: _DropdownField(
+                child: _TwoLevelCategoryField(
                   label: s.addItemCategory,
-                  value: _selectedCategory,
-                  items: AppConstants.defaultCategories,
-                  displayLabels: {
-                    for (final cat in AppConstants.defaultCategories)
-                      cat: s.category(cat),
+                  selectedGroup: _selectedGroup,
+                  selectedSubCategory: _selectedSubCategory,
+                  onGroupChanged: (g) {
+                    setState(() {
+                      _selectedGroup = g;
+                      _selectedSubCategory = g.children.first;
+                    });
                   },
-                  onChanged: (v) => setState(() => _selectedCategory = v),
+                  onSubCategoryChanged: (c) {
+                    setState(() => _selectedSubCategory = c);
+                  },
                 ),
               ),
             ),
@@ -958,6 +976,113 @@ class _DatePickerField extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TwoLevelCategoryField extends StatelessWidget {
+  final String label;
+  final CategoryGroup selectedGroup;
+  final SubCategory selectedSubCategory;
+  final ValueChanged<CategoryGroup> onGroupChanged;
+  final ValueChanged<SubCategory> onSubCategoryChanged;
+
+  const _TwoLevelCategoryField({
+    required this.label,
+    required this.selectedGroup,
+    required this.selectedSubCategory,
+    required this.onGroupChanged,
+    required this.onSubCategoryChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontFamily: AppTextStyles.bodyFont,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.2,
+            color: AppColors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<CategoryGroup>(
+                    value: selectedGroup,
+                    isExpanded: true,
+                    items: categoryGroups
+                        .map(
+                          (g) => DropdownMenuItem(
+                            value: g,
+                            child: Text(
+                              g.labelZh,
+                              style: const TextStyle(
+                                fontFamily: AppTextStyles.bodyFont,
+                                fontSize: 14,
+                                color: AppColors.onSurface,
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) onGroupChanged(v);
+                    },
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<SubCategory>(
+                    value: selectedSubCategory,
+                    isExpanded: true,
+                    items: selectedGroup.children
+                        .map(
+                          (c) => DropdownMenuItem(
+                            value: c,
+                            child: Text(
+                              c.labelZh,
+                              style: const TextStyle(
+                                fontFamily: AppTextStyles.bodyFont,
+                                fontSize: 14,
+                                color: AppColors.onSurface,
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) onSubCategoryChanged(v);
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );

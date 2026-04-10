@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
+import 'package:home_management_app/core/services/glm_vision_service.dart';
 import 'package:home_management_app/core/theme/app_theme.dart';
 import 'package:home_management_app/features/add_item/screens/add_item_screen.dart';
 import 'package:home_management_app/features/auth/screens/login_screen.dart';
@@ -14,6 +15,7 @@ import 'package:home_management_app/features/item_detail/screens/item_detail_scr
 import 'package:home_management_app/features/profile/screens/profile_screen.dart';
 import 'package:home_management_app/features/shopping/screens/shopping_screen.dart';
 import 'package:home_management_app/features/statistics/screens/statistics_screen.dart';
+import 'package:home_management_app/features/add_item/screens/batch_review_screen.dart';
 import 'package:home_management_app/features/voice_entry/screens/voice_entry_screen.dart';
 import 'package:home_management_app/widgets/bottom_nav.dart';
 import 'package:home_management_app/widgets/nav_drawer.dart';
@@ -86,6 +88,17 @@ final _router = GoRouter(
       path: AppRoutes.voiceEntry,
       pageBuilder: (context, state) =>
           MaterialPage(child: const VoiceEntryScreen()),
+    ),
+    GoRoute(
+      path: '/batch-review',
+      pageBuilder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>;
+        final imagePath = extra['imagePath'] as String;
+        final scanMode = ScanMode.values[(extra['scanMode'] as int?) ?? 0];
+        return MaterialPage(
+          child: BatchReviewScreen(imagePath: imagePath, scanMode: scanMode),
+        );
+      },
     ),
     GoRoute(
       path: AppRoutes.statistics,

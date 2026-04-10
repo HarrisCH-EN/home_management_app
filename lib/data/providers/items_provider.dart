@@ -8,7 +8,11 @@ final itemRepositoryProvider = Provider<ItemRepository>((ref) {
   throw UnimplementedError('Must be overridden in main()');
 });
 
+/// Incremented after every data mutation to notify dependent providers.
+final dataVersionProvider = StateProvider<int>((ref) => 0);
+
 final allItemsProvider = FutureProvider<List<Item>>((ref) async {
+  ref.watch(dataVersionProvider); // listen for version changes
   final repo = ref.watch(itemRepositoryProvider);
   return repo.getAll();
 });
@@ -17,22 +21,26 @@ final itemsByCategoryProvider = FutureProvider.family<List<Item>, String?>((
   ref,
   category,
 ) async {
+  ref.watch(dataVersionProvider);
   final repo = ref.watch(itemRepositoryProvider);
   if (category == null || category == 'All') return repo.getAll();
   return repo.getByCategory(category);
 });
 
 final expiringItemsProvider = FutureProvider<List<Item>>((ref) async {
+  ref.watch(dataVersionProvider);
   final repo = ref.watch(itemRepositoryProvider);
   return repo.getExpiringItems();
 });
 
 final lowStockItemsProvider = FutureProvider<List<Item>>((ref) async {
+  ref.watch(dataVersionProvider);
   final repo = ref.watch(itemRepositoryProvider);
   return repo.getLowStockItems();
 });
 
 final recentlyAddedProvider = FutureProvider<List<Item>>((ref) async {
+  ref.watch(dataVersionProvider);
   final repo = ref.watch(itemRepositoryProvider);
   return repo.getRecentlyAdded();
 });
@@ -41,14 +49,17 @@ final itemByIdProvider = FutureProvider.family<Item?, String>((
   ref,
   itemId,
 ) async {
+  ref.watch(dataVersionProvider);
   final repo = ref.watch(itemRepositoryProvider);
   return repo.getById(itemId);
 });
 
 class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
   final ItemRepository _repository;
+  final StateNotifierProviderRef _ref;
 
-  ItemsNotifier(this._repository) : super(const AsyncValue.loading()) {
+  ItemsNotifier(this._repository, this._ref)
+    : super(const AsyncValue.loading()) {
     loadItems();
   }
 
@@ -62,10 +73,27 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
     }
   }
 
+  void _bumpVersion() {
+    _ref.read(dataVersionProvider.notifier).state++;
+  }
+
   Future<void> addItem(Item item) async {
     try {
-      await _repository.addItem(item);
+      final existing = _repository.findByName(item.name, item.category);
+      if (existing != null) {
+        final totalQty = existing.quantity + item.quantity;
+        final merged = existing.copyWith(
+          quantity: totalQty,
+          maxQuantity: totalQty,
+          updatedAt: DateTime.now(),
+        );
+        await _repository.updateItem(merged);
+      } else {
+        final newItem = item.copyWith(maxQuantity: item.quantity);
+        await _repository.addItem(newItem);
+      }
       await loadItems();
+      _bumpVersion();
     } catch (e, st) {
       state = AsyncValue.error(e, st);
     }
@@ -75,6 +103,7 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
     try {
       await _repository.updateItem(item);
       await loadItems();
+      _bumpVersion();
     } catch (e, st) {
       state = AsyncValue.error(e, st);
     }
@@ -84,6 +113,7 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
     try {
       await _repository.deleteItem(itemId);
       await loadItems();
+      _bumpVersion();
     } catch (e, st) {
       state = AsyncValue.error(e, st);
     }
@@ -109,5 +139,5 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
 final itemsNotifierProvider =
     StateNotifierProvider<ItemsNotifier, AsyncValue<List<Item>>>((ref) {
       final repo = ref.watch(itemRepositoryProvider);
-      return ItemsNotifier(repo);
+      return ItemsNotifier(repo, ref);
     });

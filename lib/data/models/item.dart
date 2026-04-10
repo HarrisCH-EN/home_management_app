@@ -16,6 +16,7 @@ class Item {
   final String ownerId;
   final String? imageUrl;
   final String? notes;
+  final double? price;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -37,6 +38,7 @@ class Item {
     this.ownerId = 'family',
     this.imageUrl,
     this.notes,
+    this.price,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -59,6 +61,7 @@ class Item {
     String? ownerId,
     String? imageUrl,
     String? notes,
+    double? price,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -80,6 +83,7 @@ class Item {
       ownerId: ownerId ?? this.ownerId,
       imageUrl: imageUrl ?? this.imageUrl,
       notes: notes ?? this.notes,
+      price: price ?? this.price,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -133,6 +137,7 @@ class Item {
       'owner_id': ownerId,
       'image_url': imageUrl,
       'notes': notes,
+      'price': price,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
     };
@@ -161,6 +166,7 @@ class Item {
       ownerId: json['owner_id'] ?? 'family',
       imageUrl: json['image_url'] as String?,
       notes: json['notes'] as String?,
+      price: json['price'] != null ? (json['price'] as num).toDouble() : null,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
     );

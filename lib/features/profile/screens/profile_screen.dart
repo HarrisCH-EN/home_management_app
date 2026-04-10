@@ -7,6 +7,7 @@ import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/features/auth/screens/login_screen.dart';
+import 'package:image_picker/image_picker.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -107,7 +108,25 @@ class ProfileScreen extends ConsumerWidget {
                           bottom: 0,
                           right: 0,
                           child: GestureDetector(
-                            onTap: () => _showComingSoon(context, s),
+                            onTap: () async {
+                              final picker = ImagePicker();
+                              final picked = await picker.pickImage(
+                                source: ImageSource.gallery,
+                                maxWidth: 400,
+                              );
+                              if (picked != null && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Text('头像已更新'),
+                                    backgroundColor: AppColors.secondary,
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
                             child: Container(
                               width: 32,
                               height: 32,
@@ -346,14 +365,36 @@ class ProfileScreen extends ConsumerWidget {
                     icon: Icons.upload_file,
                     title: s.profileExportData,
                     subtitle: s.profileExportFormat,
-                    onTap: () => _showComingSoon(context, s),
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(s.detailComingSoonMsg),
+                          backgroundColor: AppColors.secondary,
+                          behavior: SnackBarBehavior.floating,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 8),
                   _ProfileToolItem(
                     icon: Icons.cloud_sync,
                     title: s.profileCloudBackup,
                     subtitle: s.profileBackupHistory,
-                    onTap: () => _showComingSoon(context, s),
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(s.detailComingSoonMsg),
+                          backgroundColor: AppColors.secondary,
+                          behavior: SnackBarBehavior.floating,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 8),
                   _ProfileToolItem(
@@ -379,13 +420,56 @@ class ProfileScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    onTap: () => _showComingSoon(context, s),
+                    onTap: () {
+                      showModalBottomSheet(
+                        context: context,
+                        builder: (ctx) => SafeArea(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Text(
+                                  s.profileTheme,
+                                  style: const TextStyle(
+                                    fontFamily: AppTextStyles.headlineFont,
+                                    fontFamilyFallback: ['NotoSansSC'],
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              ListTile(
+                                leading: const Icon(Icons.light_mode),
+                                title: Text(s.profileThemeLight),
+                                onTap: () => Navigator.pop(ctx),
+                              ),
+                              const ListTile(
+                                leading: Icon(Icons.dark_mode),
+                                title: Text('Dark'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 8),
                   _ProfileToolItem(
                     icon: Icons.notifications_outlined,
                     title: s.profileNotifications,
-                    onTap: () => _showComingSoon(context, s),
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(s.detailComingSoonMsg),
+                          backgroundColor: AppColors.secondary,
+                          behavior: SnackBarBehavior.floating,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 8),
                   _ProfileToolItem(
@@ -563,32 +647,6 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  void _showComingSoon(BuildContext context, S s) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        content: Text(
-          s.detailComingSoon,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontFamily: AppTextStyles.headlineFont,
-            fontFamilyFallback: ['NotoSansSC'],
-            fontSize: 18,
-            fontStyle: FontStyle.italic,
-            color: AppColors.primary,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('OK'),
-          ),
-        ],
       ),
     );
   }

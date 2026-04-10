@@ -23,7 +23,8 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
   String? _scannedBarcode;
   bool _isScanning = true;
 
-  String _selectedCategory = 'Food';
+  CategoryGroup _selectedGroup = categoryGroups.first;
+  late SubCategory _selectedSubCategory;
   String _selectedLocation = 'Kitchen';
   int _quantity = 1;
   String _itemName = '';
@@ -38,6 +39,7 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
       facing: CameraFacing.back,
       torchEnabled: false,
     );
+    _selectedSubCategory = _selectedGroup.children.first;
   }
 
   @override
@@ -65,36 +67,44 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
       '6901234567890': {
         'name': 'Organic Green Tea',
         'brand': 'Lipton',
-        'category': 'Beverages',
+        'category': 'Drink_TeaCoffee',
       },
       '4006381333634': {
         'name': 'Whole Milk',
         'brand': 'Weihenstephan',
-        'category': 'Dairy',
+        'category': 'Food_MeatDairy',
       },
       '7622210449235': {
         'name': 'Dark Chocolate 70%',
         'brand': 'Lindt',
-        'category': 'Food',
+        'category': 'Food_Snack',
       },
       '5000159407232': {
         'name': 'Olive Oil Extra Virgin',
         'brand': 'Filippo Berio',
-        'category': 'Food',
+        'category': 'Food_Seasoning',
       },
       '4902430735656': {
         'name': 'Soy Sauce',
         'brand': 'Kikkoman',
-        'category': 'Spices',
+        'category': 'Food_Seasoning',
       },
     };
 
     final product = mockProducts[barcode];
     if (product != null) {
+      final catKey = product['category'] as String;
+      final subCat = CategoryGroup.findByKey(catKey);
       setState(() {
         _itemName = product['name'] as String;
         _brand = product['brand'] as String;
-        _selectedCategory = product['category'] as String;
+        if (subCat != null) {
+          _selectedSubCategory = subCat;
+          _selectedGroup = categoryGroups.firstWhere(
+            (g) => g.children.contains(subCat),
+            orElse: () => categoryGroups.first,
+          );
+        }
       });
     } else {
       setState(() {
@@ -123,7 +133,7 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
       familyId: 'family_vance',
       name: _itemName,
       brand: _brand,
-      category: _selectedCategory,
+      category: _selectedSubCategory.key,
       quantity: _quantity,
       maxQuantity: _quantity * 2,
       unit: 'units',
@@ -342,7 +352,7 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          s.category(_selectedCategory),
+                          s.category(_selectedSubCategory.key),
                           style: TextStyle(
                             fontFamily: AppTextStyles.bodyFont,
                             fontFamilyFallback: AppTextStyles.bodyFontFallback,
@@ -376,12 +386,19 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-                  child: _DropdownField(
+                  child: _TwoLevelCategoryField(
                     label: s.addItemCategory,
-                    value: _selectedCategory,
-                    items: AppConstants.defaultCategories,
-                    displayName: (item) => s.category(item),
-                    onChanged: (v) => setState(() => _selectedCategory = v!),
+                    selectedGroup: _selectedGroup,
+                    selectedSubCategory: _selectedSubCategory,
+                    onGroupChanged: (g) {
+                      setState(() {
+                        _selectedGroup = g;
+                        _selectedSubCategory = g.children.first;
+                      });
+                    },
+                    onSubCategoryChanged: (c) {
+                      setState(() => _selectedSubCategory = c);
+                    },
                   ),
                 ),
               ),
@@ -668,6 +685,118 @@ class _DatePickerField extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _TwoLevelCategoryField extends StatelessWidget {
+  final String label;
+  final CategoryGroup selectedGroup;
+  final SubCategory selectedSubCategory;
+  final ValueChanged<CategoryGroup> onGroupChanged;
+  final ValueChanged<SubCategory> onSubCategoryChanged;
+
+  const _TwoLevelCategoryField({
+    required this.label,
+    required this.selectedGroup,
+    required this.selectedSubCategory,
+    required this.onGroupChanged,
+    required this.onSubCategoryChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: AppTextStyles.bodyFont,
+            fontFamilyFallback: AppTextStyles.bodyFontFallback,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.5,
+            color: AppColors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<CategoryGroup>(
+                    value: selectedGroup,
+                    isExpanded: true,
+                    items: categoryGroups
+                        .map(
+                          (g) => DropdownMenuItem(
+                            value: g,
+                            child: Text(
+                              g.labelZh,
+                              style: TextStyle(
+                                fontFamily: AppTextStyles.bodyFont,
+                                fontFamilyFallback:
+                                    AppTextStyles.bodyFontFallback,
+                                fontSize: 14,
+                                color: AppColors.onSurface,
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) onGroupChanged(v);
+                    },
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<SubCategory>(
+                    value: selectedSubCategory,
+                    isExpanded: true,
+                    items: selectedGroup.children
+                        .map(
+                          (c) => DropdownMenuItem(
+                            value: c,
+                            child: Text(
+                              c.labelZh,
+                              style: TextStyle(
+                                fontFamily: AppTextStyles.bodyFont,
+                                fontFamilyFallback:
+                                    AppTextStyles.bodyFontFallback,
+                                fontSize: 14,
+                                color: AppColors.onSurface,
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) onSubCategoryChanged(v);
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

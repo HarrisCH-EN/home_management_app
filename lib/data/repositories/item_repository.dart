@@ -35,6 +35,16 @@ class ItemRepository {
     await _box.delete(itemId);
   }
 
+  Item? findByName(String name, String category) {
+    final q = name.toLowerCase().trim();
+    for (final item in _box.values) {
+      if (item.name.toLowerCase().trim() == q && item.category == category) {
+        return item;
+      }
+    }
+    return null;
+  }
+
   Future<void> clearAll() async {
     await _box.clear();
   }
@@ -80,6 +90,6 @@ class ItemRepository {
   }
 
   Future<void> seedMockData() async {
-    await _box.clear();
+    // No mock data to seed
   }
 }

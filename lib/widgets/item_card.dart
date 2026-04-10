@@ -168,6 +168,10 @@ class ItemCard extends ConsumerWidget {
                   : l10n.cardNoExpiryDate,
               isExpiration: true,
             ),
+            if (item.price != null) ...[
+              const SizedBox(height: 12),
+              _PriceLine(price: item.price!),
+            ],
           ],
         ),
       ),
@@ -221,6 +225,42 @@ class _StatusBadge extends StatelessWidget {
           color: textColor,
         ),
       ),
+    );
+  }
+}
+
+class _PriceLine extends StatelessWidget {
+  final double price;
+
+  const _PriceLine({required this.price});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          'Price',
+          style: TextStyle(
+            fontFamily: AppTextStyles.bodyFont,
+            fontFamilyFallback: AppTextStyles.bodyFontFallback,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.5,
+            color: AppColors.onSurfaceVariant,
+          ),
+        ),
+        Text(
+          '¥${price.toStringAsFixed(2)}',
+          style: TextStyle(
+            fontFamily: AppTextStyles.headlineFont,
+            fontFamilyFallback: AppTextStyles.headlineFontFallback,
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: AppColors.primary,
+          ),
+        ),
+      ],
     );
   }
 }

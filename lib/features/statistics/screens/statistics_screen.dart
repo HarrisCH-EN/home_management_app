@@ -326,7 +326,14 @@ class StatisticsScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 12),
                       GestureDetector(
-                        onTap: () => _showComingSoon(context),
+                        onTap: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('功能开发中'),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        },
                         child: Container(
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(vertical: 12),
@@ -435,7 +442,14 @@ class StatisticsScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 12),
                       GestureDetector(
-                        onTap: () => _showComingSoon(context),
+                        onTap: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('功能开发中'),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        },
                         child: Container(
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(vertical: 12),
@@ -467,32 +481,6 @@ class StatisticsScreen extends ConsumerWidget {
             const SliverToBoxAdapter(child: SizedBox(height: 100)),
           ],
         ),
-      ),
-    );
-  }
-
-  void _showComingSoon(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        content: Text(
-          '开发中',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: AppTextStyles.headlineFont,
-            fontFamilyFallback: AppTextStyles.headlineFontFallback,
-            fontSize: 18,
-            fontStyle: FontStyle.italic,
-            color: AppColors.primary,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('OK'),
-          ),
-        ],
       ),
     );
   }

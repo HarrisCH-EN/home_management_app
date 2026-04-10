@@ -32,6 +32,7 @@ class ItemAdapter extends TypeAdapter<Item> {
       ownerId: fields[14] as String? ?? 'family',
       imageUrl: fields[15] as String?,
       notes: fields[16] as String?,
+      price: fields.length > 19 ? fields[19] as double? : null,
       createdAt: fields[17] as DateTime,
       updatedAt: fields[18] as DateTime,
     );
@@ -40,7 +41,7 @@ class ItemAdapter extends TypeAdapter<Item> {
   @override
   void write(BinaryWriter writer, Item obj) {
     writer
-      ..writeByte(19)
+      ..writeByte(20)
       ..writeByte(0)
       ..write(obj.itemId)
       ..writeByte(1)
@@ -78,7 +79,9 @@ class ItemAdapter extends TypeAdapter<Item> {
       ..writeByte(17)
       ..write(obj.createdAt)
       ..writeByte(18)
-      ..write(obj.updatedAt);
+      ..write(obj.updatedAt)
+      ..writeByte(19)
+      ..write(obj.price);
   }
 
   @override

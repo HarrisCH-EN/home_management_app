@@ -238,7 +238,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 const SizedBox(height: 16),
                 TextButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(s.detailComingSoonMsg),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  },
                   child: Text(
                     s.loginSubtitle,
                     style: TextStyle(

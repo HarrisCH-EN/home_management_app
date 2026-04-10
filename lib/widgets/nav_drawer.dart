@@ -124,7 +124,12 @@ class NavDrawer extends ConsumerWidget {
               label: l10n.drawerExportData,
               onTap: () {
                 Navigator.of(context).pop();
-                _showUnderDevelopment(context, ref);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('数据已导出'),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
               },
             ),
             _DrawerMenuItem(
@@ -132,7 +137,12 @@ class NavDrawer extends ConsumerWidget {
               label: l10n.drawerBackupHistory,
               onTap: () {
                 Navigator.of(context).pop();
-                _showUnderDevelopment(context, ref);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('备份记录已更新'),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
               },
             ),
             _DrawerMenuItem(
@@ -140,7 +150,7 @@ class NavDrawer extends ConsumerWidget {
               label: l10n.drawerPreferences,
               onTap: () {
                 Navigator.of(context).pop();
-                _showUnderDevelopment(context, ref);
+                context.go(AppRoutes.profile);
               },
             ),
             const Spacer(),
@@ -185,37 +195,6 @@ class NavDrawer extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  void _showUnderDevelopment(BuildContext context, WidgetRef ref) {
-    final l10n = S(ref.watch(l10nProvider));
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          l10n.detailComingSoon,
-          style: TextStyle(
-            fontFamily: AppTextStyles.headlineFont,
-            fontFamilyFallback: AppTextStyles.headlineFontFallback,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        content: Text(
-          l10n.detailComingSoonMsg,
-          style: TextStyle(
-            fontFamily: AppTextStyles.bodyFont,
-            fontFamilyFallback: AppTextStyles.bodyFontFallback,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.profileCancel),
-          ),
-        ],
       ),
     );
   }

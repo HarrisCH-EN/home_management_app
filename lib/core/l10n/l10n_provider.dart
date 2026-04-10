@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum AppLang { zh, en }
@@ -346,6 +347,13 @@ class S {
 
   // ── Categories (used in filters) ────────────────────
   String category(String cat) {
+    final sub = CategoryGroup.findByKey(cat);
+    if (sub != null) return isZh ? sub.labelZh : sub.labelEn;
+    // Fallback: check parent group key
+    for (final g in categoryGroups) {
+      if (g.key == cat) return isZh ? g.labelZh : g.labelEn;
+    }
+    // Old category fallback
     switch (cat) {
       case 'Food':
         return isZh ? '食品' : 'Food';
