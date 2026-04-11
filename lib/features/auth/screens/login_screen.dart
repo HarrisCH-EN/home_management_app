@@ -1,59 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
-import 'package:home_management_app/data/repositories/auth_repository.dart';
-
-final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  throw UnimplementedError('Must be overridden in main()');
-});
-
-final authStateProvider = StateNotifierProvider<AuthNotifier, AsyncValue<bool>>(
-  (ref) {
-    final repo = ref.watch(authRepositoryProvider);
-    return AuthNotifier(repo);
-  },
-);
-
-class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
-  final AuthRepository _repository;
-
-  AuthNotifier(this._repository) : super(AsyncValue.data(false)) {
-    checkAuth();
-  }
-
-  Future<void> checkAuth() async {
-    try {
-      final loggedIn = _repository.isLoggedIn;
-      state = AsyncValue.data(loggedIn);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-    }
-  }
-
-  Future<bool> login(String phone, String code) async {
-    state = const AsyncValue.loading();
-    try {
-      await _repository.login(phone, code);
-      state = const AsyncValue.data(true);
-      return true;
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-      return false;
-    }
-  }
-
-  Future<void> logout() async {
-    try {
-      await _repository.logout();
-      state = const AsyncValue.data(false);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-    }
-  }
-}
+import 'package:home_management_app/data/providers/auth_providers.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -97,7 +49,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() => _isLoading = false);
 
     if (success && mounted) {
-      context.go('/');
+      context.go(AppRoutes.home);
     } else if (mounted) {
       _showError(s.loginFailed);
     }
@@ -197,12 +149,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       onPressed: () {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('验证码已发送'),
+                            content: Text(s.loginCodeSent),
                             behavior: SnackBarBehavior.floating,
                           ),
                         );
                       },
-                      child: Text(s.loginButton),
+                      child: Text(s.loginSendCode),
                     ),
                   ),
                 ),
@@ -247,7 +199,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     );
                   },
                   child: Text(
-                    s.loginSubtitle,
+                    s.loginHelpAction,
                     style: TextStyle(
                       fontFamily: AppTextStyles.bodyFont,
                       fontFamilyFallback: AppTextStyles.bodyFontFallback,

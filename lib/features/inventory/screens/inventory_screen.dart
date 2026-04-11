@@ -9,6 +9,7 @@ import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/widgets/item_card.dart';
+import 'package:home_management_app/widgets/nav_drawer.dart';
 
 class InventoryScreen extends ConsumerStatefulWidget {
   const InventoryScreen({super.key});
@@ -53,7 +54,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
         return filtered;
       },
       loading: () => <Item>[],
-      error: (_, __) => <Item>[],
+      error: (error, stackTrace) => <Item>[],
     );
 
     return Scaffold(
@@ -81,19 +82,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                       children: [
                         Row(
                           children: [
-                            IconButton(
-                              onPressed: () =>
-                                  Scaffold.of(context).openDrawer(),
-                              icon: const Icon(
-                                Icons.menu,
-                                color: AppColors.primary,
-                              ),
-                              style: IconButton.styleFrom(
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                              ),
-                            ),
+                            const DrawerMenuButton(),
                             const SizedBox(width: 8),
                             Text(
                               s.inventoryTitle,
@@ -315,7 +304,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
         width: 64,
         height: 64,
         child: FloatingActionButton(
-          onPressed: () => context.go(AppRoutes.barcodeScan),
+          onPressed: () => context.go('${AppRoutes.addItem}?import=1'),
           backgroundColor: AppColors.primary,
           elevation: 4,
           shape: RoundedRectangleBorder(
@@ -325,13 +314,13 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Icon(
-                Icons.qr_code_scanner,
+                Icons.camera_alt,
                 size: 24,
                 color: AppColors.onPrimary,
               ),
               const SizedBox(height: 2),
               Text(
-                s.homeScan,
+                s.homeAiImport,
                 style: TextStyle(
                   fontFamily: AppTextStyles.bodyFont,
                   fontFamilyFallback: AppTextStyles.bodyFontFallback,

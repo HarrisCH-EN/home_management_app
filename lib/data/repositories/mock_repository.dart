@@ -2,8 +2,6 @@ import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/models/shopping_list_item.dart';
 
 class MockRepository {
-  static const String _familyId = 'family_vance';
-
   List<Item> getItems() {
     return [];
   }

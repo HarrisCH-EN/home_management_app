@@ -6,8 +6,44 @@ import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 
+class MainShellScope extends InheritedWidget {
+  final VoidCallback openDrawer;
+
+  const MainShellScope({
+    super.key,
+    required this.openDrawer,
+    required super.child,
+  });
+
+  static MainShellScope of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<MainShellScope>();
+    assert(scope != null, 'MainShellScope not found in context');
+    return scope!;
+  }
+
+  @override
+  bool updateShouldNotify(MainShellScope oldWidget) => false;
+}
+
+class DrawerMenuButton extends StatelessWidget {
+  const DrawerMenuButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: MainShellScope.of(context).openDrawer,
+      icon: const Icon(Icons.menu, color: AppColors.primary),
+      style: IconButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+    );
+  }
+}
+
 class NavDrawer extends ConsumerWidget {
-  const NavDrawer({super.key});
+  final String currentPath;
+
+  const NavDrawer({super.key, required this.currentPath});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -105,7 +141,7 @@ class NavDrawer extends ConsumerWidget {
             _DrawerMenuItem(
               icon: Icons.person_outline,
               label: l10n.drawerProfile,
-              isSelected: true,
+              isSelected: currentPath == AppRoutes.profile,
               onTap: () {
                 Navigator.of(context).pop();
                 context.go(AppRoutes.profile);
@@ -114,6 +150,7 @@ class NavDrawer extends ConsumerWidget {
             _DrawerMenuItem(
               icon: Icons.group,
               label: l10n.drawerFamilyArchive,
+              isSelected: currentPath == '/family',
               onTap: () {
                 Navigator.of(context).pop();
                 context.go('/family');

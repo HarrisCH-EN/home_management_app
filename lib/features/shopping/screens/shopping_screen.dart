@@ -8,7 +8,7 @@ import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/shopping_list_item.dart';
 import 'package:home_management_app/data/providers/app_providers.dart';
-import 'package:home_management_app/data/repositories/mock_repository.dart';
+import 'package:home_management_app/data/providers/session_providers.dart';
 import 'package:home_management_app/widgets/nav_drawer.dart';
 
 class ShoppingScreen extends ConsumerWidget {
@@ -18,13 +18,14 @@ class ShoppingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S(ref.watch(l10nProvider));
     final items = ref.watch(shoppingListProvider);
-    final repo = MockRepository();
+    final memberNames = ref.watch(memberNameByIdProvider);
+    final currentFamilyId = ref.watch(currentFamilyIdProvider);
+    final currentUserId = ref.watch(currentUserIdProvider);
     final pendingItems = items.where((i) => !i.purchased).toList();
     final purchasedItems = items.where((i) => i.purchased).toList();
 
     return Scaffold(
       backgroundColor: AppColors.surface,
-      drawer: const NavDrawer(),
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
@@ -36,21 +37,10 @@ class ShoppingScreen extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        IconButton(
-                          onPressed: () => Scaffold.of(context).openDrawer(),
-                          icon: const Icon(
-                            Icons.menu,
-                            color: AppColors.primary,
-                          ),
-                          style: IconButton.styleFrom(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                          ),
-                        ),
+                        const DrawerMenuButton(),
                         const SizedBox(width: 8),
                         Text(
-                          '${s.shoppingTitle}',
+                          s.shoppingTitle,
                           style: TextStyle(
                             fontFamily: AppTextStyles.headlineFont,
                             fontFamilyFallback:
@@ -149,22 +139,24 @@ class ShoppingScreen extends ConsumerWidget {
                                   child: Text(s.shoppingCancel),
                                 ),
                                 TextButton(
-                                  onPressed: () {
+                                  onPressed: () async {
                                     if (controller.text.trim().isNotEmpty) {
-                                      ref
+                                      await ref
                                           .read(shoppingListProvider.notifier)
                                           .addItem(
                                             ShoppingListItem(
                                               listId: const Uuid().v4(),
-                                              familyId: 'family_vance',
+                                              familyId: currentFamilyId,
                                               itemName: controller.text.trim(),
                                               quantity: 1,
-                                              addedBy: 'user_eleanor',
+                                              addedBy: currentUserId,
                                               createdAt: DateTime.now(),
                                             ),
                                           );
                                     }
-                                    Navigator.of(ctx).pop();
+                                    if (ctx.mounted) {
+                                      Navigator.of(ctx).pop();
+                                    }
                                   },
                                   child: Text(s.shoppingAddManual),
                                 ),
@@ -255,13 +247,13 @@ class ShoppingScreen extends ConsumerWidget {
               sliver: SliverList(
                 delegate: SliverChildBuilderDelegate((context, index) {
                   final item = pendingItems[index];
-                  final addedByName = repo.getMemberName(item.addedBy);
+                  final addedByName =
+                      memberNames[item.addedBy] ?? item.addedBy;
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: _ShoppingCheckItem(
                       item: item,
                       addedByName: addedByName,
-                      repo: repo,
                       s: s,
                     ),
                   );
@@ -291,7 +283,8 @@ class ShoppingScreen extends ConsumerWidget {
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate((context, index) {
                     final item = purchasedItems[index];
-                    final addedByName = repo.getMemberName(item.addedBy);
+                    final addedByName =
+                        memberNames[item.addedBy] ?? item.addedBy;
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Opacity(
@@ -299,7 +292,6 @@ class ShoppingScreen extends ConsumerWidget {
                         child: _ShoppingCheckItem(
                           item: item,
                           addedByName: addedByName,
-                          repo: repo,
                           isCompleted: true,
                           s: s,
                         ),
@@ -346,14 +338,12 @@ class ShoppingScreen extends ConsumerWidget {
 class _ShoppingCheckItem extends ConsumerStatefulWidget {
   final ShoppingListItem item;
   final String addedByName;
-  final MockRepository repo;
   final bool isCompleted;
   final S s;
 
   const _ShoppingCheckItem({
     required this.item,
     required this.addedByName,
-    required this.repo,
     this.isCompleted = false,
     required this.s,
   });
@@ -374,11 +364,11 @@ class _ShoppingCheckItemState extends ConsumerState<_ShoppingCheckItem> {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {
+      onTap: () async {
         setState(() {
           _checked = !_checked;
         });
-        ref
+        await ref
             .read(shoppingListProvider.notifier)
             .togglePurchased(widget.item.listId);
       },
@@ -500,11 +490,13 @@ class _ShoppingCheckItemState extends ConsumerState<_ShoppingCheckItem> {
             child: Text(widget.s.shoppingCancel),
           ),
           TextButton(
-            onPressed: () {
-              ref
+            onPressed: () async {
+              await ref
                   .read(shoppingListProvider.notifier)
                   .removeItem(widget.item.listId);
-              Navigator.of(ctx).pop();
+              if (ctx.mounted) {
+                Navigator.of(ctx).pop();
+              }
             },
             child: Text(widget.s.shoppingDelete),
           ),

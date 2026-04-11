@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,6 +21,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   String? _selectedCategory;
+  String _searchQuery = '';
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +36,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       categories.addAll(cats);
     }
 
-    // Filter by selected category
-    final filtered = _selectedCategory == null
+    final searchQuery = _searchQuery.trim().toLowerCase();
+    final categoryFiltered = _selectedCategory == null
         ? allItemList
         : allItemList.where((i) => i.category == _selectedCategory).toList();
+    final filtered = searchQuery.isEmpty
+        ? categoryFiltered
+        : categoryFiltered.where((i) {
+            final name = i.name.toLowerCase();
+            final brand = i.brand.toLowerCase();
+            return name.contains(searchQuery) || brand.contains(searchQuery);
+          }).toList();
 
     // Derive sections from filtered list
     final filteredExpiring =
@@ -53,7 +63,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.surface,
-      drawer: const NavDrawer(),
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
@@ -65,18 +74,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   children: [
                     Row(
                       children: [
-                        IconButton(
-                          onPressed: () => Scaffold.of(context).openDrawer(),
-                          icon: const Icon(
-                            Icons.menu,
-                            color: AppColors.primary,
-                          ),
-                          style: IconButton.styleFrom(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                          ),
-                        ),
+                        const DrawerMenuButton(),
                         const SizedBox(width: 8),
                         Text(
                           AppConstants.appName,
@@ -120,6 +118,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
                 child: TextField(
+                  onChanged: (value) {
+                    setState(() {
+                      _searchQuery = value;
+                    });
+                  },
                   decoration: InputDecoration(
                     hintText: s.homeSearchHint,
                     hintStyle: TextStyle(
@@ -153,32 +156,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: Row(
                   children: [
                     Expanded(
+                      flex: 2,
                       child: _QuickActionCard(
-                        icon: Icons.qr_code_scanner,
-                        label: s.homeScan,
-                        backgroundColor: AppColors.surfaceContainerHigh,
-                        iconColor: AppColors.primary,
-                        onTap: () => context.go(AppRoutes.barcodeScan),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _QuickActionCard(
-                        icon: Icons.mic,
-                        label: s.homeVoice,
-                        backgroundColor: AppColors.secondaryContainer,
-                        iconColor: AppColors.onSecondaryContainer,
-                        onTap: () => context.go(AppRoutes.voiceEntry),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _QuickActionCard(
-                        icon: Icons.add,
-                        label: s.homeAddItem,
+                        icon: Icons.camera_alt,
+                        label: s.homeAiImport,
                         backgroundColor: AppColors.primary,
                         iconColor: AppColors.onPrimary,
                         textColor: AppColors.onPrimary,
+                        onTap: () => context.go('${AppRoutes.addItem}?import=1'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _QuickActionCard(
+                        icon: Icons.edit_note,
+                        label: s.homeAddItem,
+                        backgroundColor: AppColors.surfaceContainerHigh,
+                        iconColor: AppColors.primary,
                         onTap: () => context.go(AppRoutes.addItem),
                       ),
                     ),
@@ -474,16 +468,26 @@ class _AlertItemRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               clipBehavior: Clip.antiAlias,
-              child: item.imageUrl != null
-                  ? Image.network(
-                      item.imageUrl!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const Icon(
-                        Icons.inventory_2,
-                        size: 16,
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                    )
+              child: item.imageUrl != null && item.imageUrl!.isNotEmpty
+                  ? (item.imageUrl!.startsWith('http')
+                        ? Image.network(
+                            item.imageUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => const Icon(
+                              Icons.inventory_2,
+                              size: 16,
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          )
+                        : Image.file(
+                            File(item.imageUrl!),
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => const Icon(
+                              Icons.inventory_2,
+                              size: 16,
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ))
                   : const Icon(
                       Icons.inventory_2,
                       size: 16,
@@ -570,18 +574,38 @@ class _RecentItemCard extends StatelessWidget {
                   clipBehavior: Clip.antiAlias,
                   child: Stack(
                     children: [
-                      if (item.imageUrl != null)
-                        Image.network(
-                          item.imageUrl!,
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                          errorBuilder: (_, __, ___) => const Center(
-                            child: Icon(
-                              Icons.inventory_2,
-                              color: AppColors.onSurfaceVariant,
-                            ),
-                          ),
-                        )
+                      if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
+                        (item.imageUrl!.startsWith('http')
+                            ? Image.network(
+                                item.imageUrl!,
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                                errorBuilder: (
+                                  context,
+                                  error,
+                                  stackTrace,
+                                ) => const Center(
+                                  child: Icon(
+                                    Icons.inventory_2,
+                                    color: AppColors.onSurfaceVariant,
+                                  ),
+                                ),
+                              )
+                            : Image.file(
+                                File(item.imageUrl!),
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                                errorBuilder: (
+                                  context,
+                                  error,
+                                  stackTrace,
+                                ) => const Center(
+                                  child: Icon(
+                                    Icons.inventory_2,
+                                    color: AppColors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ))
                       else
                         const Center(
                           child: Icon(

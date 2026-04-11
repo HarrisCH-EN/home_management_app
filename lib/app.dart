@@ -4,9 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/services/glm_vision_service.dart';
 import 'package:home_management_app/core/theme/app_theme.dart';
+import 'package:home_management_app/data/providers/auth_providers.dart';
 import 'package:home_management_app/features/add_item/screens/add_item_screen.dart';
+import 'package:home_management_app/features/add_item/screens/batch_review_screen.dart';
 import 'package:home_management_app/features/auth/screens/login_screen.dart';
-import 'package:home_management_app/features/barcode_scan/screens/barcode_scan_screen.dart';
 import 'package:home_management_app/features/explore/screens/explore_screen.dart';
 import 'package:home_management_app/features/family/screens/family_screen.dart';
 import 'package:home_management_app/features/home/screens/home_screen.dart';
@@ -15,12 +16,13 @@ import 'package:home_management_app/features/item_detail/screens/item_detail_scr
 import 'package:home_management_app/features/profile/screens/profile_screen.dart';
 import 'package:home_management_app/features/shopping/screens/shopping_screen.dart';
 import 'package:home_management_app/features/statistics/screens/statistics_screen.dart';
-import 'package:home_management_app/features/add_item/screens/batch_review_screen.dart';
-import 'package:home_management_app/features/voice_entry/screens/voice_entry_screen.dart';
 import 'package:home_management_app/widgets/bottom_nav.dart';
 import 'package:home_management_app/widgets/nav_drawer.dart';
 
-final _router = GoRouter(
+final routerProvider = Provider<GoRouter>((ref) {
+  final authState = ref.watch(authStateProvider);
+
+  return GoRouter(
   initialLocation: '/login',
   routes: [
     GoRoute(
@@ -69,8 +71,12 @@ final _router = GoRouter(
     ),
     GoRoute(
       path: AppRoutes.addItem,
-      pageBuilder: (context, state) =>
-          MaterialPage(child: const AddItemScreen()),
+      pageBuilder: (context, state) {
+        final autoStartImport = state.uri.queryParameters['import'] == '1';
+        return MaterialPage(
+          child: AddItemScreen(autoStartImport: autoStartImport),
+        );
+      },
     ),
     GoRoute(
       path: AppRoutes.editItem,
@@ -80,21 +86,23 @@ final _router = GoRouter(
       },
     ),
     GoRoute(
-      path: AppRoutes.barcodeScan,
-      pageBuilder: (context, state) =>
-          MaterialPage(child: const BarcodeScanScreen()),
-    ),
-    GoRoute(
-      path: AppRoutes.voiceEntry,
-      pageBuilder: (context, state) =>
-          MaterialPage(child: const VoiceEntryScreen()),
-    ),
-    GoRoute(
       path: '/batch-review',
       pageBuilder: (context, state) {
-        final extra = state.extra as Map<String, dynamic>;
-        final imagePath = extra['imagePath'] as String;
-        final scanMode = ScanMode.values[(extra['scanMode'] as int?) ?? 0];
+        final extra = state.extra;
+        if (extra is! Map<String, dynamic>) {
+          return const MaterialPage(child: _RouteErrorScreen());
+        }
+
+        final imagePath = extra['imagePath'];
+        if (imagePath is! String || imagePath.isEmpty) {
+          return const MaterialPage(child: _RouteErrorScreen());
+        }
+
+        final scanIndex = extra['scanMode'];
+        final scanMode = scanIndex is int && scanIndex >= 0 && scanIndex < ScanMode.values.length
+            ? ScanMode.values[scanIndex]
+            : ScanMode.object;
+
         return MaterialPage(
           child: BatchReviewScreen(imagePath: imagePath, scanMode: scanMode),
         );
@@ -111,30 +119,59 @@ final _router = GoRouter(
           MaterialPage(child: const FamilyScreen()),
     ),
   ],
-  redirect: (context, state) {
-    final authState = ProviderScope.containerOf(
-      context,
-      listen: false,
-    ).read(authStateProvider);
-    final isLoggedIn = authState.value ?? false;
-    final isLoginRoute = state.uri.path == '/login';
+    redirect: (context, state) {
+      final isLoginRoute = state.uri.path == '/login';
 
-    if (!isLoggedIn && !isLoginRoute) return '/login';
-    if (isLoggedIn && isLoginRoute) return AppRoutes.home;
-    return null;
-  },
-);
+      if (authState.isLoading) return null;
+      if (authState.hasError) {
+        return isLoginRoute ? null : '/login';
+      }
 
-class App extends StatelessWidget {
+      final isLoggedIn = authState.value ?? false;
+      if (!isLoggedIn && !isLoginRoute) return '/login';
+      if (isLoggedIn && isLoginRoute) return AppRoutes.home;
+      return null;
+    },
+  );
+});
+
+class App extends ConsumerWidget {
   const App({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
+
     return MaterialApp.router(
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      routerConfig: _router,
+      routerConfig: router,
+    );
+  }
+}
+
+class _RouteErrorScreen extends StatelessWidget {
+  const _RouteErrorScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, size: 48),
+            const SizedBox(height: 12),
+            const Text('Invalid route data'),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: () => context.go(AppRoutes.home),
+              child: const Text('Go home'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -150,6 +187,8 @@ class _MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<_MainShell> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+
   int get _currentIndex {
     final location = widget.state.uri.path;
     if (location == AppRoutes.home || location == '/') return 0;
@@ -160,12 +199,20 @@ class _MainShellState extends State<_MainShell> {
     return 0;
   }
 
+  void _openDrawer() {
+    _scaffoldKey.currentState?.openDrawer();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      drawer: const NavDrawer(),
-      body: widget.child,
-      bottomNavigationBar: AppBottomNav(currentIndex: _currentIndex),
+    return MainShellScope(
+      openDrawer: _openDrawer,
+      child: Scaffold(
+        key: _scaffoldKey,
+        drawer: NavDrawer(currentPath: widget.state.uri.path),
+        body: widget.child,
+        bottomNavigationBar: AppBottomNav(currentIndex: _currentIndex),
+      ),
     );
   }
 }

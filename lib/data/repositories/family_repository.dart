@@ -2,34 +2,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:home_management_app/data/models/family.dart';
 import 'package:uuid/uuid.dart';
 
-class _FamilyMember {
-  final String userId;
-  final String name;
-  final String role;
-  final DateTime joinedAt;
-
-  const _FamilyMember({
-    required this.userId,
-    required this.name,
-    required this.role,
-    required this.joinedAt,
-  });
-
-  Map<String, dynamic> toJson() => {
-    'user_id': userId,
-    'name': name,
-    'role': role,
-    'joined_at': joinedAt.toIso8601String(),
-  };
-
-  factory _FamilyMember.fromJson(Map<String, dynamic> json) => _FamilyMember(
-    userId: json['user_id'] as String,
-    name: json['name'] as String,
-    role: json['role'] as String,
-    joinedAt: DateTime.parse(json['joined_at'] as String),
-  );
-}
-
 class FamilyRepository {
   static const String _familyKey = 'family_data';
   static const String _membersKey = 'family_members';

@@ -5,9 +5,11 @@ import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
+import 'package:home_management_app/data/providers/auth_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
-import 'package:home_management_app/features/auth/screens/login_screen.dart';
+import 'package:home_management_app/data/providers/session_providers.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:home_management_app/widgets/nav_drawer.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -16,6 +18,9 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S(ref.watch(l10nProvider));
     final allItems = ref.watch(allItemsProvider);
+    final currentUserName = ref.watch(currentUserNameProvider);
+    final currentFamily = ref.watch(currentFamilyProvider);
+    final familyMembers = ref.watch(familyMembersProvider);
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -30,18 +35,7 @@ class ProfileScreen extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        IconButton(
-                          onPressed: () => Scaffold.of(context).openDrawer(),
-                          icon: const Icon(
-                            Icons.menu,
-                            color: AppColors.primary,
-                          ),
-                          style: IconButton.styleFrom(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                          ),
-                        ),
+                        const DrawerMenuButton(),
                         const SizedBox(width: 8),
                         Text(
                           'Pantry Archive',
@@ -162,7 +156,7 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Eleanor Vance',
+                      currentUserName,
                       style: TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
                         fontFamilyFallback: const ['NotoSansSC'],
@@ -236,7 +230,7 @@ class ProfileScreen extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'The Vance Manor',
+                                  currentFamily?.name ?? s.familyTitle,
                                   style: TextStyle(
                                     fontFamily: AppTextStyles.headlineFont,
                                     fontFamilyFallback: const ['NotoSansSC'],
@@ -247,7 +241,7 @@ class ProfileScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  s.profileActiveMembers(4),
+                                  s.profileActiveMembers(familyMembers.length),
                                   style: const TextStyle(
                                     fontFamily: AppTextStyles.bodyFont,
                                     fontFamilyFallback: ['NotoSansSC'],
@@ -599,9 +593,14 @@ class ProfileScreen extends ConsumerWidget {
                               ),
                             ),
                             TextButton(
-                              onPressed: () {
-                                Navigator.of(context).pop();
-                                ref.read(authStateProvider.notifier).logout();
+                              onPressed: () async {
+                                Navigator.of(ctx).pop();
+                                await ref
+                                    .read(authStateProvider.notifier)
+                                    .logout();
+                                if (context.mounted) {
+                                  context.go('/login');
+                                }
                               },
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.tertiary,

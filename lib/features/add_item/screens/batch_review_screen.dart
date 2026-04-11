@@ -7,7 +7,9 @@ import 'package:home_management_app/core/services/glm_vision_service.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
+import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
+import 'package:home_management_app/data/providers/session_providers.dart';
 import 'package:uuid/uuid.dart';
 
 class BatchReviewScreen extends ConsumerStatefulWidget {
@@ -28,6 +30,8 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
   List<_EditableItem> _items = [];
   bool _isLoading = true;
   bool _isSaving = false;
+  String? _bulkLocation;
+  String? _bulkUnit;
 
   @override
   void initState() {
@@ -47,42 +51,102 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
     });
   }
 
-  Future<void> _saveAll() async {
+  bool get _hasPendingReview => _items.any((item) => !item.isReady);
+
+  void _applyBulkLocation(String location) {
+    setState(() {
+      _bulkLocation = location;
+      _items = [for (final item in _items) item.copyWith(location: location)];
+    });
+  }
+
+  void _applyBulkUnit(String unit) {
+    setState(() {
+      _bulkUnit = unit;
+      _items = [
+        for (final item in _items)
+          item.copyWith(unit: unit, needsUnitReview: false),
+      ];
+    });
+  }
+
+  Future<void> _saveAll({required bool continueImport}) async {
+    if (_hasPendingReview) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('请先处理需要确认的识别结果'),
+          backgroundColor: AppColors.tertiary,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
+      return;
+    }
+
     setState(() => _isSaving = true);
+    final currentFamilyId = ref.read(currentFamilyIdProvider);
+    final currentUserId = ref.read(currentUserIdProvider);
     final now = DateTime.now();
     final notifier = ref.read(itemsNotifierProvider.notifier);
 
-    for (final item in _items) {
-      final model = Item(
-        itemId: const Uuid().v4(),
-        familyId: 'family_vance',
-        name: item.name,
-        brand: item.brand,
-        category: item.category,
-        quantity: item.quantity,
-        maxQuantity: item.quantity,
-        unit: item.unit,
-        location: item.location,
-        lowStockThreshold: 1,
-        status: 'unopened',
-        addedBy: 'user_eleanor',
-        price: item.price,
-        createdAt: now,
-        updatedAt: now,
-      );
-      await notifier.addItem(model);
-    }
+    try {
+      final models = _items.map((item) {
+        return Item(
+          itemId: const Uuid().v4(),
+          familyId: currentFamilyId,
+          name: item.name,
+          brand: item.brand,
+          category: item.category,
+          quantity: item.quantity,
+          maxQuantity: item.quantity,
+          unit: item.unit,
+          location: item.location,
+          lowStockThreshold: 1,
+          status: 'unopened',
+          addedBy: currentUserId,
+          price: item.price,
+          createdAt: now,
+          updatedAt: now,
+        );
+      }).toList();
 
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('已存入 ${_items.length} 件物品'),
-        backgroundColor: AppColors.secondary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    );
-    context.go(AppRoutes.inventory);
+      await notifier.addItems(models);
+      await ref
+          .read(importPreferencesRepositoryProvider)
+          .savePreferences(
+            location: _bulkLocation ?? (_items.isNotEmpty ? _items.first.location : null),
+            unit: _bulkUnit ?? (_items.isNotEmpty ? _items.first.unit : null),
+          );
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('已存入 ${_items.length} 件物品'),
+          backgroundColor: AppColors.secondary,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
+      if (continueImport) {
+        context.go('${AppRoutes.addItem}?import=1');
+      } else {
+        context.go(AppRoutes.inventory);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('保存失败，请重试'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
   }
 
   void _editItem(int index) {
@@ -101,18 +165,6 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
       'boxes',
       'cans',
     ];
-    const validLocations = [
-      'Kitchen',
-      'Pantry',
-      'Refrigerator',
-      'Freezer',
-      'Bathroom',
-      'Medicine Cabinet',
-      'Storage Room',
-      'Garage',
-      'Bedroom',
-      'Living Room',
-    ];
 
     SubCategory? selectedSubCategory = CategoryGroup.findByKey(item.category);
     CategoryGroup selectedGroup = selectedSubCategory != null
@@ -128,9 +180,9 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
 
     int quantity = item.quantity;
     String unit = validUnits.contains(item.unit) ? item.unit : 'units';
-    String location = validLocations.contains(item.location)
+    String location = AppConstants.defaultLocations.contains(item.location)
         ? item.location
-        : 'Kitchen';
+        : AppConstants.defaultLocationForCategory(item.category);
     final priceCtrl = TextEditingController(
       text: item.price?.toStringAsFixed(2) ?? '',
     );
@@ -189,7 +241,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<CategoryGroup>(
-                      value: selectedGroup,
+                      initialValue: selectedGroup,
                       decoration: InputDecoration(
                         labelText: '分类组',
                         border: OutlineInputBorder(
@@ -217,7 +269,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: DropdownButtonFormField<SubCategory>(
-                      value: selectedSubCategory,
+                      initialValue: selectedSubCategory,
                       decoration: InputDecoration(
                         labelText: '子分类',
                         border: OutlineInputBorder(
@@ -246,7 +298,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<int>(
-                      value: quantity,
+                      initialValue: quantity,
                       decoration: InputDecoration(
                         labelText: '数量',
                         border: OutlineInputBorder(
@@ -265,7 +317,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: unit,
+                      initialValue: unit,
                       decoration: InputDecoration(
                         labelText: '单位',
                         border: OutlineInputBorder(
@@ -297,14 +349,14 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: location,
+                initialValue: location,
                 decoration: InputDecoration(
                   labelText: '存放位置',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                items: validLocations
+                items: AppConstants.defaultLocations
                     .map((l) => DropdownMenuItem(value: l, child: Text(l)))
                     .toList(),
                 onChanged: (v) => location = v ?? location,
@@ -325,6 +377,8 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                         unit: unit,
                         location: location,
                         price: double.tryParse(priceCtrl.text.trim()),
+                        needsCategoryReview: false,
+                        needsUnitReview: false,
                       );
                     });
                     Navigator.pop(ctx);
@@ -425,10 +479,63 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
               )
             else
               Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-                  itemCount: _items.length,
-                  itemBuilder: (context, index) {
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: DropdownButtonFormField<String>(
+                              initialValue: _bulkLocation,
+                              decoration: const InputDecoration(
+                                labelText: '全部位置',
+                              ),
+                              items: AppConstants.defaultLocations
+                                  .map(
+                                    (location) => DropdownMenuItem(
+                                      value: location,
+                                      child: Text(s.location(location)),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (value) {
+                                if (value != null) {
+                                  _applyBulkLocation(value);
+                                }
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: DropdownButtonFormField<String>(
+                              initialValue: _bulkUnit,
+                              decoration: const InputDecoration(
+                                labelText: '全部单位',
+                              ),
+                              items: AppConstants.defaultUnits
+                                  .map(
+                                    (unit) => DropdownMenuItem(
+                                      value: unit,
+                                      child: Text(unit),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (value) {
+                                if (value != null) {
+                                  _applyBulkUnit(value);
+                                }
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                        itemCount: _items.length,
+                        itemBuilder: (context, index) {
                     final item = _items[index];
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 12),
@@ -438,9 +545,9 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                           color: AppColors.surfaceContainerLow,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: AppColors.outlineVariant.withValues(
-                              alpha: 0.3,
-                            ),
+                            color: item.isReady
+                                ? AppColors.outlineVariant.withValues(alpha: 0.3)
+                                : AppColors.tertiary.withValues(alpha: 0.5),
                           ),
                         ),
                         child: Row(
@@ -485,7 +592,28 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                                       color: AppColors.onSurfaceVariant,
                                     ),
                                   ),
+                                  if (!item.isReady) ...[
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      item.reviewMessage(s),
+                                      style: TextStyle(
+                                        fontFamily: AppTextStyles.bodyFont,
+                                        fontFamilyFallback:
+                                            AppTextStyles.bodyFontFallback,
+                                        fontSize: 11,
+                                        color: AppColors.tertiary,
+                                      ),
+                                    ),
+                                  ],
                                 ],
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () => setState(() => _items.removeAt(index)),
+                              icon: const Icon(
+                                Icons.close,
+                                size: 18,
+                                color: AppColors.onSurfaceVariant,
                               ),
                             ),
                             IconButton(
@@ -502,52 +630,90 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                     );
                   },
                 ),
+                    ),
+                  ],
+                ),
               ),
             if (!_isLoading && _items.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
-                child: GestureDetector(
-                  onTap: _isSaving ? null : _saveAll,
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 18),
-                    decoration: BoxDecoration(
-                      color: _isSaving
-                          ? AppColors.secondaryFixed.withValues(alpha: 0.5)
-                          : AppColors.secondaryFixed,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.shadow.withValues(alpha: 0.15),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: _isSaving
-                          ? SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AppColors.onSecondaryFixedVariant,
-                              ),
-                            )
-                          : Text(
-                              '全部存入档案',
-                              style: TextStyle(
-                                fontFamily: AppTextStyles.headlineFont,
-                                fontFamilyFallback:
-                                    AppTextStyles.headlineFontFallback,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                                fontStyle: FontStyle.italic,
-                                color: AppColors.onSecondaryFixedVariant,
-                              ),
+                child: Column(
+                  children: [
+                    GestureDetector(
+                      onTap: _isSaving
+                          ? null
+                          : () => _saveAll(continueImport: true),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 18),
+                        decoration: BoxDecoration(
+                          color: _isSaving
+                              ? AppColors.secondaryFixed.withValues(alpha: 0.5)
+                              : AppColors.secondaryFixed,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.shadow.withValues(alpha: 0.15),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
                             ),
+                          ],
+                        ),
+                        child: Center(
+                          child: _isSaving
+                              ? SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppColors.onSecondaryFixedVariant,
+                                  ),
+                                )
+                              : Text(
+                                  s.batchSaveAndContinue,
+                                  style: TextStyle(
+                                    fontFamily: AppTextStyles.headlineFont,
+                                    fontFamilyFallback:
+                                        AppTextStyles.headlineFontFallback,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                    fontStyle: FontStyle.italic,
+                                    color: AppColors.onSecondaryFixedVariant,
+                                  ),
+                                ),
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    GestureDetector(
+                      onTap: _isSaving
+                          ? null
+                          : () => _saveAll(continueImport: false),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.outlineVariant),
+                        ),
+                        child: Center(
+                          child: Text(
+                            s.batchSaveAndViewInventory,
+                            style: TextStyle(
+                              fontFamily: AppTextStyles.bodyFont,
+                              fontFamilyFallback:
+                                  AppTextStyles.bodyFontFallback,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
           ],
@@ -565,6 +731,8 @@ class _EditableItem {
   final String unit;
   final String location;
   final double? price;
+  final bool needsCategoryReview;
+  final bool needsUnitReview;
 
   _EditableItem({
     required this.name,
@@ -574,21 +742,66 @@ class _EditableItem {
     required this.unit,
     required this.location,
     this.price,
+    this.needsCategoryReview = false,
+    this.needsUnitReview = false,
   });
 
+  bool get isReady => !needsCategoryReview && !needsUnitReview;
+
+  String reviewMessage(S s) {
+    if (needsCategoryReview && needsUnitReview) {
+      return s.isZh ? '需要确认分类和单位' : 'Review category and unit';
+    }
+    if (needsCategoryReview) {
+      return s.isZh ? '需要确认分类' : 'Review category';
+    }
+    if (needsUnitReview) {
+      return s.isZh ? '需要确认单位' : 'Review unit';
+    }
+    return '';
+  }
+
+  _EditableItem copyWith({
+    String? name,
+    String? brand,
+    String? category,
+    int? quantity,
+    String? unit,
+    String? location,
+    double? price,
+    bool? needsCategoryReview,
+    bool? needsUnitReview,
+  }) {
+    return _EditableItem(
+      name: name ?? this.name,
+      brand: brand ?? this.brand,
+      category: category ?? this.category,
+      quantity: quantity ?? this.quantity,
+      unit: unit ?? this.unit,
+      location: location ?? this.location,
+      price: price ?? this.price,
+      needsCategoryReview: needsCategoryReview ?? this.needsCategoryReview,
+      needsUnitReview: needsUnitReview ?? this.needsUnitReview,
+    );
+  }
+
   factory _EditableItem.fromRecognized(RecognizedItem r) {
+    final category =
+        r.category ??
+        (categoryGroups.isNotEmpty && categoryGroups.first.children.isNotEmpty
+            ? categoryGroups.first.children.first.key
+            : 'Food_Staple');
+    final unit = r.unit ?? AppConstants.defaultUnits.first;
     return _EditableItem(
       name: r.name ?? '未知物品',
       brand: r.brand ?? '',
-      category:
-          r.category ??
-          (categoryGroups.isNotEmpty && categoryGroups.first.children.isNotEmpty
-              ? categoryGroups.first.children.first.key
-              : 'Food_Staple'),
+      category: category,
       quantity: r.quantity ?? 1,
-      unit: r.unit ?? 'units',
-      location: 'Kitchen',
+      unit: unit,
+      location: AppConstants.defaultLocationForCategory(category),
       price: r.price,
+      needsCategoryReview: r.category == null,
+      needsUnitReview: r.unit == null,
     );
   }
 }

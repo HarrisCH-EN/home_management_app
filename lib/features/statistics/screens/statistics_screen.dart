@@ -6,6 +6,7 @@ import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
+import 'package:home_management_app/widgets/nav_drawer.dart';
 
 class StatisticsScreen extends ConsumerWidget {
   const StatisticsScreen({super.key});
@@ -28,18 +29,7 @@ class StatisticsScreen extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        IconButton(
-                          onPressed: () => Scaffold.of(context).openDrawer(),
-                          icon: const Icon(
-                            Icons.menu,
-                            color: AppColors.primary,
-                          ),
-                          style: IconButton.styleFrom(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                          ),
-                        ),
+                        const DrawerMenuButton(),
                         const SizedBox(width: 8),
                         Text(
                           s.statsTitle,
@@ -400,7 +390,7 @@ class StatisticsScreen extends ConsumerWidget {
                             child: Image.network(
                               'https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=160&h=160&fit=crop',
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Icon(
+                              errorBuilder: (context, error, stackTrace) => const Icon(
                                 Icons.inventory_2,
                                 size: 32,
                                 color: AppColors.onSurfaceVariant,

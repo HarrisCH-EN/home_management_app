@@ -9,8 +9,6 @@ class AppRoutes {
   static const String profile = '/profile';
   static const String addItem = '/add-item';
   static const String editItem = '/edit-item/:itemId';
-  static const String barcodeScan = '/barcode-scan';
-  static const String voiceEntry = '/voice-entry';
   static const String statistics = '/statistics';
 }
 
@@ -179,4 +177,39 @@ class AppConstants {
     'Bedroom',
     'Living Room',
   ];
+
+  static const List<String> defaultUnits = [
+    'units',
+    'jars',
+    'bottles',
+    'packs',
+    'liters',
+    'kg',
+    'tablets',
+    'bags',
+    'boxes',
+    'cans',
+  ];
+
+  static String defaultLocationForCategory(String categoryKey) {
+    final parentKey = CategoryGroup.parentKeyOf(categoryKey);
+    switch (parentKey) {
+      case 'Food':
+        return 'Pantry';
+      case 'Drinks':
+        return 'Pantry';
+      case 'Medicine':
+        return 'Medicine Cabinet';
+      case 'Home':
+        return 'Storage Room';
+      case 'Pet':
+        return 'Storage Room';
+      case 'Care':
+        return 'Bathroom';
+      case 'Clothing':
+        return 'Bedroom';
+      default:
+        return 'Kitchen';
+    }
+  }
 }

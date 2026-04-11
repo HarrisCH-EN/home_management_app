@@ -42,9 +42,8 @@ class S {
   // ── Home ────────────────────────────────────────────
   String get homeGreeting => isZh ? '早上好，策展人' : 'Good Morning, Curator';
   String get homeSearchHint => isZh ? '搜索档案...' : 'Search the archive...';
-  String get homeScan => isZh ? '扫码' : 'Scan';
-  String get homeVoice => isZh ? '语音' : 'Voice';
-  String get homeAddItem => isZh ? '添加物品' : 'Add Item';
+  String get homeAiImport => isZh ? 'AI拍照导入' : 'AI Import';
+  String get homeAddItem => isZh ? '手动添加' : 'Manual Add';
   String get homeSoonExpire => isZh ? '即将过期' : 'Soon to Expire';
   String get homeLowStock => isZh ? '库存不足' : 'Low Stock';
   String get homeRecentlyAdded => isZh ? '最近添加' : 'Recently Added';
@@ -54,7 +53,7 @@ class S {
   String get homeExpires => isZh ? '过期' : 'Expires';
   String get homeNoItems => isZh ? '暂无物品' : 'No items yet';
   String get homeStartByScanning =>
-      isZh ? '点击下方扫码添加第一件物品' : 'Scan to add your first item';
+      isZh ? '点击下方拍照导入添加第一批物品' : 'Use AI photo import to add your first items';
 
   // ── Inventory ───────────────────────────────────────
   String get inventoryTitle => isZh ? '物品档案' : 'Pantry Archive';
@@ -74,9 +73,11 @@ class S {
   // ── Add / Edit Item ─────────────────────────────────
   String get addItemTitle => isZh ? '添加新物品' : 'Archive New Item';
   String get editItemTitle => isZh ? '编辑物品' : 'Edit Archive Item';
-  String get addItemPhoto => isZh ? '点击拍照' : 'Tap to Capture Photo';
-  String get addItemScanBarcode => isZh ? '扫码录入' : 'Scan Barcode';
-  String get addItemVoiceEntry => isZh ? '语音录入' : 'Voice Entry';
+  String get addItemPhoto => isZh ? '拍照或导入图片' : 'Capture or Import Image';
+  String get addItemPhotoHint =>
+      isZh ? '支持实物、订单截图、小票与相册图片' : 'Supports object photos, order screenshots, receipts, and gallery images';
+  String get batchSaveAndContinue => isZh ? '保存并继续导入' : 'Save & Continue';
+  String get batchSaveAndViewInventory => isZh ? '保存并查看库存' : 'Save & View Inventory';
   String get addItemName => isZh ? '物品名称' : 'Item Name';
   String get addItemNameHint => isZh ? '例如：野花蜂蜜' : 'e.g. Wildflower Honey';
   String get addItemCategory => isZh ? '分类' : 'Category';
@@ -109,6 +110,9 @@ class S {
   String get unitLiters => isZh ? '升' : 'liters';
   String get unitKg => isZh ? '千克' : 'kg';
   String get unitTablets => isZh ? '片' : 'tablets';
+  String get unitBags => isZh ? '袋' : 'bags';
+  String get unitBoxes => isZh ? '盒' : 'boxes';
+  String get unitCans => isZh ? '听' : 'cans';
 
   List<String> get unitList => [
     isZh ? '件' : 'units',
@@ -118,6 +122,9 @@ class S {
     isZh ? '升' : 'liters',
     isZh ? '千克' : 'kg',
     isZh ? '片' : 'tablets',
+    isZh ? '袋' : 'bags',
+    isZh ? '盒' : 'boxes',
+    isZh ? '听' : 'cans',
   ];
 
   // ── Item Detail ─────────────────────────────────────
@@ -301,6 +308,9 @@ class S {
   String get loginCode => isZh ? '验证码' : 'Verification Code';
   String get loginCodeHint => isZh ? '请输入6位验证码' : 'Enter 6-digit code';
   String get loginButton => isZh ? '登录' : 'Sign In';
+  String get loginSendCode => isZh ? '发送验证码' : 'Send Code';
+  String get loginCodeSent => isZh ? '验证码已发送' : 'Verification code sent';
+  String get loginHelpAction => isZh ? '遇到问题？' : 'Need help?';
   String get loginPhoneRequired =>
       isZh ? '请输入手机号' : 'Please enter phone number';
   String get loginCodeRequired =>
@@ -420,19 +430,4 @@ class S {
     }
   }
 
-  // ── Voice Entry ─────────────────────────────────────
-  String get voiceTitle => isZh ? '语音录入' : 'Voice Entry';
-  String get voiceActiveCurator => isZh ? '当前策展人：AI' : 'Active Curator: AI';
-  String get voiceListening => isZh ? '正在聆听...' : 'Listening...';
-  String get voiceStopConfirm => isZh ? '停止并确认' : 'Stop & Confirm';
-  String get voiceParsedFields => isZh ? '已解析字段' : 'Parsed Fields';
-
-  // ── Barcode Scan ────────────────────────────────────
-  String get barcodeTitle => isZh ? '扫描条码' : 'Scan Barcode';
-  String get barcodeScanning => isZh ? '正在扫描...' : 'Scanning...';
-  String get barcodeProductFound => isZh ? '找到产品' : 'Product Found';
-  String get barcodeConfirmArchive => isZh ? '确认并存档' : 'Confirm & Archive';
-  String get barcodeRescan => isZh ? '重新扫描' : 'Rescan';
-  String get barcodeSearching =>
-      isZh ? '正在查找产品信息...' : 'Searching product info...';
 }

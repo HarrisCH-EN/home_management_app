@@ -9,15 +9,23 @@ import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/core/services/glm_vision_service.dart';
 import 'package:home_management_app/data/models/item.dart';
+import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
+import 'package:home_management_app/data/providers/session_providers.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 class AddItemScreen extends ConsumerStatefulWidget {
   final Item? item;
   final String? itemId;
+  final bool autoStartImport;
 
-  const AddItemScreen({super.key, this.item, this.itemId});
+  const AddItemScreen({
+    super.key,
+    this.item,
+    this.itemId,
+    this.autoStartImport = false,
+  });
 
   @override
   ConsumerState<AddItemScreen> createState() => _AddItemScreenState();
@@ -36,7 +44,6 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   DateTime? _producedOn;
   DateTime? _expiresBy;
   bool _isSaving = false;
-  bool _isRecognizing = false;
   Item? _loadedItem;
   bool _isLoadingItem = false;
   String? _pickedImagePath;
@@ -94,7 +101,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
     final picked = await picker.pickImage(source: source, maxWidth: 800);
     if (picked == null) return;
 
-    if (!context.mounted) return;
+    if (!mounted) return;
     context.push(
       '/batch-review',
       extra: {'imagePath': picked.path, 'scanMode': scanMode.index},
@@ -108,8 +115,11 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
     _notesController = TextEditingController();
     _selectedGroup = categoryGroups.first;
     _selectedSubCategory = _selectedGroup.children.first;
-    _selectedLocation = 'Kitchen';
-    _selectedUnit = 'units';
+    final importPrefs = ref.read(importPreferencesRepositoryProvider).getPreferences();
+    _selectedLocation =
+        importPrefs.location ??
+        AppConstants.defaultLocationForCategory(_selectedSubCategory.key);
+    _selectedUnit = importPrefs.unit ?? 'units';
     _quantity = 1;
     _maxQuantity = 10;
     _lowStockAlert = true;
@@ -118,22 +128,39 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
       _initFromItem(widget.item!);
     } else if (widget.itemId != null) {
       _loadItemById(widget.itemId!);
+    } else if (widget.autoStartImport) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _pickImage();
+        }
+      });
     }
   }
 
   void _initFromItem(Item item) {
     _nameController.text = item.name;
     _notesController.text = item.notes ?? '';
+
     final subCat = CategoryGroup.findByKey(item.category);
     if (subCat != null) {
       _selectedSubCategory = subCat;
       _selectedGroup = categoryGroups.firstWhere(
-        (g) => g.children.contains(subCat),
+        (g) => g.children.any((child) => child.key == subCat.key),
         orElse: () => categoryGroups.first,
       );
+    } else {
+      _selectedGroup = categoryGroups.first;
+      _selectedSubCategory = _selectedGroup.children.first;
     }
-    _selectedLocation = item.location;
-    _selectedUnit = item.unit.isNotEmpty ? item.unit : 'units';
+
+    _selectedLocation = AppConstants.defaultLocations.contains(item.location)
+        ? item.location
+        : AppConstants.defaultLocationForCategory(_selectedSubCategory.key);
+
+    _selectedUnit = AppConstants.defaultUnits.contains(item.unit)
+        ? item.unit
+        : AppConstants.defaultUnits.first;
+
     _quantity = item.quantity;
     _maxQuantity = item.maxQuantity;
     _lowStockAlert = item.lowStockThreshold > 0;
@@ -184,13 +211,15 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
 
     final now = DateTime.now();
     final editing = _editingItem;
+    final currentFamilyId = ref.read(currentFamilyIdProvider);
+    final currentUserId = ref.read(currentUserIdProvider);
     final item = Item(
       itemId: _isEditing && editing != null
           ? editing.itemId
           : const Uuid().v4(),
       familyId: _isEditing && editing != null
           ? editing.familyId
-          : 'family_vance',
+          : currentFamilyId,
       name: name,
       brand: _isEditing && editing != null ? editing.brand : '',
       category: _selectedSubCategory.key,
@@ -202,7 +231,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
       expireDate: _expiresBy,
       lowStockThreshold: _lowStockAlert ? 1 : 0,
       status: _isEditing && editing != null ? editing.status : 'unopened',
-      addedBy: _isEditing && editing != null ? editing.addedBy : 'user_eleanor',
+      addedBy: _isEditing && editing != null ? editing.addedBy : currentUserId,
       ownerId: _isEditing && editing != null ? editing.ownerId : 'family',
       imageUrl:
           _pickedImagePath ??
@@ -220,6 +249,10 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
       } else {
         await ref.read(itemsNotifierProvider.notifier).addItem(item);
       }
+
+      await ref
+          .read(importPreferencesRepositoryProvider)
+          .savePreferences(location: _selectedLocation, unit: _selectedUnit);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -300,16 +333,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                         color: AppColors.primary,
                       ),
                     ),
-                    if (_isEditing)
-                      const SizedBox(width: 48)
-                    else
-                      IconButton(
-                        onPressed: () => context.go(AppRoutes.barcodeScan),
-                        icon: const Icon(
-                          Icons.qr_code_scanner,
-                          color: AppColors.primary,
-                        ),
-                      ),
+                    const SizedBox(width: 48),
                   ],
                 ),
               ),
@@ -357,6 +381,17 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                                   color: AppColors.onSurfaceVariant,
                                 ),
                               ),
+                              const SizedBox(height: 4),
+                              Text(
+                                s.addItemPhotoHint,
+                                style: TextStyle(
+                                  fontFamily: AppTextStyles.bodyFont,
+                                  fontFamilyFallback:
+                                      AppTextStyles.bodyFontFallback,
+                                  fontSize: 11,
+                                  color: AppColors.onSurfaceVariant,
+                                ),
+                              ),
                             ],
                           ),
                         if (_pickedImagePath != null)
@@ -380,60 +415,12 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                               ),
                             ),
                           ),
-                        if (_isRecognizing)
-                          Container(
-                            color: Colors.black38,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                CircularProgressIndicator(color: Colors.white),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'AI 识别中...',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontFamily: AppTextStyles.bodyFont,
-                                    fontFamilyFallback:
-                                        AppTextStyles.bodyFontFallback,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                       ],
                     ),
                   ),
                 ),
               ),
             ),
-            if (!_isEditing) ...[
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _QuickActionTile(
-                          icon: Icons.qr_code_scanner,
-                          label: s.addItemScanBarcode,
-                          onTap: () => context.go(AppRoutes.barcodeScan),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _QuickActionTile(
-                          icon: Icons.mic,
-                          label: s.addItemVoiceEntry,
-                          onTap: () => context.go(AppRoutes.voiceEntry),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
@@ -455,10 +442,22 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                     setState(() {
                       _selectedGroup = g;
                       _selectedSubCategory = g.children.first;
+                      if (!_isEditing) {
+                        _selectedLocation = AppConstants.defaultLocationForCategory(
+                          _selectedSubCategory.key,
+                        );
+                      }
                     });
                   },
                   onSubCategoryChanged: (c) {
-                    setState(() => _selectedSubCategory = c);
+                    setState(() {
+                      _selectedSubCategory = c;
+                      if (!_isEditing) {
+                        _selectedLocation = AppConstants.defaultLocationForCategory(
+                          c.key,
+                        );
+                      }
+                    });
                   },
                 ),
               ),
@@ -513,15 +512,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                 child: _DropdownField(
                   label: s.addItemUnit,
                   value: _selectedUnit,
-                  items: const [
-                    'units',
-                    'jars',
-                    'bottles',
-                    'packs',
-                    'liters',
-                    'kg',
-                    'tablets',
-                  ],
+                  items: AppConstants.defaultUnits,
                   displayLabels: {
                     'units': s.unitUnits,
                     'jars': s.unitJars,
@@ -530,6 +521,9 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                     'liters': s.unitLiters,
                     'kg': s.unitKg,
                     'tablets': s.unitTablets,
+                    'bags': s.unitBags,
+                    'boxes': s.unitBoxes,
+                    'cans': s.unitCans,
                   },
                   onChanged: (v) => setState(() => _selectedUnit = v),
                 ),
@@ -698,49 +692,6 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                     ),
                   ),
                 ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickActionTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _QuickActionTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.outlineVariant, width: 1),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, size: 22, color: AppColors.primary),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: const TextStyle(
-                fontFamily: AppTextStyles.bodyFont,
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
-                color: AppColors.onSurfaceVariant,
               ),
             ),
           ],

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,7 @@ import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/shopping_list_item.dart';
 import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
+import 'package:home_management_app/data/providers/session_providers.dart';
 import 'package:home_management_app/widgets/progress_bar.dart';
 import 'package:uuid/uuid.dart';
 
@@ -20,6 +23,8 @@ class ItemDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S(ref.watch(l10nProvider));
     final itemAsync = ref.watch(itemByIdProvider(itemId));
+    final currentUserId = ref.watch(currentUserIdProvider);
+    final memberNames = ref.watch(memberNameByIdProvider);
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -53,6 +58,7 @@ class ItemDetailScreen extends ConsumerWidget {
                 ),
               );
             }
+            final curatorName = memberNames[item.addedBy] ?? item.addedBy;
             return CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(
@@ -62,7 +68,13 @@ class ItemDetailScreen extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         IconButton(
-                          onPressed: () => context.go(AppRoutes.home),
+                          onPressed: () {
+                            if (context.canPop()) {
+                              context.pop();
+                            } else {
+                              context.go(AppRoutes.inventory);
+                            }
+                          },
                           icon: const Icon(
                             Icons.arrow_back,
                             color: AppColors.primary,
@@ -131,20 +143,44 @@ class ItemDetailScreen extends ConsumerWidget {
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     clipBehavior: Clip.antiAlias,
-                                    child: item.imageUrl != null
-                                        ? Image.network(
-                                            item.imageUrl!,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (_, __, ___) =>
-                                                const Center(
-                                                  child: Icon(
-                                                    Icons.inventory_2,
-                                                    size: 64,
-                                                    color: AppColors
-                                                        .onSurfaceVariant,
-                                                  ),
-                                                ),
-                                          )
+                                    child:
+                                        item.imageUrl != null &&
+                                            item.imageUrl!.isNotEmpty
+                                        ? (item.imageUrl!.startsWith('http')
+                                              ? Image.network(
+                                                  item.imageUrl!,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (
+                                                    context,
+                                                    error,
+                                                    stackTrace,
+                                                  ) =>
+                                                      const Center(
+                                                        child: Icon(
+                                                          Icons.inventory_2,
+                                                          size: 64,
+                                                          color: AppColors
+                                                              .onSurfaceVariant,
+                                                        ),
+                                                      ),
+                                                )
+                                              : Image.file(
+                                                  File(item.imageUrl!),
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (
+                                                    context,
+                                                    error,
+                                                    stackTrace,
+                                                  ) =>
+                                                      const Center(
+                                                        child: Icon(
+                                                          Icons.inventory_2,
+                                                          size: 64,
+                                                          color: AppColors
+                                                              .onSurfaceVariant,
+                                                        ),
+                                                      ),
+                                                ))
                                         : const Center(
                                             child: Icon(
                                               Icons.inventory_2,
@@ -302,8 +338,8 @@ class ItemDetailScreen extends ConsumerWidget {
                             label: s.detailAddToList,
                             backgroundColor: AppColors.secondary,
                             textColor: AppColors.onSecondary,
-                            onTap: () {
-                              ref
+                            onTap: () async {
+                              await ref
                                   .read(shoppingListProvider.notifier)
                                   .addItem(
                                     ShoppingListItem(
@@ -314,10 +350,11 @@ class ItemDetailScreen extends ConsumerWidget {
                                           item.maxQuantity - item.quantity > 0
                                           ? item.maxQuantity - item.quantity
                                           : 1,
-                                      addedBy: item.addedBy,
+                                      addedBy: currentUserId,
                                       createdAt: DateTime.now(),
                                     ),
                                   );
+                              if (!context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
@@ -482,7 +519,7 @@ class ItemDetailScreen extends ConsumerWidget {
                             ),
                             child: Center(
                               child: Text(
-                                'E',
+                                curatorName.substring(0, 1).toUpperCase(),
                                 style: TextStyle(
                                   fontFamily: AppTextStyles.headlineFont,
                                   fontFamilyFallback:
@@ -500,7 +537,7 @@ class ItemDetailScreen extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Eleanor Vance',
+                                  curatorName,
                                   style: TextStyle(
                                     fontFamily: AppTextStyles.headlineFont,
                                     fontFamilyFallback:

@@ -1,11 +1,9 @@
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/models/item_adapter.dart';
-import 'package:uuid/uuid.dart';
 
 class ItemRepository {
   static const String _boxName = 'items';
-  static const _uuid = Uuid();
 
   late Box<Item> _box;
 
@@ -36,13 +34,17 @@ class ItemRepository {
   }
 
   Item? findByName(String name, String category) {
-    final q = name.toLowerCase().trim();
+    final q = _normalizeName(name);
     for (final item in _box.values) {
-      if (item.name.toLowerCase().trim() == q && item.category == category) {
+      if (_normalizeName(item.name) == q && item.category == category) {
         return item;
       }
     }
     return null;
+  }
+
+  String _normalizeName(String value) {
+    return value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
   }
 
   Future<void> clearAll() async {

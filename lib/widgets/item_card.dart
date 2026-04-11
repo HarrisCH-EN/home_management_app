@@ -1,10 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
-import 'package:home_management_app/data/repositories/mock_repository.dart';
+import 'package:home_management_app/data/providers/session_providers.dart';
 import 'package:home_management_app/widgets/progress_bar.dart';
 
 class ItemCard extends ConsumerWidget {
@@ -16,8 +18,8 @@ class ItemCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = S(ref.watch(l10nProvider));
-    final repo = MockRepository();
-    final addedByName = repo.getMemberName(item.addedBy);
+    final memberNames = ref.watch(memberNameByIdProvider);
+    final addedByName = memberNames[item.addedBy] ?? item.addedBy;
 
     return GestureDetector(
       onTap: onTap,
@@ -48,13 +50,20 @@ class ItemCard extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: item.imageUrl != null
-                      ? Image.network(
-                          item.imageUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) =>
-                              const _PlaceholderIcon(),
-                        )
+                  child: item.imageUrl != null && item.imageUrl!.isNotEmpty
+                      ? (item.imageUrl!.startsWith('http')
+                            ? Image.network(
+                                item.imageUrl!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const _PlaceholderIcon(),
+                              )
+                            : Image.file(
+                                File(item.imageUrl!),
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const _PlaceholderIcon(),
+                              ))
                       : const _PlaceholderIcon(),
                 ),
                 const SizedBox(width: 16),

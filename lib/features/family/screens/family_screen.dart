@@ -6,11 +6,8 @@ import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
+import 'package:home_management_app/data/providers/session_providers.dart';
 import 'package:home_management_app/data/repositories/family_repository.dart';
-
-final familyRepositoryProvider = Provider<FamilyRepository>((ref) {
-  throw UnimplementedError('Must be overridden in main()');
-});
 
 final familyStateProvider = StateNotifierProvider<FamilyNotifier, FamilyState>((
   ref,
@@ -92,6 +89,8 @@ class FamilyScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S(ref.watch(l10nProvider));
     final familyState = ref.watch(familyStateProvider);
+    final currentFamily = ref.watch(currentFamilyProvider);
+    final currentUserId = ref.watch(currentUserIdProvider);
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -151,7 +150,7 @@ class FamilyScreen extends ConsumerWidget {
                           ),
                           const SizedBox(width: 12),
                           Text(
-                            'The Vance Manor',
+                            currentFamily?.name ?? familyState.familyName,
                             style: TextStyle(
                               fontFamily: AppTextStyles.headlineFont,
                               fontFamilyFallback:
@@ -289,7 +288,7 @@ class FamilyScreen extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: _MemberCard(
                       member: member,
-                      isCurrentUser: member.userId == 'user_eleanor',
+                      isCurrentUser: member.userId == currentUserId,
                       youLabel: s.familyYou,
                       onRemove: () => _confirmRemove(context, ref, member),
                     ),
@@ -325,7 +324,7 @@ class FamilyScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: s.familyRoleMember,
+              initialValue: s.familyRoleMember,
               decoration: InputDecoration(labelText: s.familyRole),
               items: [
                 DropdownMenuItem(
@@ -372,7 +371,8 @@ class FamilyScreen extends ConsumerWidget {
     FamilyMember member,
   ) {
     final s = S(ref.read(l10nProvider));
-    if (member.userId == 'user_eleanor') return;
+    final currentUserId = ref.read(currentUserIdProvider);
+    if (member.userId == currentUserId) return;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(

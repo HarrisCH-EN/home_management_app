@@ -12,20 +12,19 @@ final itemRepositoryProvider = Provider<ItemRepository>((ref) {
 final dataVersionProvider = StateProvider<int>((ref) => 0);
 
 final allItemsProvider = FutureProvider<List<Item>>((ref) async {
-  ref.watch(dataVersionProvider); // listen for version changes
+  ref.watch(dataVersionProvider);
   final repo = ref.watch(itemRepositoryProvider);
   return repo.getAll();
 });
 
-final itemsByCategoryProvider = FutureProvider.family<List<Item>, String?>((
-  ref,
-  category,
-) async {
-  ref.watch(dataVersionProvider);
-  final repo = ref.watch(itemRepositoryProvider);
-  if (category == null || category == 'All') return repo.getAll();
-  return repo.getByCategory(category);
-});
+final itemsByCategoryProvider = FutureProvider.family<List<Item>, String?>(
+  (ref, category) async {
+    ref.watch(dataVersionProvider);
+    final repo = ref.watch(itemRepositoryProvider);
+    if (category == null || category == 'All') return repo.getAll();
+    return repo.getByCategory(category);
+  },
+);
 
 final expiringItemsProvider = FutureProvider<List<Item>>((ref) async {
   ref.watch(dataVersionProvider);
@@ -56,10 +55,10 @@ final itemByIdProvider = FutureProvider.family<Item?, String>((
 
 class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
   final ItemRepository _repository;
-  final StateNotifierProviderRef _ref;
+  final Ref _ref;
 
   ItemsNotifier(this._repository, this._ref)
-    : super(const AsyncValue.loading()) {
+      : super(const AsyncValue.loading()) {
     loadItems();
   }
 
@@ -75,6 +74,10 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
 
   void _bumpVersion() {
     _ref.read(dataVersionProvider.notifier).state++;
+  }
+
+  String _itemKey(String name, String category) {
+    return '$category::${name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ')}';
   }
 
   Future<void> addItem(Item item) async {
@@ -96,6 +99,50 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
       _bumpVersion();
     } catch (e, st) {
       state = AsyncValue.error(e, st);
+      rethrow;
+    }
+  }
+
+  Future<void> addItems(List<Item> items) async {
+    try {
+      final now = DateTime.now();
+      final existingByKey = <String, Item>{
+        for (final existing in _repository.getAll())
+          _itemKey(existing.name, existing.category): existing,
+      };
+      final pendingByKey = <String, Item>{};
+
+      for (final item in items) {
+        final key = _itemKey(item.name, item.category);
+        final base = pendingByKey[key] ?? existingByKey[key];
+
+        if (base != null) {
+          final totalQty = base.quantity + item.quantity;
+          pendingByKey[key] = base.copyWith(
+            quantity: totalQty,
+            maxQuantity: totalQty,
+            updatedAt: now,
+            location: item.location,
+            unit: item.unit,
+            price: item.price ?? base.price,
+            brand: item.brand.isNotEmpty ? item.brand : base.brand,
+          );
+        } else {
+          pendingByKey[key] = item.copyWith(
+            maxQuantity: item.quantity,
+            updatedAt: now,
+          );
+        }
+      }
+
+      for (final item in pendingByKey.values) {
+        await _repository.addItem(item);
+      }
+      await loadItems();
+      _bumpVersion();
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      rethrow;
     }
   }
 
@@ -129,6 +176,7 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
         );
         await _repository.updateItem(updated);
         await loadItems();
+        _bumpVersion();
       }
     } catch (e, st) {
       state = AsyncValue.error(e, st);
@@ -138,6 +186,6 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
 
 final itemsNotifierProvider =
     StateNotifierProvider<ItemsNotifier, AsyncValue<List<Item>>>((ref) {
-      final repo = ref.watch(itemRepositoryProvider);
-      return ItemsNotifier(repo, ref);
-    });
+  final repo = ref.watch(itemRepositoryProvider);
+  return ItemsNotifier(repo, ref);
+});
