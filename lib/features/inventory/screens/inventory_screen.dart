@@ -179,7 +179,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                                 return Padding(
                                   padding: const EdgeInsets.only(right: 6),
                                   child: FilterChip(
-                                    label: Text(category),
+                                    label: Text(
+                                      index == 0 ? category : s.category(category),
+                                    ),
                                     selected: isSelected,
                                     onSelected: (_) => setState(() {
                                       _selectedCategory = index == 0
@@ -294,8 +296,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               loading: () => const SliverFillRemaining(
                 child: Center(child: CircularProgressIndicator()),
               ),
-              error: (e, _) =>
-                  SliverFillRemaining(child: Center(child: Text('Error: $e'))),
+              error: (e, _) => SliverFillRemaining(
+                child: Center(child: Text(s.commonErrorWithDetails(e))),
+              ),
             ),
           ],
         ),

@@ -77,7 +77,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         const DrawerMenuButton(),
                         const SizedBox(width: 8),
                         Text(
-                          AppConstants.appName,
+                          s.appTitle,
                           style: TextStyle(
                             fontFamily: AppTextStyles.headlineFont,
                             fontFamilyFallback:
@@ -195,7 +195,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     return Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: FilterChip(
-                        label: Text(category),
+                        label: Text(index == 0 ? category : s.category(category)),
                         selected: isSelected,
                         onSelected: (_) => setState(() {
                           _selectedCategory = index == 0 ? null : category;

@@ -46,7 +46,9 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
     );
     if (!mounted) return;
     setState(() {
-      _items = results.map((r) => _EditableItem.fromRecognized(r)).toList();
+      _items = results
+          .map((r) => _EditableItem.fromRecognized(r, imagePath: widget.imagePath))
+          .toList();
       _isLoading = false;
     });
   }
@@ -55,8 +57,10 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
 
   void _applyBulkLocation(String location) {
     setState(() {
-      _bulkLocation = location;
-      _items = [for (final item in _items) item.copyWith(location: location)];
+      _items = [
+        for (final item in _items)
+          item.copyWith(location: location),
+      ];
     });
   }
 
@@ -71,10 +75,11 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
   }
 
   Future<void> _saveAll({required bool continueImport}) async {
+    final s = S(ref.read(l10nProvider));
     if (_hasPendingReview) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('请先处理需要确认的识别结果'),
+          content: Text(s.batchReviewResolvePending),
           backgroundColor: AppColors.tertiary,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -104,6 +109,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
           lowStockThreshold: 1,
           status: 'unopened',
           addedBy: currentUserId,
+          imageUrl: item.imagePath,
           price: item.price,
           createdAt: now,
           updatedAt: now,
@@ -121,7 +127,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('已存入 ${_items.length} 件物品'),
+          content: Text(s.batchReviewSaved(_items.length)),
           backgroundColor: AppColors.secondary,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -136,7 +142,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('保存失败，请重试'),
+          content: Text(s.commonError),
           backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -150,6 +156,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
   }
 
   void _editItem(int index) {
+    final s = S(ref.read(l10nProvider));
     final item = _items[index];
     final nameCtrl = TextEditingController(text: item.name);
     final brandCtrl = TextEditingController(text: item.brand);
@@ -206,7 +213,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '编辑物品',
+                s.editItemTitle,
                 style: TextStyle(
                   fontFamily: AppTextStyles.headlineFont,
                   fontFamilyFallback: AppTextStyles.headlineFontFallback,
@@ -220,7 +227,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
               TextField(
                 controller: nameCtrl,
                 decoration: InputDecoration(
-                  labelText: '名称',
+                  labelText: s.addItemName,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -230,7 +237,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
               TextField(
                 controller: brandCtrl,
                 decoration: InputDecoration(
-                  labelText: '品牌',
+                  labelText: s.detailUnknownBrand,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -243,7 +250,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                     child: DropdownButtonFormField<CategoryGroup>(
                       initialValue: selectedGroup,
                       decoration: InputDecoration(
-                        labelText: '分类组',
+                        labelText: s.inventoryCategory,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -252,7 +259,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                           .map(
                             (g) => DropdownMenuItem(
                               value: g,
-                              child: Text(g.labelZh),
+                              child: Text(s.category(g.key)),
                             ),
                           )
                           .toList(),
@@ -271,7 +278,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                     child: DropdownButtonFormField<SubCategory>(
                       initialValue: selectedSubCategory,
                       decoration: InputDecoration(
-                        labelText: '子分类',
+                        labelText: s.addItemSubcategory,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -280,7 +287,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                           .map(
                             (c) => DropdownMenuItem(
                               value: c,
-                              child: Text(c.labelZh),
+                              child: Text(s.category(c.key)),
                             ),
                           )
                           .toList(),
@@ -300,7 +307,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                     child: DropdownButtonFormField<int>(
                       initialValue: quantity,
                       decoration: InputDecoration(
-                        labelText: '数量',
+                        labelText: s.addItemQuantity,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -319,14 +326,17 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                     child: DropdownButtonFormField<String>(
                       initialValue: unit,
                       decoration: InputDecoration(
-                        labelText: '单位',
+                        labelText: s.addItemUnit,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       items: validUnits
                           .map(
-                            (u) => DropdownMenuItem(value: u, child: Text(u)),
+                            (u) => DropdownMenuItem(
+                              value: u,
+                              child: Text(s.unit(u)),
+                            ),
                           )
                           .toList(),
                       onChanged: (v) => unit = v ?? unit,
@@ -341,7 +351,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                   decimal: true,
                 ),
                 decoration: InputDecoration(
-                  labelText: '单价 (¥)',
+                  labelText: '${s.commonUnitPrice} (¥)',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -351,13 +361,18 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
               DropdownButtonFormField<String>(
                 initialValue: location,
                 decoration: InputDecoration(
-                  labelText: '存放位置',
+                  labelText: s.addItemLocation,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
                 items: AppConstants.defaultLocations
-                    .map((l) => DropdownMenuItem(value: l, child: Text(l)))
+                    .map(
+                      (l) => DropdownMenuItem(
+                        value: l,
+                        child: Text(s.location(l)),
+                      ),
+                    )
                     .toList(),
                 onChanged: (v) => location = v ?? location,
               ),
@@ -376,6 +391,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                         quantity: quantity,
                         unit: unit,
                         location: location,
+                        imagePath: item.imagePath,
                         price: double.tryParse(priceCtrl.text.trim()),
                         needsCategoryReview: false,
                         needsUnitReview: false,
@@ -392,7 +408,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                     ),
                   ),
                   child: Text(
-                    '保存',
+                    s.commonSave,
                     style: TextStyle(
                       fontFamily: AppTextStyles.bodyFont,
                       fontFamilyFallback: AppTextStyles.bodyFontFallback,
@@ -430,7 +446,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                   ),
                   Expanded(
                     child: Text(
-                      _isLoading ? 'AI 识别中...' : '识别结果 (${_items.length}件物品)',
+                      _isLoading ? s.batchReviewLoading : s.batchReviewTitle(_items.length),
                       style: TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
                         fontFamilyFallback: AppTextStyles.headlineFontFallback,
@@ -461,7 +477,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        '未识别到物品',
+                        s.batchReviewEmpty,
                         style: TextStyle(
                           fontFamily: AppTextStyles.headlineFont,
                           fontFamilyFallback:
@@ -488,8 +504,8 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                           Expanded(
                             child: DropdownButtonFormField<String>(
                               initialValue: _bulkLocation,
-                              decoration: const InputDecoration(
-                                labelText: '全部位置',
+                              decoration: InputDecoration(
+                                labelText: s.batchReviewBulkLocation,
                               ),
                               items: AppConstants.defaultLocations
                                   .map(
@@ -510,14 +526,14 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                           Expanded(
                             child: DropdownButtonFormField<String>(
                               initialValue: _bulkUnit,
-                              decoration: const InputDecoration(
-                                labelText: '全部单位',
+                              decoration: InputDecoration(
+                                labelText: s.batchReviewBulkUnit,
                               ),
                               items: AppConstants.defaultUnits
                                   .map(
                                     (unit) => DropdownMenuItem(
                                       value: unit,
-                                      child: Text(unit),
+                                      child: Text(s.unit(unit)),
                                     ),
                                   )
                                   .toList(),
@@ -583,7 +599,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    '${s.category(item.category)}  ·  ${item.quantity} ${item.unit}${item.price != null ? '  ·  ¥${item.price!.toStringAsFixed(2)}' : ''}',
+                                    '${s.category(item.category)}  ·  ${item.quantity} ${s.unit(item.unit)}${item.price != null ? '  ·  ¥${item.price!.toStringAsFixed(2)}' : ''}',
                                     style: TextStyle(
                                       fontFamily: AppTextStyles.bodyFont,
                                       fontFamilyFallback:
@@ -730,6 +746,7 @@ class _EditableItem {
   final int quantity;
   final String unit;
   final String location;
+  final String? imagePath;
   final double? price;
   final bool needsCategoryReview;
   final bool needsUnitReview;
@@ -741,6 +758,7 @@ class _EditableItem {
     required this.quantity,
     required this.unit,
     required this.location,
+    this.imagePath,
     this.price,
     this.needsCategoryReview = false,
     this.needsUnitReview = false,
@@ -750,13 +768,13 @@ class _EditableItem {
 
   String reviewMessage(S s) {
     if (needsCategoryReview && needsUnitReview) {
-      return s.isZh ? '需要确认分类和单位' : 'Review category and unit';
+      return s.batchReviewReviewCategoryAndUnit;
     }
     if (needsCategoryReview) {
-      return s.isZh ? '需要确认分类' : 'Review category';
+      return s.batchReviewReviewCategory;
     }
     if (needsUnitReview) {
-      return s.isZh ? '需要确认单位' : 'Review unit';
+      return s.batchReviewReviewUnit;
     }
     return '';
   }
@@ -768,6 +786,7 @@ class _EditableItem {
     int? quantity,
     String? unit,
     String? location,
+    String? imagePath,
     double? price,
     bool? needsCategoryReview,
     bool? needsUnitReview,
@@ -779,13 +798,17 @@ class _EditableItem {
       quantity: quantity ?? this.quantity,
       unit: unit ?? this.unit,
       location: location ?? this.location,
+      imagePath: imagePath ?? this.imagePath,
       price: price ?? this.price,
       needsCategoryReview: needsCategoryReview ?? this.needsCategoryReview,
       needsUnitReview: needsUnitReview ?? this.needsUnitReview,
     );
   }
 
-  factory _EditableItem.fromRecognized(RecognizedItem r) {
+  factory _EditableItem.fromRecognized(
+    RecognizedItem r, {
+    String? imagePath,
+  }) {
     final category =
         r.category ??
         (categoryGroups.isNotEmpty && categoryGroups.first.children.isNotEmpty
@@ -793,12 +816,13 @@ class _EditableItem {
             : 'Food_Staple');
     final unit = r.unit ?? AppConstants.defaultUnits.first;
     return _EditableItem(
-      name: r.name ?? '未知物品',
+      name: r.name ?? S(AppLang.zh).commonUnknownItem,
       brand: r.brand ?? '',
       category: category,
       quantity: r.quantity ?? 1,
       unit: unit,
       location: AppConstants.defaultLocationForCategory(category),
+      imagePath: imagePath,
       price: r.price,
       needsCategoryReview: r.category == null,
       needsUnitReview: r.unit == null,

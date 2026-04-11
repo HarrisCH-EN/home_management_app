@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
+import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/services/glm_vision_service.dart';
 import 'package:home_management_app/core/theme/app_theme.dart';
 import 'package:home_management_app/data/providers/auth_providers.dart';
@@ -141,9 +142,10 @@ class App extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    final s = S(ref.watch(l10nProvider));
 
     return MaterialApp.router(
-      title: AppConstants.appName,
+      title: s.appTitle,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       routerConfig: router,
@@ -151,11 +153,12 @@ class App extends ConsumerWidget {
   }
 }
 
-class _RouteErrorScreen extends StatelessWidget {
+class _RouteErrorScreen extends ConsumerWidget {
   const _RouteErrorScreen();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S(ref.watch(l10nProvider));
     return Scaffold(
       body: Center(
         child: Column(
@@ -163,11 +166,11 @@ class _RouteErrorScreen extends StatelessWidget {
           children: [
             const Icon(Icons.error_outline, size: 48),
             const SizedBox(height: 12),
-            const Text('Invalid route data'),
+            Text(s.commonInvalidRouteData),
             const SizedBox(height: 12),
             ElevatedButton(
               onPressed: () => context.go(AppRoutes.home),
-              child: const Text('Go home'),
+              child: Text(s.commonGoHome),
             ),
           ],
         ),

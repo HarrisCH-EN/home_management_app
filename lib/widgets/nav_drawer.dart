@@ -93,7 +93,7 @@ class NavDrawer extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'The Curator',
+                    l10n.profileHeadOfHouse,
                     style: TextStyle(
                       fontFamily: AppTextStyles.headlineFont,
                       fontFamilyFallback: AppTextStyles.headlineFontFallback,
@@ -105,7 +105,7 @@ class NavDrawer extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Eleanor Vance',
+                    l10n.appTitle,
                     style: TextStyle(
                       fontFamily: AppTextStyles.bodyFont,
                       fontFamilyFallback: AppTextStyles.bodyFontFallback,
@@ -123,7 +123,7 @@ class NavDrawer extends ConsumerWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'Archive Est. 2024',
+                        l10n.drawerHouseholdLedger,
                         style: TextStyle(
                           fontFamily: AppTextStyles.bodyFont,
                           fontFamilyFallback: AppTextStyles.bodyFontFallback,
@@ -162,8 +162,8 @@ class NavDrawer extends ConsumerWidget {
               onTap: () {
                 Navigator.of(context).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('数据已导出'),
+                  SnackBar(
+                    content: Text(l10n.commonExportedData),
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
@@ -175,8 +175,8 @@ class NavDrawer extends ConsumerWidget {
               onTap: () {
                 Navigator.of(context).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('备份记录已更新'),
+                  SnackBar(
+                    content: Text(l10n.commonBackupUpdated),
                     behavior: SnackBarBehavior.floating,
                   ),
                 );

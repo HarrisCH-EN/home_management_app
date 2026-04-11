@@ -33,7 +33,7 @@ class FamilyState {
     final family = repo.getFamily();
     final membersData = repo.getMembers();
     return FamilyState(
-      familyName: family?.name ?? 'Unknown Family',
+      familyName: family?.name ?? S(AppLang.zh).commonUnknownFamily,
       inviteCode: repo.getInviteCode(),
       members: membersData
           .map(
@@ -290,6 +290,7 @@ class FamilyScreen extends ConsumerWidget {
                       member: member,
                       isCurrentUser: member.userId == currentUserId,
                       youLabel: s.familyYou,
+                      roleLabel: s.role(member.role),
                       onRemove: () => _confirmRemove(context, ref, member),
                     ),
                   );
@@ -305,7 +306,7 @@ class FamilyScreen extends ConsumerWidget {
   void _showAddMemberDialog(BuildContext context, WidgetRef ref) {
     final s = S(ref.read(l10nProvider));
     final nameController = TextEditingController();
-    final roleController = TextEditingController(text: s.familyRoleMember);
+    String selectedRole = 'member';
 
     showDialog(
       context: context,
@@ -324,23 +325,23 @@ class FamilyScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              initialValue: s.familyRoleMember,
+              initialValue: 'member',
               decoration: InputDecoration(labelText: s.familyRole),
               items: [
                 DropdownMenuItem(
-                  value: s.familyRoleMember,
+                  value: 'member',
                   child: Text(s.familyRoleMember),
                 ),
                 DropdownMenuItem(
-                  value: s.familyRoleCoCurating,
+                  value: 'co_curator',
                   child: Text(s.familyRoleCoCurating),
                 ),
                 DropdownMenuItem(
-                  value: s.familyRoleViewer,
+                  value: 'viewer',
                   child: Text(s.familyRoleViewer),
                 ),
               ],
-              onChanged: (v) => roleController.text = v ?? s.familyRoleMember,
+              onChanged: (v) => selectedRole = v ?? 'member',
             ),
           ],
         ),
@@ -354,7 +355,7 @@ class FamilyScreen extends ConsumerWidget {
               if (nameController.text.isNotEmpty) {
                 ref
                     .read(familyStateProvider.notifier)
-                    .addMember(nameController.text, roleController.text);
+                    .addMember(nameController.text, selectedRole);
                 Navigator.of(context).pop();
               }
             },
@@ -404,12 +405,14 @@ class _MemberCard extends StatelessWidget {
   final FamilyMember member;
   final bool isCurrentUser;
   final String youLabel;
+  final String roleLabel;
   final VoidCallback onRemove;
 
   const _MemberCard({
     required this.member,
     required this.isCurrentUser,
     required this.youLabel,
+    required this.roleLabel,
     required this.onRemove,
   });
 
@@ -497,7 +500,7 @@ class _MemberCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  member.role,
+                  roleLabel,
                   style: TextStyle(
                     fontFamily: AppTextStyles.bodyFont,
                     fontFamilyFallback: AppTextStyles.bodyFontFallback,

@@ -52,6 +52,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   Item? get _editingItem => widget.item ?? _loadedItem;
 
   Future<void> _pickImage() async {
+    final s = S(ref.read(l10nProvider));
     final mode = await showModalBottomSheet<int>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -60,14 +61,14 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.camera_alt, color: AppColors.primary),
-              title: const Text('物品拍照'),
-              subtitle: const Text('拍摄实物自动识别'),
+              title: Text(s.addItemImportObjectTitle),
+              subtitle: Text(s.addItemImportObjectHint),
               onTap: () => Navigator.pop(ctx, 0),
             ),
             ListTile(
               leading: const Icon(Icons.receipt_long, color: AppColors.primary),
-              title: const Text('订单截图'),
-              subtitle: const Text('电商订单截图自动识别'),
+              title: Text(s.addItemImportOrderTitle),
+              subtitle: Text(s.addItemImportOrderHint),
               onTap: () => Navigator.pop(ctx, 1),
             ),
             ListTile(
@@ -75,8 +76,8 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                 Icons.shopping_cart,
                 color: AppColors.primary,
               ),
-              title: const Text('购物小票'),
-              subtitle: const Text('购物小票/收据自动识别'),
+              title: Text(s.addItemImportReceiptTitle),
+              subtitle: Text(s.addItemImportReceiptHint),
               onTap: () => Navigator.pop(ctx, 2),
             ),
             ListTile(
@@ -84,8 +85,8 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                 Icons.photo_library,
                 color: AppColors.primary,
               ),
-              title: const Text('从相册选择'),
-              subtitle: const Text('从相册选择图片识别'),
+              title: Text(s.addItemImportGalleryTitle),
+              subtitle: Text(s.addItemImportGalleryHint),
               onTap: () => Navigator.pop(ctx, 3),
             ),
           ],
@@ -100,6 +101,10 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: source, maxWidth: 800);
     if (picked == null) return;
+
+    setState(() {
+      _pickedImagePath = picked.path;
+    });
 
     if (!mounted) return;
     context.push(
@@ -276,7 +281,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
+            content: Text(s.commonErrorWithDetails(e)),
             backgroundColor: AppColors.tertiary,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(

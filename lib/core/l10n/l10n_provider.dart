@@ -32,7 +32,22 @@ class S {
 
   bool get isZh => lang == AppLang.zh;
 
-  // ── Bottom Nav ──────────────────────────────────────
+  // ── Common ──────────────────────────────────────────
+  String get appTitle => isZh ? '传世档案' : 'The Heirloom Archive';
+  String get commonSave => isZh ? '保存' : 'Save';
+  String get commonEdit => isZh ? '编辑' : 'Edit';
+  String get commonOk => isZh ? '确定' : 'OK';
+  String get commonPrice => isZh ? '价格' : 'Price';
+  String get commonUnitPrice => isZh ? '单价' : 'Unit Price';
+  String get commonError => isZh ? '出错了' : 'Something went wrong';
+  String commonErrorWithDetails(Object error) => isZh ? '出错了：$error' : 'Error: $error';
+  String get commonUnknownFamily => isZh ? '未知家庭' : 'Unknown Family';
+  String get commonUnknownItem => isZh ? '未知物品' : 'Unknown Item';
+  String get commonUpdatedAvatar => isZh ? '头像已更新' : 'Avatar updated';
+  String get commonExportedData => isZh ? '数据已导出' : 'Data exported';
+  String get commonBackupUpdated => isZh ? '备份记录已更新' : 'Backup history updated';
+  String get commonInvalidRouteData => isZh ? '路由数据无效' : 'Invalid route data';
+  String get commonGoHome => isZh ? '返回首页' : 'Go home';
   String get navHome => isZh ? '首页' : 'HOME';
   String get navInventory => isZh ? '库存' : 'INVENTORY';
   String get navExplore => isZh ? '探索' : 'EXPLORE';
@@ -79,11 +94,13 @@ class S {
   String get batchSaveAndContinue => isZh ? '保存并继续导入' : 'Save & Continue';
   String get batchSaveAndViewInventory => isZh ? '保存并查看库存' : 'Save & View Inventory';
   String get addItemName => isZh ? '物品名称' : 'Item Name';
+  String get addItemBrand => isZh ? '品牌' : 'Brand';
   String get addItemNameHint => isZh ? '例如：野花蜂蜜' : 'e.g. Wildflower Honey';
   String get addItemCategory => isZh ? '分类' : 'Category';
   String get addItemLocation => isZh ? '存放位置' : 'Storage Location';
   String get addItemQuantity => isZh ? '数量' : 'Quantity';
   String get addItemUnit => isZh ? '单位' : 'Unit';
+  String get addItemSubcategory => isZh ? '子分类' : 'Subcategory';
   String get addItemProducedOn => isZh ? '生产日期' : 'Produced On';
   String get addItemExpiresBy => isZh ? '过期日期' : 'Expires By';
   String get addItemSelectDate => isZh ? '选择日期' : 'Select date';
@@ -101,6 +118,31 @@ class S {
   String addItemUpdated(String name) =>
       isZh ? '$name 更新成功！' : '$name updated successfully!';
   String get addItemSaving => isZh ? '保存中...' : 'Saving...';
+  String get addItemImportObjectTitle => isZh ? '物品拍照' : 'Item Photo';
+  String get addItemImportObjectHint => isZh ? '拍摄实物自动识别' : 'Recognize items from a photo';
+  String get addItemImportOrderTitle => isZh ? '订单截图' : 'Order Screenshot';
+  String get addItemImportOrderHint => isZh ? '电商订单截图自动识别' : 'Recognize items from an order screenshot';
+  String get addItemImportReceiptTitle => isZh ? '购物小票' : 'Receipt';
+  String get addItemImportReceiptHint => isZh ? '购物小票/收据自动识别' : 'Recognize items from a receipt';
+  String get addItemImportGalleryTitle => isZh ? '从相册选择' : 'Choose from Gallery';
+  String get addItemImportGalleryHint => isZh ? '从相册选择图片识别' : 'Recognize items from a gallery image';
+  String get batchReviewLoading => isZh ? 'AI 识别中...' : 'AI is recognizing...';
+  String batchReviewTitle(int count) =>
+      isZh ? '识别结果（$count 件物品）' : 'Recognition Results ($count items)';
+  String get batchReviewEmpty => isZh ? '未识别到物品' : 'No items recognized';
+  String get batchReviewBulkLocation => isZh ? '全部位置' : 'All Locations';
+  String get batchReviewBulkUnit => isZh ? '全部单位' : 'All Units';
+  String get batchReviewResolvePending =>
+      isZh ? '请先处理所有待确认项' : 'Please resolve all pending items first';
+  String batchReviewSaved(int count) =>
+      isZh ? '已保存 $count 件物品' : '$count items saved';
+  String get batchReviewReviewCategory =>
+      isZh ? '需要确认分类' : 'Review category';
+  String get batchReviewReviewUnit =>
+      isZh ? '需要确认单位' : 'Review unit';
+  String get batchReviewReviewCategoryAndUnit =>
+      isZh ? '需要确认分类和单位' : 'Review category and unit';
+  String get statsRecommendationAction => isZh ? '应用建议' : 'Apply Recommendation';
 
   // Units
   String get unitUnits => isZh ? '件' : 'units';
@@ -171,6 +213,8 @@ class S {
       isZh ? '当前需求' : 'Current Requirements';
   String get shoppingProcuredArchived => isZh ? '已采购归档' : 'Procured & Archived';
   String get shoppingQty => isZh ? '数量' : 'Qty';
+  String get shoppingArchivedThisMonth =>
+      isZh ? '较上月 62%' : 'vs 62% last month';
 
   // ── Explore ─────────────────────────────────────────
   String get exploreTitle => isZh ? '传世档案' : 'The Heirloom Archive';
@@ -272,13 +316,15 @@ class S {
   String get profileStatistics => isZh ? '月度统计' : 'Monthly Statistics';
   String get profileLanguage => isZh ? '语言' : 'Language';
   String get profileLanguageZh => isZh ? '中文' : 'Chinese';
-  String get profileLanguageEn => isZh ? 'English' : 'English';
+  String get profileLanguageEn => isZh ? '英语' : 'English';
   String get profileSelectLanguage => isZh ? '选择语言' : 'Select Language';
   String get profileSignOut => isZh ? '退出登录' : 'Sign Out';
   String get profileSignOutConfirm =>
       isZh ? '确定要退出登录吗？' : 'Are you sure you want to sign out?';
   String get profileCancel => isZh ? '取消' : 'Cancel';
   String get profileSignOutAction => isZh ? '退出' : 'Sign Out';
+  String get profileArchivistSince =>
+      isZh ? '档案管理员 · 自 2023 年起' : 'Archivist since 2023';
 
   // ── Family ──────────────────────────────────────────
   String get familyTitle => isZh ? '家族档案' : 'Family Archive';
@@ -298,6 +344,25 @@ class S {
   String familyRemoveConfirm(String name) =>
       isZh ? '确定移除 $name 吗？' : 'Remove $name from the family?';
   String get familyRemove => isZh ? '移除' : 'Remove';
+  String role(String value) {
+    switch (value) {
+      case 'member':
+      case '成员':
+      case 'Member':
+        return familyRoleMember;
+      case 'co_curator':
+      case 'co-curator':
+      case '共同策展人':
+      case 'Co-Curator':
+        return familyRoleCoCurating;
+      case 'viewer':
+      case '访客':
+      case 'Viewer':
+        return familyRoleViewer;
+      default:
+        return value;
+    }
+  }
 
   // ── Login ───────────────────────────────────────────
   String get loginTitle => isZh ? '传世档案' : 'The Heirloom Archive';
@@ -332,6 +397,9 @@ class S {
   String get statsEfficiencyLeakage => isZh ? '效率损失' : 'Efficiency Leakage';
   String get statsExpiredItems => isZh ? '过期物品' : 'Expired Items';
   String get statsMoneyLost => isZh ? '损失金额' : 'Money Lost';
+  String get statsMonthlySpendValue => isZh ? '¥1,280' : '¥1,280';
+  String get statsWasteReductionValue => '85%';
+  String get statsMoneyLostValue => isZh ? '¥42.15' : r'$42.15';
   String get statsRecommendation => isZh ? '策展人建议' : "Curator's Recommendation";
   String get statsRecommendationText => isZh
       ? '根据您的库存模式，考虑将乳制品的最大库存减少 20%，以减少过期浪费。'
@@ -354,6 +422,7 @@ class S {
   String get cardAddedBy => isZh ? '添加者' : 'Added by';
   String get cardStock => isZh ? '库存' : 'Stock';
   String get cardExpires => isZh ? '过期' : 'Expires';
+  String get cardPrice => isZh ? '价格' : 'Price';
 
   // ── Categories (used in filters) ────────────────────
   String category(String cat) {
@@ -385,6 +454,34 @@ class S {
         return isZh ? '化妆品' : 'Cosmetics';
       default:
         return cat;
+    }
+  }
+
+  // ── Locations ───────────────────────────────────────
+  String unit(String value) {
+    switch (value) {
+      case 'units':
+        return unitUnits;
+      case 'jars':
+        return unitJars;
+      case 'bottles':
+        return unitBottles;
+      case 'packs':
+        return unitPacks;
+      case 'liters':
+        return unitLiters;
+      case 'kg':
+        return unitKg;
+      case 'tablets':
+        return unitTablets;
+      case 'bags':
+        return unitBags;
+      case 'boxes':
+        return unitBoxes;
+      case 'cans':
+        return unitCans;
+      default:
+        return value;
     }
   }
 

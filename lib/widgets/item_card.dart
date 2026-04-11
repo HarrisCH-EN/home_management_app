@@ -166,7 +166,7 @@ class ItemCard extends ConsumerWidget {
             _ProgressSection(
               label: l10n.cardStock,
               value: item.stockPercentage,
-              detail: '${item.quantity}/${item.maxQuantity} ${item.unit}',
+              detail: '${item.quantity}/${item.maxQuantity} ${l10n.unit(item.unit)}',
             ),
             const SizedBox(height: 16),
             _ProgressSection(
@@ -238,18 +238,19 @@ class _StatusBadge extends StatelessWidget {
   }
 }
 
-class _PriceLine extends StatelessWidget {
+class _PriceLine extends ConsumerWidget {
   final double price;
 
   const _PriceLine({required this.price});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = S(ref.watch(l10nProvider));
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
-          'Price',
+          l10n.cardPrice,
           style: TextStyle(
             fontFamily: AppTextStyles.bodyFont,
             fontFamilyFallback: AppTextStyles.bodyFontFallback,

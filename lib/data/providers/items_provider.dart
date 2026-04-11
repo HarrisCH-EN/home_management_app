@@ -126,6 +126,7 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
             unit: item.unit,
             price: item.price ?? base.price,
             brand: item.brand.isNotEmpty ? item.brand : base.brand,
+            imageUrl: item.imageUrl ?? base.imageUrl,
           );
         } else {
           pendingByKey[key] = item.copyWith(

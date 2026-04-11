@@ -77,7 +77,7 @@ class StatisticsScreen extends ConsumerWidget {
                     Expanded(
                       child: _BentoCard(
                         label: s.statsMonthlySpend,
-                        value: '¥1,280',
+                        value: s.statsMonthlySpendValue,
                         icon: Icons.payments_outlined,
                         accentColor: AppColors.primary,
                       ),
@@ -140,7 +140,7 @@ class StatisticsScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '85%',
+                                  s.statsWasteReductionValue,
                                   style: TextStyle(
                                     fontFamily: AppTextStyles.headlineFont,
                                     fontFamilyFallback:
@@ -152,7 +152,7 @@ class StatisticsScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'vs 62% last month',
+                                  s.shoppingArchivedThisMonth,
                                   style: TextStyle(
                                     fontFamily: AppTextStyles.bodyFont,
                                     fontFamilyFallback:
@@ -207,7 +207,9 @@ class StatisticsScreen extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: CustomPaint(
-                    painter: _TrendChartPainter(),
+                    painter: _TrendChartPainter(
+                      monthLabels: List.generate(7, (index) => s.monthName(index + 1)),
+                    ),
                     size: const Size(double.infinity, 148),
                   ),
                 ),
@@ -309,7 +311,7 @@ class StatisticsScreen extends ConsumerWidget {
                           Expanded(
                             child: _LeakageStat(
                               label: s.statsMoneyLost,
-                              value: r'$42.15',
+                              value: s.statsMoneyLostValue,
                             ),
                           ),
                         ],
@@ -318,8 +320,8 @@ class StatisticsScreen extends ConsumerWidget {
                       GestureDetector(
                         onTap: () {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('功能开发中'),
+                            SnackBar(
+                              content: Text(s.detailComingSoonMsg),
                               behavior: SnackBarBehavior.floating,
                             ),
                           );
@@ -434,8 +436,8 @@ class StatisticsScreen extends ConsumerWidget {
                       GestureDetector(
                         onTap: () {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('功能开发中'),
+                            SnackBar(
+                              content: Text(s.detailComingSoonMsg),
                               behavior: SnackBarBehavior.floating,
                             ),
                           );
@@ -449,7 +451,7 @@ class StatisticsScreen extends ConsumerWidget {
                           ),
                           child: Center(
                             child: Text(
-                              s.addItemCommit,
+                              s.statsRecommendationAction,
                               style: TextStyle(
                                 fontFamily: AppTextStyles.bodyFont,
                                 fontFamilyFallback:
@@ -706,6 +708,10 @@ class _CircularProgressPainter extends CustomPainter {
 }
 
 class _TrendChartPainter extends CustomPainter {
+  final List<String> monthLabels;
+
+  _TrendChartPainter({required this.monthLabels});
+
   @override
   void paint(Canvas canvas, Size size) {
     final points = [
@@ -757,11 +763,10 @@ class _TrendChartPainter extends CustomPainter {
       canvas.drawCircle(point, 2, Paint()..color = AppColors.surface);
     }
 
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'];
-    for (int i = 0; i < months.length; i++) {
+    for (int i = 0; i < monthLabels.length; i++) {
       final tp = TextPainter(
         text: TextSpan(
-          text: months[i],
+          text: monthLabels[i],
           style: TextStyle(
             fontFamily: AppTextStyles.bodyFont,
             fontFamilyFallback: AppTextStyles.bodyFontFallback,

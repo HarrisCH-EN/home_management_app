@@ -254,7 +254,7 @@ class ItemDetailScreen extends ConsumerWidget {
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
-                                    'ID: ${item.itemId.substring(0, 6)}',
+                                    '${item.itemId.substring(0, 6)}',
                                     style: TextStyle(
                                       fontFamily: AppTextStyles.bodyFont,
                                       fontFamilyFallback:
@@ -456,7 +456,7 @@ class ItemDetailScreen extends ConsumerWidget {
                               child: _StatCard(
                                 title: s.detailStockLevel,
                                 value:
-                                    '${item.quantity}/${item.maxQuantity} ${item.unit}',
+                                    '${item.quantity}/${item.maxQuantity} ${s.unit(item.unit)}',
                                 progress: item.stockPercentage,
                               ),
                             ),
@@ -475,7 +475,7 @@ class ItemDetailScreen extends ConsumerWidget {
                         if (item.price != null) ...[
                           const SizedBox(height: 12),
                           _StatCardNoProgress(
-                            title: 'Price',
+                            title: s.commonPrice,
                             value: '¥${item.price!.toStringAsFixed(2)}',
                           ),
                         ],
@@ -548,7 +548,7 @@ class ItemDetailScreen extends ConsumerWidget {
                                   ),
                                 ),
                                 Text(
-                                  '${s.detailAdded} ${_formatDate(item.createdAt)}',
+                                  '${s.detailAdded} ${s.formatDate(item.createdAt)}',
                                   style: TextStyle(
                                     fontFamily: AppTextStyles.bodyFont,
                                     fontFamilyFallback:
@@ -589,21 +589,21 @@ class ItemDetailScreen extends ConsumerWidget {
                         icon: Icons.add_circle,
                         iconColor: AppColors.secondary,
                         action: s.detailViewItemRegistered,
-                        date: _formatDate(item.createdAt),
+                        date: s.formatDate(item.createdAt),
                         location: s.location(item.location),
                       ),
                       _HistoryEntry(
                         icon: Icons.visibility,
                         iconColor: AppColors.primary,
                         action: s.detailStockChecked,
-                        date: _formatDate(item.updatedAt),
+                        date: s.formatDate(item.updatedAt),
                         location: s.location(item.location),
                       ),
                       _HistoryEntry(
                         icon: Icons.edit,
                         iconColor: AppColors.tertiary,
                         action: s.detailDetailsUpdated,
-                        date: _formatDate(item.updatedAt),
+                        date: s.formatDate(item.updatedAt),
                         location: s.location(item.location),
                       ),
                       TextButton(
@@ -617,28 +617,10 @@ class ItemDetailScreen extends ConsumerWidget {
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Error: $e')),
+          error: (e, _) => Center(child: Text(s.commonErrorWithDetails(e))),
         ),
       ),
     );
-  }
-
-  String _formatDate(DateTime date) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
   void _showComingSoon(BuildContext context, S s) {
@@ -651,7 +633,7 @@ class ItemDetailScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('OK'),
+            child: Text(s.commonOk),
           ),
         ],
       ),
@@ -673,7 +655,7 @@ class _StatGrid extends StatelessWidget {
           children: [
             _StatItem(
               label: s.addItemQuantity,
-              value: '${item.quantity} ${item.unit}',
+              value: '${item.quantity} ${s.unit(item.unit)}',
             ),
             const SizedBox(width: 8),
             _StatItem(
@@ -693,31 +675,13 @@ class _StatGrid extends StatelessWidget {
             _StatItem(
               label: s.homeExpires,
               value: item.expireDate != null
-                  ? _formatDate(item.expireDate)
+                  ? s.formatDateShort(item.expireDate!)
                   : s.detailNoExpiry,
             ),
           ],
         ),
       ],
     );
-  }
-
-  static String _formatDate(DateTime date) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${date.day} ${months[date.month - 1]}';
   }
 }
 

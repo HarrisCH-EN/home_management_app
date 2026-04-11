@@ -38,7 +38,7 @@ class ProfileScreen extends ConsumerWidget {
                         const DrawerMenuButton(),
                         const SizedBox(width: 8),
                         Text(
-                          'Pantry Archive',
+                          s.appTitle,
                           style: TextStyle(
                             fontFamily: AppTextStyles.headlineFont,
                             fontFamilyFallback: const ['NotoSansSC'],
@@ -111,7 +111,7 @@ class ProfileScreen extends ConsumerWidget {
                               if (picked != null && context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: const Text('头像已更新'),
+                                    content: Text(s.commonUpdatedAvatar),
                                     backgroundColor: AppColors.secondary,
                                     behavior: SnackBarBehavior.floating,
                                     shape: RoundedRectangleBorder(
@@ -168,7 +168,7 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Archivist since 2023',
+                      s.profileArchivistSince,
                       style: TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
                         fontFamilyFallback: const ['NotoSansSC'],
@@ -438,9 +438,9 @@ class ProfileScreen extends ConsumerWidget {
                                 title: Text(s.profileThemeLight),
                                 onTap: () => Navigator.pop(ctx),
                               ),
-                              const ListTile(
-                                leading: Icon(Icons.dark_mode),
-                                title: Text('Dark'),
+                              ListTile(
+                                leading: const Icon(Icons.dark_mode),
+                                title: Text(s.profileTheme),
                               ),
                             ],
                           ),
@@ -480,8 +480,8 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                       child: Text(
                         ref.watch(l10nProvider) == AppLang.zh
-                            ? '中文'
-                            : 'English',
+                            ? s.profileLanguageZh
+                            : s.profileLanguageEn,
                         style: const TextStyle(
                           fontFamily: AppTextStyles.bodyFont,
                           fontFamilyFallback: ['NotoSansSC'],
@@ -520,9 +520,9 @@ class ProfileScreen extends ConsumerWidget {
                                           color: AppColors.primary,
                                         )
                                       : const SizedBox(width: 24),
-                                  title: const Text(
-                                    '中文',
-                                    style: TextStyle(
+                                  title: Text(
+                                    s.profileLanguageZh,
+                                    style: const TextStyle(
                                       fontFamilyFallback: ['NotoSansSC'],
                                     ),
                                   ),
@@ -540,7 +540,7 @@ class ProfileScreen extends ConsumerWidget {
                                           color: AppColors.primary,
                                         )
                                       : const SizedBox(width: 24),
-                                  title: const Text('English'),
+                                  title: Text(s.profileLanguageEn),
                                   onTap: () {
                                     ref
                                         .read(l10nProvider.notifier)
