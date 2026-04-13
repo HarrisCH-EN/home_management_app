@@ -15,11 +15,33 @@ class AppProgressBar extends StatelessWidget {
     this.backgroundColor,
   });
 
-  Color _getColor() {
-    if (color != null) return color!;
-    if (value > 0.5) return AppColors.secondary;
-    if (value > 0.25) return AppColors.secondaryContainer;
-    return AppColors.tertiary;
+  /// Returns the solid color (gradient end) for a given value.
+  /// Useful for matching text color to progress bar state.
+  static Color getColorForValue(double value) {
+    if (value > 0.5) return AppColors.progressGoodEnd;
+    if (value > 0.25) return AppColors.progressWarningEnd;
+    return AppColors.progressCriticalEnd;
+  }
+
+  LinearGradient _getGradient() {
+    if (color != null) {
+      return LinearGradient(
+        colors: [color!.withValues(alpha: 0.7), color!],
+      );
+    }
+    if (value > 0.5) {
+      return const LinearGradient(
+        colors: [AppColors.progressGoodStart, AppColors.progressGoodEnd],
+      );
+    }
+    if (value > 0.25) {
+      return const LinearGradient(
+        colors: [AppColors.progressWarningStart, AppColors.progressWarningEnd],
+      );
+    }
+    return const LinearGradient(
+      colors: [AppColors.progressCriticalStart, AppColors.progressCriticalEnd],
+    );
   }
 
   @override
@@ -36,7 +58,7 @@ class AppProgressBar extends StatelessWidget {
         widthFactor: value.clamp(0.0, 1.0),
         child: Container(
           decoration: BoxDecoration(
-            color: _getColor(),
+            gradient: _getGradient(),
             borderRadius: BorderRadius.circular(height / 2),
           ),
         ),

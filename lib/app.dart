@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,7 +20,7 @@ import 'package:home_management_app/features/profile/screens/profile_screen.dart
 import 'package:home_management_app/features/shopping/screens/shopping_screen.dart';
 import 'package:home_management_app/features/statistics/screens/statistics_screen.dart';
 import 'package:home_management_app/widgets/bottom_nav.dart';
-import 'package:home_management_app/widgets/nav_drawer.dart';
+import 'package:home_management_app/widgets/swipe_back_wrapper.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
@@ -67,21 +68,21 @@ final routerProvider = Provider<GoRouter>((ref) {
     GoRoute(
       path: AppRoutes.search,
       pageBuilder: (context, state) =>
-          MaterialPage(child: const HomeSearchScreen()),
+          CupertinoPage(child: const SwipeBackWrapper(child: HomeSearchScreen())),
     ),
     GoRoute(
       path: AppRoutes.itemDetail,
       pageBuilder: (context, state) {
         final itemId = state.pathParameters['itemId'] ?? '';
-        return MaterialPage(child: ItemDetailScreen(itemId: itemId));
+        return CupertinoPage(child: SwipeBackWrapper(child: ItemDetailScreen(itemId: itemId)));
       },
     ),
     GoRoute(
       path: AppRoutes.addItem,
       pageBuilder: (context, state) {
         final autoStartImport = state.uri.queryParameters['import'] == '1';
-        return MaterialPage(
-          child: AddItemScreen(autoStartImport: autoStartImport),
+        return CupertinoPage(
+          child: SwipeBackWrapper(child: AddItemScreen(autoStartImport: autoStartImport)),
         );
       },
     ),
@@ -89,7 +90,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       path: AppRoutes.editItem,
       pageBuilder: (context, state) {
         final itemId = state.pathParameters['itemId'] ?? '';
-        return MaterialPage(child: AddItemScreen(itemId: itemId));
+        return CupertinoPage(child: SwipeBackWrapper(child: AddItemScreen(itemId: itemId)));
       },
     ),
     GoRoute(
@@ -97,12 +98,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       pageBuilder: (context, state) {
         final extra = state.extra;
         if (extra is! Map<String, dynamic>) {
-          return const MaterialPage(child: _RouteErrorScreen());
+          return const CupertinoPage(child: _RouteErrorScreen());
         }
 
         final imagePath = extra['imagePath'];
         if (imagePath is! String || imagePath.isEmpty) {
-          return const MaterialPage(child: _RouteErrorScreen());
+          return const CupertinoPage(child: _RouteErrorScreen());
         }
 
         final scanIndex = extra['scanMode'];
@@ -110,25 +111,25 @@ final routerProvider = Provider<GoRouter>((ref) {
             ? ScanMode.values[scanIndex]
             : ScanMode.object;
 
-        return MaterialPage(
-          child: BatchReviewScreen(imagePath: imagePath, scanMode: scanMode),
+        return CupertinoPage(
+          child: SwipeBackWrapper(child: BatchReviewScreen(imagePath: imagePath, scanMode: scanMode)),
         );
       },
     ),
     GoRoute(
       path: AppRoutes.statistics,
       pageBuilder: (context, state) =>
-          MaterialPage(child: const StatisticsScreen()),
+          CupertinoPage(child: const SwipeBackWrapper(child: StatisticsScreen())),
     ),
     GoRoute(
       path: AppRoutes.storagePresets,
       pageBuilder: (context, state) =>
-          MaterialPage(child: const StoragePresetsScreen()),
+          CupertinoPage(child: const SwipeBackWrapper(child: StoragePresetsScreen())),
     ),
     GoRoute(
       path: '/family',
       pageBuilder: (context, state) =>
-          MaterialPage(child: const FamilyScreen()),
+          CupertinoPage(child: const SwipeBackWrapper(child: FamilyScreen())),
     ),
   ],
     redirect: (context, state) {
@@ -190,21 +191,14 @@ class _RouteErrorScreen extends ConsumerWidget {
   }
 }
 
-class _MainShell extends StatefulWidget {
+class _MainShell extends StatelessWidget {
   final Widget child;
   final GoRouterState state;
 
   const _MainShell({required this.child, required this.state});
 
-  @override
-  State<_MainShell> createState() => _MainShellState();
-}
-
-class _MainShellState extends State<_MainShell> {
-  final _scaffoldKey = GlobalKey<ScaffoldState>();
-
   int get _currentIndex {
-    final location = widget.state.uri.path;
+    final location = state.uri.path;
     if (location == AppRoutes.home || location == '/') return 0;
     if (location == AppRoutes.inventory) return 1;
     if (location == AppRoutes.explore) return 2;
@@ -213,20 +207,11 @@ class _MainShellState extends State<_MainShell> {
     return 0;
   }
 
-  void _openDrawer() {
-    _scaffoldKey.currentState?.openDrawer();
-  }
-
   @override
   Widget build(BuildContext context) {
-    return MainShellScope(
-      openDrawer: _openDrawer,
-      child: Scaffold(
-        key: _scaffoldKey,
-        drawer: NavDrawer(currentPath: widget.state.uri.path),
-        body: widget.child,
-        bottomNavigationBar: AppBottomNav(currentIndex: _currentIndex),
-      ),
+    return Scaffold(
+      body: child,
+      bottomNavigationBar: AppBottomNav(currentIndex: _currentIndex),
     );
   }
 }

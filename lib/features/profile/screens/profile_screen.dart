@@ -11,7 +11,6 @@ import 'package:home_management_app/data/providers/session_providers.dart';
 import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/repositories/import_preferences_repository.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:home_management_app/widgets/nav_drawer.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -32,47 +31,16 @@ class ProfileScreen extends ConsumerWidget {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        const DrawerMenuButton(),
-                        const SizedBox(width: 8),
-                        Text(
-                          s.appTitle,
-                          style: TextStyle(
-                            fontFamily: AppTextStyles.headlineFont,
-                            fontFamilyFallback: const ['NotoSansSC'],
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
-                            fontStyle: FontStyle.italic,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    GestureDetector(
-                      onTap: () => context.go(AppRoutes.profile),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceContainerHighest,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppColors.primary.withValues(alpha: 0.1),
-                            width: 2,
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.person,
-                          size: 20,
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  s.appTitle,
+                  style: TextStyle(
+                    fontFamily: AppTextStyles.headlineFont,
+                    fontFamilyFallback: const ['NotoSansSC'],
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    fontStyle: FontStyle.italic,
+                    color: AppColors.primary,
+                  ),
                 ),
               ),
             ),
@@ -258,7 +226,7 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 12),
                       GestureDetector(
-                        onTap: () => context.go('/family'),
+                        onTap: () => context.push('/family'),
                         child: Container(
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(vertical: 12),
@@ -341,7 +309,7 @@ class ProfileScreen extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
                 child: Text(
-                  s.profileTools,
+                  s.profileDataTools,
                   style: TextStyle(
                     fontFamily: AppTextStyles.headlineFont,
                     fontFamilyFallback: const ['NotoSansSC'],
@@ -354,9 +322,22 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 100),
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
+                  _ProfileToolItem(
+                    icon: Icons.bar_chart,
+                    title: s.profileStatistics,
+                    onTap: () => context.push(AppRoutes.statistics),
+                  ),
+                  const SizedBox(height: 8),
+                  _ProfileToolItem(
+                    icon: Icons.tune,
+                    title: s.profileStoragePresets,
+                    subtitle: s.profileStoragePresetsHint,
+                    onTap: () => context.push(AppRoutes.storagePresets),
+                  ),
+                  const SizedBox(height: 8),
                   _ProfileToolItem(
                     icon: Icons.upload_file,
                     title: s.profileExportData,
@@ -392,7 +373,29 @@ class ProfileScreen extends ConsumerWidget {
                       );
                     },
                   ),
-                  const SizedBox(height: 8),
+                ]),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
+                child: Text(
+                  s.profileAppSettings,
+                  style: TextStyle(
+                    fontFamily: AppTextStyles.headlineFont,
+                    fontFamilyFallback: const ['NotoSansSC'],
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    fontStyle: FontStyle.italic,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 100),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate([
                   _ProfileToolItem(
                     icon: Icons.palette_outlined,
                     title: s.profileTheme,
@@ -556,19 +559,6 @@ class ProfileScreen extends ConsumerWidget {
                         },
                       );
                     },
-                  ),
-                  const SizedBox(height: 8),
-                  _ProfileToolItem(
-                    icon: Icons.tune,
-                    title: s.profileStoragePresets,
-                    subtitle: s.profileStoragePresetsHint,
-                    onTap: () => context.go(AppRoutes.storagePresets),
-                  ),
-                  const SizedBox(height: 8),
-                  _ProfileToolItem(
-                    icon: Icons.bar_chart,
-                    title: s.profileStatistics,
-                    onTap: () => context.go(AppRoutes.statistics),
                   ),
                   const SizedBox(height: 16),
                   GestureDetector(

@@ -61,4 +61,12 @@ class AppColors {
   static const Color shadow = Color(0xFF1C1C17);
 
   static const Color surfaceTint = Color(0xFF77574D);
+
+  // Progress bar gradient colors
+  static const Color progressGoodStart = Color(0xFF7A9A48);
+  static const Color progressGoodEnd = Color(0xFF546435);
+  static const Color progressWarningStart = Color(0xFFD4A528);
+  static const Color progressWarningEnd = Color(0xFFB8860B);
+  static const Color progressCriticalStart = Color(0xFFD44040);
+  static const Color progressCriticalEnd = Color(0xFFBA1A1A);
 }

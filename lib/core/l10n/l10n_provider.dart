@@ -64,8 +64,10 @@ class S {
   String get homeAddItem => isZh ? '手动添加' : 'Manual Add';
   String get homeSoonExpire => isZh ? '即将过期' : 'Soon to Expire';
   String get homeLowStock => isZh ? '库存不足' : 'Low Stock';
-  String get homeRecentlyAdded => isZh ? '最近添加' : 'Recently Added';
-  String get homeViewAll => isZh ? '查看全部' : 'View All';
+  String get homeGreatValue => isZh ? '物超所值' : 'Great Value';
+  String homeGreatValueCount(int n) => isZh ? '$n 件高价值物品' : '$n high-value items';
+  String homeDaysOwned(int n) => isZh ? '持有 $n 天' : 'Owned $n days';
+  String get homePerDay => isZh ? '/天' : '/day';
   String get homeDaysLeft => isZh ? '天' : 'days';
   String get homeStock => isZh ? '库存' : 'Stock';
   String get homeExpires => isZh ? '过期' : 'Expires';
@@ -207,6 +209,13 @@ class S {
   String get detailComingSoon => isZh ? '开发中' : 'Coming Soon';
   String get detailComingSoonMsg =>
       isZh ? '此功能正在开发中，敬请期待。' : 'This feature is under development.';
+  String get detailTitle => isZh ? '物品详情' : 'Item Details';
+  String get detailBasicInfo => isZh ? '基本信息' : 'Basic Info';
+  String get detailRecordInfo => isZh ? '记录信息' : 'Record Info';
+  String get detailAddedBy => isZh ? '录入者' : 'Added by';
+  String get detailCreatedAt => isZh ? '录入时间' : 'Created';
+  String get detailUpdatedAt => isZh ? '更新时间' : 'Updated';
+  String get detailDeleteItem => isZh ? '删除物品' : 'Delete Item';
 
   // ── Shopping ────────────────────────────────────────
   String get shoppingTitle => isZh ? '库存补货' : 'Pantry Replenishment';
@@ -310,7 +319,10 @@ class S {
   }
 
   String formatDate(DateTime date) {
-    return '${date.day.toString().padLeft(2, '0')} ${monthName(date.month)} ${date.year}';
+    if (isZh) {
+      return '${date.year}年${date.month.toString().padLeft(2, '0')}月${date.day.toString().padLeft(2, '0')}日';
+    }
+    return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
   }
 
   String formatDateShort(DateTime date) {
@@ -328,6 +340,8 @@ class S {
   String get profileSpending => isZh ? '支出' : 'Spending';
   String get profileWasteSaved => isZh ? '减少浪费' : 'Waste Saved';
   String get profileTools => isZh ? '档案工具' : 'Archive Tools';
+  String get profileDataTools => isZh ? '数据与工具' : 'Data & Tools';
+  String get profileAppSettings => isZh ? '应用设置' : 'App Settings';
   String get profileExportData => isZh ? '导出数据' : 'Export Data';
   String get profileExportFormat => isZh ? 'JSON / Excel' : 'JSON / Excel';
   String get profileCloudBackup => isZh ? '云端备份' : 'Cloud Backup';

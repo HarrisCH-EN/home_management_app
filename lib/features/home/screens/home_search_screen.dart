@@ -176,7 +176,7 @@ class _SearchResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => context.go(AppRoutes.itemDetail.replaceAll(':itemId', item.itemId)),
+      onTap: () => context.push(AppRoutes.itemDetail.replaceAll(':itemId', item.itemId)),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(

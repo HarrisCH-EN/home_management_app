@@ -11,7 +11,6 @@ import 'package:home_management_app/data/models/shopping_list_item.dart';
 import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/data/providers/session_providers.dart';
-import 'package:home_management_app/widgets/nav_drawer.dart';
 
 class ShoppingScreen extends ConsumerWidget {
   const ShoppingScreen({super.key});
@@ -39,8 +38,6 @@ class ShoppingScreen extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        const DrawerMenuButton(),
-                        const SizedBox(width: 8),
                         Text(
                           s.shoppingTitle,
                           style: TextStyle(
@@ -854,7 +851,7 @@ class _ShoppingCheckItemState extends ConsumerState<_ShoppingCheckItem> {
                   (i) => i.name.toLowerCase() == widget.item.itemName.toLowerCase(),
                 );
                 if (matched.isNotEmpty) {
-                  context.go(AppRoutes.itemDetail.replaceAll(':itemId', matched.first.itemId));
+                  context.push(AppRoutes.itemDetail.replaceAll(':itemId', matched.first.itemId));
                 }
               },
               onLongPress: () => _showDeleteConfirm(context),
