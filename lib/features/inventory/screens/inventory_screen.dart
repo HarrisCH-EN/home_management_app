@@ -42,14 +42,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               .toList();
         }
         if (_searchQuery.isNotEmpty) {
-          final q = _searchQuery.toLowerCase();
-          filtered = filtered
-              .where(
-                (i) =>
-                    i.name.toLowerCase().contains(q) ||
-                    i.brand.toLowerCase().contains(q),
-              )
-              .toList();
+          filtered = searchItemsByQuery(filtered, _searchQuery, s);
         }
         return filtered;
       },

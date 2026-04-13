@@ -12,6 +12,7 @@ import 'package:home_management_app/features/auth/screens/login_screen.dart';
 import 'package:home_management_app/features/explore/screens/explore_screen.dart';
 import 'package:home_management_app/features/family/screens/family_screen.dart';
 import 'package:home_management_app/features/home/screens/home_screen.dart';
+import 'package:home_management_app/features/home/screens/home_search_screen.dart';
 import 'package:home_management_app/features/inventory/screens/inventory_screen.dart';
 import 'package:home_management_app/features/item_detail/screens/item_detail_screen.dart';
 import 'package:home_management_app/features/profile/screens/profile_screen.dart';
@@ -64,6 +65,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ],
     ),
     GoRoute(
+      path: AppRoutes.search,
+      pageBuilder: (context, state) =>
+          MaterialPage(child: const HomeSearchScreen()),
+    ),
+    GoRoute(
       path: AppRoutes.itemDetail,
       pageBuilder: (context, state) {
         final itemId = state.pathParameters['itemId'] ?? '';
@@ -113,6 +119,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       path: AppRoutes.statistics,
       pageBuilder: (context, state) =>
           MaterialPage(child: const StatisticsScreen()),
+    ),
+    GoRoute(
+      path: AppRoutes.storagePresets,
+      pageBuilder: (context, state) =>
+          MaterialPage(child: const StoragePresetsScreen()),
     ),
     GoRoute(
       path: '/family',

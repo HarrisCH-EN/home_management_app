@@ -4,7 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:home_management_app/core/config/api_config.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 
-enum ScanMode { object, order, receipt }
+enum ScanMode { object, order, receipt, label }
 
 class RecognizedItem {
   final String? name;
@@ -117,19 +117,45 @@ class RecognizedItem {
       'RecognizedItem(name=$name, brand=$brand, category=$category, qty=$quantity, unit=$unit, price=$price)';
 }
 
+class LabelInfo {
+  final DateTime? produceDate;
+  final DateTime? expireDate;
+  final String? origin;
+  final String? notes;
+
+  const LabelInfo({this.produceDate, this.expireDate, this.origin, this.notes});
+
+  bool get isEmpty => produceDate == null && expireDate == null && origin == null && notes == null;
+
+  factory LabelInfo.fromJson(Map<String, dynamic> json) {
+    return LabelInfo(
+      produceDate: _parseDate(json['produceDate']),
+      expireDate: _parseDate(json['expireDate']),
+      origin: _normalizeText(json['origin']),
+      notes: _normalizeText(json['notes']),
+    );
+  }
+
+  static DateTime? _parseDate(dynamic raw) {
+    if (raw == null) return null;
+    final value = raw.toString().trim();
+    if (value.isEmpty || value == 'null') return null;
+    return DateTime.tryParse(value);
+  }
+
+  static String? _normalizeText(dynamic raw) {
+    if (raw == null) return null;
+    final value = raw.toString().trim();
+    if (value.isEmpty || value == 'null' || value == '无') return null;
+    return value;
+  }
+}
+
 class GlmVisionService {
   static final _dio = Dio();
 
-  static Future<RecognizedItem?> recognize(String imagePath) async {
-    final items = await recognizeMultiple(imagePath, mode: ScanMode.object);
-    return items.isNotEmpty ? items.first : null;
-  }
-
-  static Future<List<RecognizedItem>> recognizeMultiple(
-    String imagePath, {
-    ScanMode mode = ScanMode.object,
-  }) async {
-    if (!ApiConfig.isConfigured) return [];
+  static Future<Map<String, dynamic>?> _callApi(String imagePath, String prompt) async {
+    if (!ApiConfig.isConfigured) return null;
 
     try {
       final file = File(imagePath);
@@ -154,7 +180,7 @@ class GlmVisionService {
                   'type': 'image_url',
                   'image_url': {'url': 'data:image/jpeg;base64,$base64Image'},
                 },
-                {'type': 'text', 'text': _buildPrompt(mode)},
+                {'type': 'text', 'text': prompt},
               ],
             },
           ],
@@ -162,27 +188,47 @@ class GlmVisionService {
         },
       );
 
-      if (response.statusCode != 200) return [];
+      if (response.statusCode != 200) return null;
 
       final data = response.data as Map<String, dynamic>;
       final choices = data['choices'] as List?;
-      if (choices == null || choices.isEmpty) return [];
+      if (choices == null || choices.isEmpty) return null;
 
       final content = choices[0]['message']['content'] as String?;
-      if (content == null) return [];
+      if (content == null) return null;
 
-      final json = _extractJsonObject(content);
-      final items = json['items'] as List?;
-      if (items == null) return [];
-
-      return items
-          .whereType<Map<String, dynamic>>()
-          .map(RecognizedItem.fromJson)
-          .where((item) => item.name != null)
-          .toList();
+      return _extractJsonObject(content);
     } catch (_) {
-      return [];
+      return null;
     }
+  }
+
+  static Future<RecognizedItem?> recognize(String imagePath) async {
+    final items = await recognizeMultiple(imagePath, mode: ScanMode.object);
+    return items.isNotEmpty ? items.first : null;
+  }
+
+  static Future<List<RecognizedItem>> recognizeMultiple(
+    String imagePath, {
+    ScanMode mode = ScanMode.object,
+  }) async {
+    final json = await _callApi(imagePath, _buildPrompt(mode));
+    if (json == null) return [];
+
+    final items = json['items'] as List?;
+    if (items == null) return [];
+
+    return items
+        .whereType<Map<String, dynamic>>()
+        .map(RecognizedItem.fromJson)
+        .where((item) => item.name != null)
+        .toList();
+  }
+
+  static Future<LabelInfo> recognizeLabel(String imagePath) async {
+    final json = await _callApi(imagePath, _buildPrompt(ScanMode.label));
+    if (json == null) return const LabelInfo();
+    return LabelInfo.fromJson(json);
   }
 
   static Map<String, dynamic> _extractJsonObject(String content) {
@@ -205,6 +251,9 @@ class GlmVisionService {
       case ScanMode.object:
         return '请识别图片中所有物品，只返回JSON，不要返回解释文字。格式：'
             '{"items":[{"name":"物品名称或null","brand":"品牌或null","category":"分类key或null","quantity":数量或null,"unit":"单位或null","price":单价数字或null}]}'
+            '重要：name 必须包含能区分同类物品的关键特征，如颜色、规格、型号、口味等。'
+            '例如："粉色荧光笔"而不是"荧光笔"，"红色签字笔 0.5mm"而不是"签字笔"，"原味酸奶 200ml"而不是"酸奶"。'
+            '如果同一图片中有多个相似但不同的物品（如不同颜色），必须在名称中体现差异。'
             'category 只能从以下 key 中选择，否则填 null：${CategoryGroup.allKeys.join(', ')}。'
             'unit 只能从以下值中选择，否则填 null：${AppConstants.defaultUnits.join(', ')}。'
             '无法确定的字段必须填 null，不要猜测。'
@@ -214,11 +263,18 @@ class GlmVisionService {
         return '这是一张电商订单截图，请识别其中所有已购商品，返回JSON格式：'
             '{"items":[{"name":"商品名称","brand":"品牌或null","category":"分类或null","quantity":购买数量,"unit":"单位或null","price":单价},...]}'
             '只提取商品信息，忽略订单号、地址、运费、优惠等非商品内容。'
-            '分类可使用：Food_Staple, Food_Snack, Food_Seasoning, Food_Canned, Food_Produce, Food_MeatDairy, Drink_TeaCoffee, Drink_Alcohol, Drink_Juice, Medicine_Drug, Medicine_Supplement, Medicine_FirstAid, Home_Cleaning, Home_Paper, Home_Tools, Pet_Food, Pet_Supply, Care_Skincare, Care_Wash, Clothing_Garment, Clothing_Shoes';
+            'category 只能从以下 key 中选择，否则填 null：${CategoryGroup.allKeys.join(', ')}。';
       case ScanMode.receipt:
         return '这是一张购物小票/收据，请识别其中所有商品，返回JSON格式：'
             '{"items":[{"name":"商品名称","brand":null,"category":null,"quantity":数量,"unit":null,"price":单价},...]}'
             '只提取商品信息，忽略小计/总计/税费/优惠/会员卡号等非商品内容。数量如果不确定就设为1。';
+      case ScanMode.label:
+        return '请识别图片中的产品标签信息，只返回JSON，不要返回解释文字。格式：'
+            '{"produceDate":"YYYY-MM-DD或null","expireDate":"YYYY-MM-DD或null","origin":"产地或null","notes":"配料表或其他重要信息或null"}'
+            '重点识别生产日期、保质期/过期日期、产地/来源。'
+            '如果只有保质期（如12个月）而有生产日期，请计算出过期日期。'
+            '日期必须使用 YYYY-MM-DD 格式。'
+            '无法确定的字段填 null。';
     }
   }
 }

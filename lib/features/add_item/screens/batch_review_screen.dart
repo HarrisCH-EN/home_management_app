@@ -10,6 +10,7 @@ import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/data/providers/session_providers.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 class BatchReviewScreen extends ConsumerStatefulWidget {
@@ -45,10 +46,26 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
       mode: widget.scanMode,
     );
     if (!mounted) return;
+    final importPreferencesRepository = ref.read(
+      importPreferencesRepositoryProvider,
+    );
     setState(() {
-      _items = results
-          .map((r) => _EditableItem.fromRecognized(r, imagePath: widget.imagePath))
-          .toList();
+      _items = results.map((r) {
+        final category =
+            r.category ??
+            (categoryGroups.isNotEmpty && categoryGroups.first.children.isNotEmpty
+                ? categoryGroups.first.children.first.key
+                : 'Food_Staple');
+        final location = importPreferencesRepository.resolvePreferredLocation(
+          itemName: r.name,
+          category: category,
+        );
+        return _EditableItem.fromRecognized(
+          r,
+          imagePath: widget.imagePath,
+          location: location,
+        );
+      }).toList();
       _isLoading = false;
     });
   }
@@ -109,7 +126,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
           lowStockThreshold: 1,
           status: 'unopened',
           addedBy: currentUserId,
-          imageUrl: item.imagePath,
+          imageUrl: null,
           price: item.price,
           createdAt: now,
           updatedAt: now,
@@ -134,7 +151,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
         ),
       );
       if (continueImport) {
-        context.go('${AppRoutes.addItem}?import=1');
+        _showImportPicker();
       } else {
         context.go(AppRoutes.inventory);
       }
@@ -153,6 +170,55 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
         setState(() => _isSaving = false);
       }
     }
+  }
+
+  Future<void> _showImportPicker() async {
+    final s = S(ref.read(l10nProvider));
+    final choice = await showModalBottomSheet<({ScanMode mode, ImageSource source})>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt, color: AppColors.primary),
+              title: Text(s.addItemImportObjectTitle),
+              subtitle: Text(s.addItemImportObjectHint),
+              onTap: () => Navigator.pop(ctx, (mode: ScanMode.object, source: ImageSource.camera)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library, color: AppColors.primary),
+              title: Text(s.addItemImportGalleryTitle),
+              subtitle: Text(s.addItemImportGalleryHint),
+              onTap: () => Navigator.pop(ctx, (mode: ScanMode.object, source: ImageSource.gallery)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.receipt_long, color: AppColors.primary),
+              title: Text(s.addItemImportOrderTitle),
+              subtitle: Text(s.addItemImportOrderHint),
+              onTap: () => Navigator.pop(ctx, (mode: ScanMode.order, source: ImageSource.gallery)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.shopping_cart, color: AppColors.primary),
+              title: Text(s.addItemImportReceiptTitle),
+              subtitle: Text(s.addItemImportReceiptHint),
+              onTap: () => Navigator.pop(ctx, (mode: ScanMode.receipt, source: ImageSource.camera)),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(source: choice.source, maxWidth: 800);
+    if (picked == null || !mounted) return;
+
+    context.go(AppRoutes.inventory);
+    context.push(
+      '/batch-review',
+      extra: {'imagePath': picked.path, 'scanMode': choice.mode.index},
+    );
   }
 
   void _editItem(int index) {
@@ -807,6 +873,7 @@ class _EditableItem {
 
   factory _EditableItem.fromRecognized(
     RecognizedItem r, {
+    required String location,
     String? imagePath,
   }) {
     final category =
@@ -821,7 +888,7 @@ class _EditableItem {
       category: category,
       quantity: r.quantity ?? 1,
       unit: unit,
-      location: AppConstants.defaultLocationForCategory(category),
+      location: location,
       imagePath: imagePath,
       price: r.price,
       needsCategoryReview: r.category == null,

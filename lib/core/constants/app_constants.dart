@@ -10,6 +10,8 @@ class AppRoutes {
   static const String addItem = '/add-item';
   static const String editItem = '/edit-item/:itemId';
   static const String statistics = '/statistics';
+  static const String storagePresets = '/storage-presets';
+  static const String search = '/search';
 }
 
 class SubCategory {
@@ -120,6 +122,10 @@ const categoryGroups = [
       SubCategory(key: 'Home_Cleaning', labelZh: '清洁用品', labelEn: 'Cleaning'),
       SubCategory(key: 'Home_Paper', labelZh: '纸品/日用', labelEn: 'Paper/Daily'),
       SubCategory(key: 'Home_Tools', labelZh: '工具/五金', labelEn: 'Tools'),
+      SubCategory(key: 'Home_Kitchen', labelZh: '厨房用品', labelEn: 'Kitchenware'),
+      SubCategory(key: 'Home_Electronics', labelZh: '家电/数码', labelEn: 'Electronics'),
+      SubCategory(key: 'Home_Stationery', labelZh: '文具/办公', labelEn: 'Stationery'),
+      SubCategory(key: 'Home_Storage', labelZh: '收纳/装饰', labelEn: 'Storage/Decor'),
     ],
   ),
   CategoryGroup(
@@ -192,6 +198,18 @@ class AppConstants {
   ];
 
   static String defaultLocationForCategory(String categoryKey) {
+    // Check specific subcategory first
+    switch (categoryKey) {
+      case 'Home_Kitchen':
+        return 'Kitchen';
+      case 'Home_Stationery':
+        return 'Living Room';
+      case 'Home_Electronics':
+        return 'Living Room';
+      case 'Home_Storage':
+        return 'Living Room';
+    }
+    // Fallback to parent group
     final parentKey = CategoryGroup.parentKeyOf(categoryKey);
     switch (parentKey) {
       case 'Food':

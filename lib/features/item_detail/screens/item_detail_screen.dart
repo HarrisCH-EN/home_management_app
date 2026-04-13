@@ -11,6 +11,7 @@ import 'package:home_management_app/data/models/shopping_list_item.dart';
 import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/data/providers/session_providers.dart';
+import 'package:home_management_app/widgets/item_emoji_icon.dart';
 import 'package:home_management_app/widgets/progress_bar.dart';
 import 'package:uuid/uuid.dart';
 
@@ -155,14 +156,7 @@ class ItemDetailScreen extends ConsumerWidget {
                                                     error,
                                                     stackTrace,
                                                   ) =>
-                                                      const Center(
-                                                        child: Icon(
-                                                          Icons.inventory_2,
-                                                          size: 64,
-                                                          color: AppColors
-                                                              .onSurfaceVariant,
-                                                        ),
-                                                      ),
+                                                      ItemEmojiIcon(name: item.name, category: item.category, size: 80),
                                                 )
                                               : Image.file(
                                                   File(item.imageUrl!),
@@ -172,22 +166,9 @@ class ItemDetailScreen extends ConsumerWidget {
                                                     error,
                                                     stackTrace,
                                                   ) =>
-                                                      const Center(
-                                                        child: Icon(
-                                                          Icons.inventory_2,
-                                                          size: 64,
-                                                          color: AppColors
-                                                              .onSurfaceVariant,
-                                                        ),
-                                                      ),
+                                                      ItemEmojiIcon(name: item.name, category: item.category, size: 80),
                                                 ))
-                                        : const Center(
-                                            child: Icon(
-                                              Icons.inventory_2,
-                                              size: 64,
-                                              color: AppColors.onSurfaceVariant,
-                                            ),
-                                          ),
+                                        : ItemEmojiIcon(name: item.name, category: item.category, size: 80),
                                   ),
                                 ),
                               ),
@@ -254,7 +235,7 @@ class ItemDetailScreen extends ConsumerWidget {
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
-                                    '${item.itemId.substring(0, 6)}',
+                                    item.itemId.substring(0, 6),
                                     style: TextStyle(
                                       fontFamily: AppTextStyles.bodyFont,
                                       fontFamilyFallback:

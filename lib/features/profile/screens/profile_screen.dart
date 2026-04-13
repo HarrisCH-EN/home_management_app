@@ -8,6 +8,8 @@ import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/providers/auth_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/data/providers/session_providers.dart';
+import 'package:home_management_app/data/providers/app_providers.dart';
+import 'package:home_management_app/data/repositories/import_preferences_repository.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:home_management_app/widgets/nav_drawer.dart';
 
@@ -557,6 +559,13 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                   _ProfileToolItem(
+                    icon: Icons.tune,
+                    title: s.profileStoragePresets,
+                    subtitle: s.profileStoragePresetsHint,
+                    onTap: () => context.go(AppRoutes.storagePresets),
+                  ),
+                  const SizedBox(height: 8),
+                  _ProfileToolItem(
                     icon: Icons.bar_chart,
                     title: s.profileStatistics,
                     onTap: () => context.go(AppRoutes.statistics),
@@ -763,11 +772,567 @@ class _ProfileToolItem extends StatelessWidget {
                 ],
               ),
             ),
-            if (trailing != null) trailing!,
-            const Icon(
-              Icons.chevron_right,
-              size: 18,
-              color: AppColors.onSurfaceVariant,
+            trailing ??
+                const Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: AppColors.onSurfaceVariant,
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class StoragePresetsScreen extends ConsumerStatefulWidget {
+  const StoragePresetsScreen({super.key});
+
+  @override
+  ConsumerState<StoragePresetsScreen> createState() =>
+      _StoragePresetsScreenState();
+}
+
+class _StoragePresetsScreenState extends ConsumerState<StoragePresetsScreen> {
+  late final _repository = ref.read(importPreferencesRepositoryProvider);
+  late ImportPreferences _prefs;
+
+  @override
+  void initState() {
+    super.initState();
+    _prefs = _repository.getPreferences();
+  }
+
+  void _reloadPrefs() {
+    setState(() {
+      _prefs = _repository.getPreferences();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S(ref.watch(l10nProvider));
+
+    return Scaffold(
+      backgroundColor: AppColors.surface,
+      appBar: AppBar(
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        leading: IconButton(
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.profile);
+            }
+          },
+          icon: const Icon(
+            Icons.arrow_back,
+            color: AppColors.primary,
+          ),
+        ),
+        title: Text(
+          s.profileStoragePresetsTitle,
+          style: const TextStyle(
+            fontFamily: AppTextStyles.headlineFont,
+            fontFamilyFallback: ['NotoSansSC'],
+            fontWeight: FontWeight.w600,
+            color: AppColors.primary,
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              s.profileStoragePresetsDescription,
+              style: const TextStyle(
+                fontFamily: AppTextStyles.bodyFont,
+                fontFamilyFallback: ['NotoSansSC'],
+                fontSize: 13,
+                color: AppColors.onSurface,
+                height: 1.5,
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          _PresetSectionHeader(
+            title: s.profileStoragePresetsByItem,
+            actionLabel: s.profileStoragePresetsAddItem,
+            onTap: () => _showItemPresetEditor(context, initialLocation: null),
+          ),
+          const SizedBox(height: 12),
+          if (_prefs.itemLocationPresets.isEmpty)
+            _PresetEmptyState(label: s.profileStoragePresetsEmptyItem)
+          else
+            ..._prefs.itemLocationPresets.entries.map(
+              (entry) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _PresetTile(
+                  title: entry.key,
+                  subtitle: s.location(entry.value),
+                  onTap: () => _showItemPresetEditor(
+                    context,
+                    initialName: entry.key,
+                    initialLocation: entry.value,
+                  ),
+                  onDelete: () => _confirmDeleteItemPreset(
+                    context,
+                    itemName: entry.key,
+                  ),
+                ),
+              ),
+            ),
+          const SizedBox(height: 24),
+          _PresetSectionHeader(
+            title: s.profileStoragePresetsByCategory,
+            actionLabel: s.profileStoragePresetsAddCategory,
+            onTap: () => _showCategoryPresetEditor(context),
+          ),
+          const SizedBox(height: 12),
+          if (_prefs.categoryLocationPresets.isEmpty)
+            _PresetEmptyState(label: s.profileStoragePresetsEmptyCategory)
+          else
+            ..._prefs.categoryLocationPresets.entries.map(
+              (entry) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _PresetTile(
+                  title: s.category(entry.key),
+                  subtitle: s.location(entry.value),
+                  onTap: () => _showCategoryPresetEditor(
+                    context,
+                    initialCategory: entry.key,
+                    initialLocation: entry.value,
+                  ),
+                  onDelete: () => _confirmDeleteCategoryPreset(
+                    context,
+                    categoryKey: entry.key,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showItemPresetEditor(
+    BuildContext context, {
+    String? initialName,
+    String? initialLocation,
+  }) async {
+    final s = S(ref.read(l10nProvider));
+    final nameController = TextEditingController(text: initialName ?? '');
+    String selectedLocation =
+        AppConstants.defaultLocations.contains(initialLocation)
+            ? initialLocation!
+            : AppConstants.defaultLocations.first;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            24,
+            24,
+            24,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                s.profileStoragePresetsAddItem,
+                style: const TextStyle(
+                  fontFamily: AppTextStyles.headlineFont,
+                  fontFamilyFallback: ['NotoSansSC'],
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: nameController,
+                decoration: InputDecoration(
+                  labelText: s.profileStoragePresetsItemName,
+                  hintText: s.profileStoragePresetsItemNameHint,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: selectedLocation,
+                decoration: InputDecoration(
+                  labelText: s.profileStoragePresetsChooseLocation,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                items: AppConstants.defaultLocations
+                    .map(
+                      (location) => DropdownMenuItem(
+                        value: location,
+                        child: Text(s.location(location)),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) {
+                  if (value == null) return;
+                  setSheetState(() => selectedLocation = value);
+                },
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    final name = nameController.text.trim();
+                    if (name.isEmpty) return;
+                    await _repository.saveItemLocationPreset(name, selectedLocation);
+                    if (!ctx.mounted) return;
+                    Navigator.pop(ctx);
+                    _reloadPrefs();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(s.profileStoragePresetsSaved),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  },
+                  child: Text(s.commonSave),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showCategoryPresetEditor(
+    BuildContext context, {
+    String? initialCategory,
+    String? initialLocation,
+  }) async {
+    final s = S(ref.read(l10nProvider));
+    String selectedCategory = CategoryGroup.allKeys.contains(initialCategory)
+        ? initialCategory!
+        : CategoryGroup.allKeys.first;
+    String selectedLocation =
+        AppConstants.defaultLocations.contains(initialLocation)
+            ? initialLocation!
+            : AppConstants.defaultLocations.first;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            24,
+            24,
+            24,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                s.profileStoragePresetsAddCategory,
+                style: const TextStyle(
+                  fontFamily: AppTextStyles.headlineFont,
+                  fontFamilyFallback: ['NotoSansSC'],
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: selectedCategory,
+                decoration: InputDecoration(
+                  labelText: s.profileStoragePresetsChooseCategory,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                items: CategoryGroup.allKeys
+                    .map(
+                      (category) => DropdownMenuItem(
+                        value: category,
+                        child: Text(s.category(category)),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) {
+                  if (value == null) return;
+                  setSheetState(() => selectedCategory = value);
+                },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: selectedLocation,
+                decoration: InputDecoration(
+                  labelText: s.profileStoragePresetsChooseLocation,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                items: AppConstants.defaultLocations
+                    .map(
+                      (location) => DropdownMenuItem(
+                        value: location,
+                        child: Text(s.location(location)),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) {
+                  if (value == null) return;
+                  setSheetState(() => selectedLocation = value);
+                },
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    await _repository.saveCategoryLocationPreset(
+                      selectedCategory,
+                      selectedLocation,
+                    );
+                    if (!ctx.mounted) return;
+                    Navigator.pop(ctx);
+                    _reloadPrefs();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(s.profileStoragePresetsSaved),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  },
+                  child: Text(s.commonSave),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteItemPreset(
+    BuildContext context, {
+    required String itemName,
+  }) async {
+    final s = S(ref.read(l10nProvider));
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.profileStoragePresetsDeleteTitle),
+        content: Text(s.profileStoragePresetsDeleteItemConfirm(itemName)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(s.profileCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(s.shoppingDelete),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+    await _repository.removeItemLocationPreset(itemName);
+    _reloadPrefs();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(s.profileStoragePresetsDeleted),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteCategoryPreset(
+    BuildContext context, {
+    required String categoryKey,
+  }) async {
+    final s = S(ref.read(l10nProvider));
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.profileStoragePresetsDeleteTitle),
+        content: Text(
+          s.profileStoragePresetsDeleteCategoryConfirm(s.category(categoryKey)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(s.profileCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(s.shoppingDelete),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+    await _repository.removeCategoryLocationPreset(categoryKey);
+    _reloadPrefs();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(s.profileStoragePresetsDeleted),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+}
+
+class _PresetSectionHeader extends StatelessWidget {
+  final String title;
+  final String actionLabel;
+  final VoidCallback onTap;
+
+  const _PresetSectionHeader({
+    required this.title,
+    required this.actionLabel,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontFamily: AppTextStyles.headlineFont,
+              fontFamilyFallback: ['NotoSansSC'],
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: AppColors.primary,
+            ),
+          ),
+        ),
+        TextButton(onPressed: onTap, child: Text(actionLabel)),
+      ],
+    );
+  }
+}
+
+class _PresetEmptyState extends StatelessWidget {
+  final String label;
+
+  const _PresetEmptyState({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontFamily: AppTextStyles.bodyFont,
+          fontFamilyFallback: ['NotoSansSC'],
+          fontSize: 13,
+          color: AppColors.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+class _PresetTile extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+
+  const _PresetTile({
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontFamily: AppTextStyles.bodyFont,
+                      fontFamilyFallback: ['NotoSansSC'],
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontFamily: AppTextStyles.bodyFont,
+                      fontFamilyFallback: ['NotoSansSC'],
+                      fontSize: 12,
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              onPressed: onDelete,
+              icon: const Icon(
+                Icons.delete_outline,
+                color: AppColors.onSurfaceVariant,
+              ),
             ),
           ],
         ),

@@ -6,7 +6,7 @@ import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
-import 'package:home_management_app/data/providers/session_providers.dart';
+import 'package:home_management_app/widgets/item_emoji_icon.dart';
 import 'package:home_management_app/widgets/progress_bar.dart';
 
 class ItemCard extends ConsumerWidget {
@@ -18,13 +18,11 @@ class ItemCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = S(ref.watch(l10nProvider));
-    final memberNames = ref.watch(memberNameByIdProvider);
-    final addedByName = memberNames[item.addedBy] ?? item.addedBy;
 
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppColors.surfaceContainerLow,
           borderRadius: BorderRadius.circular(16),
@@ -43,11 +41,11 @@ class ItemCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 96,
-                  height: 96,
+                  width: 64,
+                  height: 64,
                   decoration: BoxDecoration(
                     color: AppColors.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: item.imageUrl != null && item.imageUrl!.isNotEmpty
@@ -56,17 +54,17 @@ class ItemCard extends ConsumerWidget {
                                 item.imageUrl!,
                                 fit: BoxFit.cover,
                                 errorBuilder: (context, error, stackTrace) =>
-                                    const _PlaceholderIcon(),
+                                    ItemEmojiIcon(name: item.name, category: item.category, size: 64),
                               )
                             : Image.file(
                                 File(item.imageUrl!),
                                 fit: BoxFit.cover,
                                 errorBuilder: (context, error, stackTrace) =>
-                                    const _PlaceholderIcon(),
+                                    ItemEmojiIcon(name: item.name, category: item.category, size: 64),
                               ))
-                      : const _PlaceholderIcon(),
+                      : ItemEmojiIcon(name: item.name, category: item.category, size: 64),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,7 +79,7 @@ class ItemCard extends ConsumerWidget {
                                 fontFamily: AppTextStyles.headlineFont,
                                 fontFamilyFallback:
                                     AppTextStyles.headlineFontFallback,
-                                fontSize: 20,
+                                fontSize: 18,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.primary,
                               ),
@@ -104,56 +102,44 @@ class ItemCard extends ConsumerWidget {
                             _StatusBadge(
                               label: l10n.cardLowStock,
                               color: AppColors.tertiary,
-                            )
-                          else
-                            _StatusBadge(
-                              label: l10n.cardHealthy,
-                              color: AppColors.secondaryContainer,
                             ),
                         ],
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       Text(
-                        l10n.location(item.location),
+                        item.brand.isNotEmpty
+                            ? '${item.brand} · ${l10n.category(item.category)}'
+                            : l10n.category(item.category),
                         style: TextStyle(
-                          fontFamily: AppTextStyles.headlineFont,
-                          fontFamilyFallback:
-                              AppTextStyles.headlineFontFallback,
-                          fontSize: 14,
-                          fontStyle: FontStyle.italic,
-                          color: AppColors.primary,
+                          fontFamily: AppTextStyles.bodyFont,
+                          fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                          fontSize: 12,
+                          color: AppColors.onSurfaceVariant,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 2),
                       Row(
                         children: [
-                          Container(
-                            width: 24,
-                            height: 24,
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceContainerHighest,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.person,
-                              size: 14,
-                              color: AppColors.onSurfaceVariant,
-                            ),
+                          Icon(
+                            Icons.place_outlined,
+                            size: 13,
+                            color: AppColors.onSurfaceVariant,
                           ),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 2),
                           Text(
-                            '${l10n.cardAddedBy} $addedByName',
+                            l10n.location(item.location),
                             style: TextStyle(
                               fontFamily: AppTextStyles.bodyFont,
                               fontFamilyFallback:
                                   AppTextStyles.bodyFontFallback,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.5,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.onSurfaceVariant,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -162,43 +148,26 @@ class ItemCard extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             _ProgressSection(
               label: l10n.cardStock,
               value: item.stockPercentage,
               detail: '${item.quantity}/${item.maxQuantity} ${l10n.unit(item.unit)}',
             ),
-            const SizedBox(height: 16),
-            _ProgressSection(
-              label: l10n.cardExpires,
-              value: item.expirationProgress,
-              detail: item.expireDate != null
-                  ? '${l10n.cardExpiryPrefix}. ${l10n.formatDate(item.expireDate!)}'
-                  : l10n.cardNoExpiryDate,
-              isExpiration: true,
-            ),
-            if (item.price != null) ...[
-              const SizedBox(height: 12),
-              _PriceLine(price: item.price!),
-            ],
+            const SizedBox(height: 10),
+            if (item.isPerishable)
+              _ProgressSection(
+                label: l10n.cardExpires,
+                value: item.expirationProgress,
+                detail: item.expireDate != null
+                    ? '${l10n.cardExpiryPrefix}. ${l10n.formatDate(item.expireDate!)}'
+                    : l10n.cardNoExpiryDate,
+                isExpiration: true,
+              )
+            else
+              _DailyCostLine(item: item),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _PlaceholderIcon extends StatelessWidget {
-  const _PlaceholderIcon();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: AppColors.surfaceContainerHighest,
-      child: const Icon(
-        Icons.inventory_2,
-        color: AppColors.onSurfaceVariant,
-        size: 32,
       ),
     );
   }
@@ -238,39 +207,37 @@ class _StatusBadge extends StatelessWidget {
   }
 }
 
-class _PriceLine extends ConsumerWidget {
-  final double price;
+class _DailyCostLine extends ConsumerWidget {
+  final Item item;
 
-  const _PriceLine({required this.price});
+  const _DailyCostLine({required this.item});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = S(ref.watch(l10nProvider));
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          l10n.cardPrice,
-          style: TextStyle(
-            fontFamily: AppTextStyles.bodyFont,
-            fontFamilyFallback: AppTextStyles.bodyFontFallback,
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.5,
-            color: AppColors.onSurfaceVariant,
-          ),
-        ),
-        Text(
-          '¥${price.toStringAsFixed(2)}',
-          style: TextStyle(
-            fontFamily: AppTextStyles.headlineFont,
-            fontFamilyFallback: AppTextStyles.headlineFontFallback,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: AppColors.primary,
-          ),
-        ),
-      ],
+    final dailyCost = item.dailyCost;
+    final daysOwned = item.daysOwned;
+
+    String text;
+    if (dailyCost != null) {
+      text = '¥${dailyCost.toStringAsFixed(2)}${l10n.cardPerDay} (${l10n.cardDaysOwned(daysOwned)})  ${l10n.cardPurchasePrice}¥${item.price!.toStringAsFixed(2)}';
+    } else if (item.price == null) {
+      text = l10n.cardNoPriceRecorded;
+    } else {
+      text = '${l10n.cardPurchasePrice}¥${item.price!.toStringAsFixed(2)} · ${l10n.cardAddedToday}';
+    }
+
+    return Text(
+      text,
+      style: TextStyle(
+        fontFamily: AppTextStyles.bodyFont,
+        fontFamilyFallback: AppTextStyles.bodyFontFallback,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: AppColors.onSurfaceVariant,
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
     );
   }
 }

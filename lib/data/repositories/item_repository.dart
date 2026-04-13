@@ -43,6 +43,19 @@ class ItemRepository {
     return null;
   }
 
+  Item? findByNameAndBrand(String name, String brand, String category) {
+    final q = _normalizeName(name);
+    final b = _normalizeName(brand);
+    for (final item in _box.values) {
+      if (_normalizeName(item.name) == q &&
+          _normalizeName(item.brand) == b &&
+          item.category == category) {
+        return item;
+      }
+    }
+    return null;
+  }
+
   String _normalizeName(String value) {
     return value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
   }

@@ -48,6 +48,7 @@ class S {
   String get commonBackupUpdated => isZh ? '备份记录已更新' : 'Backup history updated';
   String get commonInvalidRouteData => isZh ? '路由数据无效' : 'Invalid route data';
   String get commonGoHome => isZh ? '返回首页' : 'Go home';
+  String get commonBack => isZh ? '返回' : 'Back';
   String get navHome => isZh ? '首页' : 'HOME';
   String get navInventory => isZh ? '库存' : 'INVENTORY';
   String get navExplore => isZh ? '探索' : 'EXPLORE';
@@ -57,6 +58,8 @@ class S {
   // ── Home ────────────────────────────────────────────
   String get homeGreeting => isZh ? '早上好，策展人' : 'Good Morning, Curator';
   String get homeSearchHint => isZh ? '搜索档案...' : 'Search the archive...';
+  String get homeOverview => isZh ? '概览' : 'Overview';
+  String get homeHealthyRate => isZh ? '状态良好占比' : 'Healthy Rate';
   String get homeAiImport => isZh ? 'AI拍照导入' : 'AI Import';
   String get homeAddItem => isZh ? '手动添加' : 'Manual Add';
   String get homeSoonExpire => isZh ? '即将过期' : 'Soon to Expire';
@@ -83,6 +86,8 @@ class S {
   String get inventoryCancel => isZh ? '取消' : 'Cancel';
   String get inventoryEmpty =>
       isZh ? '暂无数据，快快去添加吧' : 'No data yet. Go add some items!';
+  String get searchTitle => isZh ? '搜索' : 'Search';
+  String get searchEmpty => isZh ? '未找到匹配物品' : 'No matching items';
   String get dashPlaceholder => '----';
 
   // ── Add / Edit Item ─────────────────────────────────
@@ -118,14 +123,21 @@ class S {
   String addItemUpdated(String name) =>
       isZh ? '$name 更新成功！' : '$name updated successfully!';
   String get addItemSaving => isZh ? '保存中...' : 'Saving...';
-  String get addItemImportObjectTitle => isZh ? '物品拍照' : 'Item Photo';
-  String get addItemImportObjectHint => isZh ? '拍摄实物自动识别' : 'Recognize items from a photo';
+  String get addItemImportObjectTitle => isZh ? '拍照识别' : 'Camera Scan';
+  String get addItemImportObjectHint => isZh ? '拍摄实物自动识别' : 'Photograph items to recognize';
+  String get addItemImportGalleryTitle => isZh ? '相册识别' : 'Gallery Scan';
+  String get addItemImportGalleryHint => isZh ? '从相册选择图片识别物品' : 'Pick a photo to recognize items';
   String get addItemImportOrderTitle => isZh ? '订单截图' : 'Order Screenshot';
-  String get addItemImportOrderHint => isZh ? '电商订单截图自动识别' : 'Recognize items from an order screenshot';
-  String get addItemImportReceiptTitle => isZh ? '购物小票' : 'Receipt';
-  String get addItemImportReceiptHint => isZh ? '购物小票/收据自动识别' : 'Recognize items from a receipt';
-  String get addItemImportGalleryTitle => isZh ? '从相册选择' : 'Choose from Gallery';
-  String get addItemImportGalleryHint => isZh ? '从相册选择图片识别' : 'Recognize items from a gallery image';
+  String get addItemImportOrderHint => isZh ? '从相册选择电商订单截图' : 'Pick an order screenshot from gallery';
+  String get addItemImportReceiptTitle => isZh ? '小票识别' : 'Receipt Scan';
+  String get addItemImportReceiptHint => isZh ? '拍摄或从相册选择购物小票' : 'Photograph or pick a receipt';
+  String get addItemScanLabel => isZh ? '拍照补充信息' : 'Scan Label';
+  String get addItemScanLabelHint => isZh ? '拍配料表/日期标签\n自动识别' : 'Scan labels for\ndates & details';
+  String get addItemScanLabelScanning => isZh ? 'AI 识别中...' : 'Scanning...';
+  String get addItemScanLabelDone => isZh ? '已识别并填入信息' : 'Info recognized and filled';
+  String get addItemScanLabelEmpty => isZh ? '未能识别到有效信息' : 'No info recognized';
+  String get addItemScanLabelCamera => isZh ? '拍照' : 'Camera';
+  String get addItemScanLabelGallery => isZh ? '从相册选择' : 'Gallery';
   String get batchReviewLoading => isZh ? 'AI 识别中...' : 'AI is recognizing...';
   String batchReviewTitle(int count) =>
       isZh ? '识别结果（$count 件物品）' : 'Recognition Results ($count items)';
@@ -215,6 +227,16 @@ class S {
   String get shoppingQty => isZh ? '数量' : 'Qty';
   String get shoppingArchivedThisMonth =>
       isZh ? '较上月 62%' : 'vs 62% last month';
+  String get shoppingSelectFromInventory => isZh ? '从库存中选择' : 'Select from Inventory';
+  String get shoppingSearchInventory => isZh ? '搜索库存物品...' : 'Search inventory items...';
+  String get shoppingAlreadyAdded => isZh ? '已加入' : 'Added';
+  String get shoppingConfirmAdd => isZh ? '确认添加' : 'Confirm Add';
+  String shoppingSelectedCount(int n) => isZh ? '已选 $n 件' : '$n selected';
+  String shoppingAutoAddResult(int n) => isZh ? '已自动添加 $n 件低库存物品' : 'Auto-added $n low stock items';
+  String get shoppingAutoAddNone => isZh ? '没有需要补充的低库存物品' : 'No low stock items to add';
+  String get shoppingEmptyTitle => isZh ? '清单是空的' : 'Nothing here yet';
+  String get shoppingEmptyHint => isZh ? '点击上方按钮添加需要采购的物品' : 'Tap the buttons above to add items';
+  String get shoppingInventoryEmpty => isZh ? '库存中暂无物品' : 'No items in inventory';
 
   // ── Explore ─────────────────────────────────────────
   String get exploreTitle => isZh ? '传世档案' : 'The Heirloom Archive';
@@ -314,6 +336,44 @@ class S {
   String get profileThemeLight => isZh ? '浅色' : 'Light';
   String get profileNotifications => isZh ? '通知设置' : 'Notification Settings';
   String get profileStatistics => isZh ? '月度统计' : 'Monthly Statistics';
+  String get profileStoragePresets => isZh ? '存放预设' : 'Storage Presets';
+  String get profileStoragePresetsHint =>
+      isZh ? '按物品或分类设置默认位置' : 'Set default locations by item or category';
+  String get profileStoragePresetsTitle =>
+      isZh ? '存放预设' : 'Storage Presets';
+  String get profileStoragePresetsDescription => isZh
+      ? '物品预设优先，其次分类预设，最后才会回退到最近一次默认位置和系统推荐位置。'
+      : 'Item presets take priority, then category presets, then your recent default and the system fallback.';
+  String get profileStoragePresetsByItem =>
+      isZh ? '按物品预设' : 'Item Presets';
+  String get profileStoragePresetsByCategory =>
+      isZh ? '按分类预设' : 'Category Presets';
+  String get profileStoragePresetsAddItem =>
+      isZh ? '新增物品预设' : 'Add Item Preset';
+  String get profileStoragePresetsAddCategory =>
+      isZh ? '新增分类预设' : 'Add Category Preset';
+  String get profileStoragePresetsEmptyItem =>
+      isZh ? '还没有物品预设' : 'No item presets yet';
+  String get profileStoragePresetsEmptyCategory =>
+      isZh ? '还没有分类预设' : 'No category presets yet';
+  String get profileStoragePresetsItemName =>
+      isZh ? '物品名称' : 'Item Name';
+  String get profileStoragePresetsItemNameHint =>
+      isZh ? '例如：牛奶、扳手' : 'e.g. milk, wrench';
+  String get profileStoragePresetsChooseCategory =>
+      isZh ? '选择分类' : 'Choose Category';
+  String get profileStoragePresetsChooseLocation =>
+      isZh ? '选择位置' : 'Choose Location';
+  String get profileStoragePresetsDeleteTitle =>
+      isZh ? '删除预设' : 'Delete Preset';
+  String profileStoragePresetsDeleteItemConfirm(String name) =>
+      isZh ? '确定删除“$name”的存放预设吗？' : 'Delete the storage preset for "$name"?';
+  String profileStoragePresetsDeleteCategoryConfirm(String name) =>
+      isZh ? '确定删除“$name”分类的存放预设吗？' : 'Delete the storage preset for category "$name"?';
+  String get profileStoragePresetsSaved =>
+      isZh ? '存放预设已保存' : 'Storage preset saved';
+  String get profileStoragePresetsDeleted =>
+      isZh ? '存放预设已删除' : 'Storage preset deleted';
   String get profileLanguage => isZh ? '语言' : 'Language';
   String get profileLanguageZh => isZh ? '中文' : 'Chinese';
   String get profileLanguageEn => isZh ? '英语' : 'English';
@@ -423,6 +483,11 @@ class S {
   String get cardStock => isZh ? '库存' : 'Stock';
   String get cardExpires => isZh ? '过期' : 'Expires';
   String get cardPrice => isZh ? '价格' : 'Price';
+  String get cardPerDay => isZh ? '/天' : '/day';
+  String cardDaysOwned(int n) => isZh ? '持有${n}天' : 'Owned $n days';
+  String get cardPurchasePrice => isZh ? '购入' : 'Purchased at';
+  String get cardNoPriceRecorded => isZh ? '未记录价格' : 'No price recorded';
+  String get cardAddedToday => isZh ? '今日添加' : 'Added today';
 
   // ── Categories (used in filters) ────────────────────
   String category(String cat) {

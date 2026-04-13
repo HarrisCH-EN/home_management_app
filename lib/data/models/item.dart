@@ -118,6 +118,21 @@ class Item {
     return expireDate!.difference(DateTime.now()).inDays;
   }
 
+  /// 是否为消耗品（有过期日期的物品归为消耗品，无过期日期归为耐用品）
+  bool get isPerishable => expireDate != null;
+
+  /// 持有天数
+  int get daysOwned => DateTime.now().difference(createdAt).inDays;
+
+  /// 日均持有成本 = price / 持有天数
+  /// 返回 null 表示无法计算（无价格或持有 0 天）
+  double? get dailyCost {
+    if (price == null || price == 0) return null;
+    final days = daysOwned;
+    if (days <= 0) return null;
+    return price! / days;
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'item_id': itemId,

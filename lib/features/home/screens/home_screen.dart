@@ -9,57 +9,32 @@ import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
+import 'package:home_management_app/widgets/item_emoji_icon.dart';
 import 'package:home_management_app/widgets/nav_drawer.dart';
 import 'package:home_management_app/widgets/progress_bar.dart';
 
-class HomeScreen extends ConsumerStatefulWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  ConsumerState<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends ConsumerState<HomeScreen> {
-  String? _selectedCategory;
-  String _searchQuery = '';
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = S(ref.watch(l10nProvider));
     final allItems = ref.watch(allItemsProvider);
+    final allItemList = allItems.value ?? <Item>[];
 
-    final categories = [s.inventoryAll];
-    List<Item> allItemList = [];
-    if (allItems.hasValue) {
-      allItemList = allItems.value!;
-      final cats = allItemList.map((e) => e.category).toSet().toList()..sort();
-      categories.addAll(cats);
-    }
-
-    final searchQuery = _searchQuery.trim().toLowerCase();
-    final categoryFiltered = _selectedCategory == null
-        ? allItemList
-        : allItemList.where((i) => i.category == _selectedCategory).toList();
-    final filtered = searchQuery.isEmpty
-        ? categoryFiltered
-        : categoryFiltered.where((i) {
-            final name = i.name.toLowerCase();
-            final brand = i.brand.toLowerCase();
-            return name.contains(searchQuery) || brand.contains(searchQuery);
-          }).toList();
-
-    // Derive sections from filtered list
-    final filteredExpiring =
-        filtered.where((i) => i.isExpiringSoon || i.isExpired).toList()
-          ..sort((a, b) {
-            if (a.expireDate == null) return 1;
-            if (b.expireDate == null) return -1;
-            return a.expireDate!.compareTo(b.expireDate!);
-          });
-    final filteredLowStock = filtered.where((i) => i.isLowStock).toList();
-    final filteredRecent = (List<Item>.from(
-      filtered,
-    )..sort((a, b) => b.createdAt.compareTo(a.createdAt))).take(6).toList();
+    final expiringItems = allItemList.where((i) => i.isExpiringSoon || i.isExpired).toList()
+      ..sort((a, b) {
+        if (a.expireDate == null) return 1;
+        if (b.expireDate == null) return -1;
+        return a.expireDate!.compareTo(b.expireDate!);
+      });
+    final lowStockItems = allItemList.where((i) => i.isLowStock).toList();
+    final recentItems = (List<Item>.from(allItemList)
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt)))
+        .take(6)
+        .toList();
+    final healthyCount = allItemList.where((i) => !i.isLowStock && !i.isExpired && !i.isExpiringSoon).length;
+    final healthyRate = allItemList.isEmpty ? 0 : ((healthyCount / allItemList.length) * 100).round();
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -80,8 +55,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           s.appTitle,
                           style: TextStyle(
                             fontFamily: AppTextStyles.headlineFont,
-                            fontFamilyFallback:
-                                AppTextStyles.headlineFontFallback,
+                            fontFamilyFallback: AppTextStyles.headlineFontFallback,
                             fontSize: 24,
                             fontWeight: FontWeight.w500,
                             fontStyle: FontStyle.italic,
@@ -90,25 +64,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ],
                     ),
-                    GestureDetector(
-                      onTap: () => context.go(AppRoutes.profile),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceContainerHighest,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppColors.primary.withValues(alpha: 0.1),
-                            width: 2,
-                          ),
+                    Row(
+                      children: [
+                        _CircleActionButton(
+                          icon: Icons.search,
+                          onTap: () => context.push(AppRoutes.search),
                         ),
-                        child: const Icon(
-                          Icons.person,
-                          size: 20,
-                          color: AppColors.onSurfaceVariant,
+                        const SizedBox(width: 10),
+                        _CircleActionButton(
+                          icon: Icons.person,
+                          onTap: () => context.go(AppRoutes.profile),
                         ),
-                      ),
+                      ],
                     ),
                   ],
                 ),
@@ -116,43 +83,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-                child: TextField(
-                  onChanged: (value) {
-                    setState(() {
-                      _searchQuery = value;
-                    });
-                  },
-                  decoration: InputDecoration(
-                    hintText: s.homeSearchHint,
-                    hintStyle: TextStyle(
-                      fontFamily: AppTextStyles.headlineFont,
-                      fontFamilyFallback: AppTextStyles.headlineFontFallback,
-                      fontSize: 18,
-                      fontStyle: FontStyle.italic,
-                      color: AppColors.primary.withValues(alpha: 0.3),
-                    ),
-                    prefixIcon: const Icon(
-                      Icons.search,
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                    filled: true,
-                    fillColor: AppColors.surfaceContainerLow,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 16,
-                    ),
-                  ),
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                child: _OverviewCard(
+                  s: s,
+                  totalItems: allItemList.length,
+                  expiringCount: expiringItems.length,
+                  lowStockCount: lowStockItems.length,
+                  healthyRate: healthyRate,
                 ),
               ),
             ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
                 child: Row(
                   children: [
                     Expanded(
@@ -181,42 +124,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
             SliverToBoxAdapter(
-              child: SizedBox(
-                height: 48,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                  itemCount: categories.length,
-                  itemBuilder: (context, index) {
-                    final category = categories[index];
-                    final isSelected =
-                        _selectedCategory == category ||
-                        (index == 0 && _selectedCategory == null);
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: FilterChip(
-                        label: Text(index == 0 ? category : s.category(category)),
-                        selected: isSelected,
-                        onSelected: (_) => setState(() {
-                          _selectedCategory = index == 0 ? null : category;
-                        }),
-                        selectedColor: AppColors.secondaryFixed,
-                        labelStyle: TextStyle(
-                          fontFamily: AppTextStyles.bodyFont,
-                          fontFamilyFallback: AppTextStyles.bodyFontFallback,
-                          color: isSelected
-                              ? AppColors.onSecondaryFixedVariant
-                              : AppColors.onSurfaceVariant,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
+                padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -233,9 +142,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                     if (allItemList.isNotEmpty)
                       Text(
-                        filteredExpiring.isEmpty
-                            ? s.dashPlaceholder
-                            : '${filteredExpiring.length} ${s.homeSoonExpire}',
+                        expiringItems.isEmpty ? s.dashPlaceholder : '${expiringItems.length} ${s.homeSoonExpire}',
                         style: TextStyle(
                           fontFamily: AppTextStyles.bodyFont,
                           fontFamilyFallback: AppTextStyles.bodyFontFallback,
@@ -249,7 +156,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
             ),
-            if (filteredExpiring.isEmpty)
+            if (expiringItems.isEmpty)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
@@ -261,17 +168,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate((context, index) {
-                    final item = filteredExpiring[index];
+                    final item = expiringItems[index];
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: _AlertItemRow(item: item, s: s),
                     );
-                  }, childCount: filteredExpiring.length.clamp(0, 4)),
+                  }, childCount: expiringItems.length.clamp(0, 4)),
                 ),
               ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
+                padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -287,9 +194,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ),
                     Text(
-                      filteredLowStock.isEmpty
-                          ? s.dashPlaceholder
-                          : '${filteredLowStock.length} ${s.homeLowStock}',
+                      lowStockItems.isEmpty ? s.dashPlaceholder : '${lowStockItems.length} ${s.homeLowStock}',
                       style: TextStyle(
                         fontFamily: AppTextStyles.bodyFont,
                         fontFamilyFallback: AppTextStyles.bodyFontFallback,
@@ -303,7 +208,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
             ),
-            if (filteredLowStock.isEmpty)
+            if (lowStockItems.isEmpty)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
@@ -315,17 +220,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate((context, index) {
-                    final item = filteredLowStock[index];
+                    final item = lowStockItems[index];
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: _AlertItemRow(item: item, s: s),
                     );
-                  }, childCount: filteredLowStock.length.clamp(0, 4)),
+                  }, childCount: lowStockItems.length.clamp(0, 4)),
                 ),
               ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
+                padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -364,9 +269,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 24),
-                  itemCount: filteredRecent.length,
+                  itemCount: recentItems.length,
                   itemBuilder: (context, index) {
-                    final item = filteredRecent[index];
+                    final item = recentItems[index];
                     return Padding(
                       padding: const EdgeInsets.only(right: 16),
                       child: _RecentItemCard(item: item, s: s),
@@ -378,6 +283,162 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             const SliverToBoxAdapter(child: SizedBox(height: 100)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _CircleActionButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _CircleActionButton({required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerHighest,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: AppColors.primary.withValues(alpha: 0.1),
+            width: 2,
+          ),
+        ),
+        child: Icon(
+          icon,
+          size: 20,
+          color: AppColors.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+class _OverviewCard extends StatelessWidget {
+  final S s;
+  final int totalItems;
+  final int expiringCount;
+  final int lowStockCount;
+  final int healthyRate;
+
+  const _OverviewCard({
+    required this.s,
+    required this.totalItems,
+    required this.expiringCount,
+    required this.lowStockCount,
+    required this.healthyRate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _OverviewMetricTile(
+              label: s.statsTotalItems,
+              value: '$totalItems',
+              accentColor: AppColors.primary,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _OverviewMetricTile(
+              label: s.homeSoonExpire,
+              value: '$expiringCount',
+              accentColor: AppColors.tertiary,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _OverviewMetricTile(
+              label: s.homeLowStock,
+              value: '$lowStockCount',
+              accentColor: AppColors.secondary,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _OverviewMetricTile(
+              label: s.homeHealthyRate,
+              value: '$healthyRate%',
+              accentColor: AppColors.primaryContainer,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OverviewMetricTile extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color accentColor;
+
+  const _OverviewMetricTile({
+    required this.label,
+    required this.value,
+    required this.accentColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: accentColor,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              fontFamily: AppTextStyles.headlineFont,
+              fontFamilyFallback: AppTextStyles.headlineFontFallback,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: AppColors.primary,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: AppTextStyles.bodyFont,
+              fontFamilyFallback: AppTextStyles.bodyFontFallback,
+              fontSize: 9,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+              color: AppColors.onSurfaceVariant,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }
@@ -449,11 +510,22 @@ class _AlertItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isExpiryAlert = item.isExpired || item.isExpiringSoon;
+    final statusLabel = item.isExpired
+        ? s.cardExpired
+        : item.isExpiringSoon
+            ? '${item.daysUntilExpiry}${s.homeDaysLeft}'
+            : s.cardLowStock;
+    final statusColor = item.isExpired
+        ? AppColors.error
+        : item.isExpiringSoon
+            ? AppColors.tertiary
+            : AppColors.tertiary;
+
     return GestureDetector(
-      onTap: () =>
-          context.go(AppRoutes.itemDetail.replaceAll(':itemId', item.itemId)),
+      onTap: () => context.go(AppRoutes.itemDetail.replaceAll(':itemId', item.itemId)),
       child: Container(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: AppColors.surfaceContainerLowest.withValues(alpha: 0.4),
           borderRadius: BorderRadius.circular(12),
@@ -473,66 +545,108 @@ class _AlertItemRow extends StatelessWidget {
                         ? Image.network(
                             item.imageUrl!,
                             fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => const Icon(
-                              Icons.inventory_2,
-                              size: 16,
-                              color: AppColors.onSurfaceVariant,
-                            ),
+                            errorBuilder: (context, error, stackTrace) =>
+                                ItemEmojiIcon(name: item.name, category: item.category, size: 40),
                           )
                         : Image.file(
                             File(item.imageUrl!),
                             fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => const Icon(
-                              Icons.inventory_2,
-                              size: 16,
-                              color: AppColors.onSurfaceVariant,
-                            ),
+                            errorBuilder: (context, error, stackTrace) =>
+                                ItemEmojiIcon(name: item.name, category: item.category, size: 40),
                           ))
-                  : const Icon(
-                      Icons.inventory_2,
-                      size: 16,
-                      color: AppColors.onSurfaceVariant,
-                    ),
+                  : ItemEmojiIcon(name: item.name, category: item.category, size: 40),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    item.name,
-                    style: TextStyle(
-                      fontFamily: AppTextStyles.headlineFont,
-                      fontFamilyFallback: AppTextStyles.headlineFontFallback,
-                      fontSize: 14,
-                      color: AppColors.primary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item.name,
+                          style: TextStyle(
+                            fontFamily: AppTextStyles.headlineFont,
+                            fontFamilyFallback: AppTextStyles.headlineFontFallback,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          statusLabel,
+                          style: TextStyle(
+                            fontFamily: AppTextStyles.bodyFont,
+                            fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                            color: statusColor,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    item.isExpired
-                        ? s.cardExpired
-                        : item.isExpiringSoon
-                        ? '${item.daysUntilExpiry} ${s.detailDaysLeft}'
-                        : '${item.stockPercentage.toStringAsFixed(0)}%',
-                    style: TextStyle(
-                      fontFamily: AppTextStyles.bodyFont,
-                      fontFamilyFallback: AppTextStyles.bodyFontFallback,
-                      fontSize: 10,
-                      color: AppColors.onSurfaceVariant,
-                    ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.place_outlined,
+                        size: 11,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 2),
+                      Flexible(
+                        child: Text(
+                          s.location(item.location),
+                          style: TextStyle(
+                            fontFamily: AppTextStyles.bodyFont,
+                            fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                            fontSize: 10,
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '·',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${item.quantity}/${item.maxQuantity} ${s.unit(item.unit)}',
+                        style: TextStyle(
+                          fontFamily: AppTextStyles.bodyFont,
+                          fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  AppProgressBar(
+                    value: isExpiryAlert ? item.expirationProgress : item.stockPercentage,
+                    height: 4,
                   ),
                 ],
-              ),
-            ),
-            SizedBox(
-              width: 48,
-              child: AppProgressBar(
-                value: item.isExpired || item.isExpiringSoon
-                    ? item.expirationProgress
-                    : item.stockPercentage,
-                height: 4,
               ),
             ),
           ],
@@ -551,8 +665,7 @@ class _RecentItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () =>
-          context.go(AppRoutes.itemDetail.replaceAll(':itemId', item.itemId)),
+      onTap: () => context.go(AppRoutes.itemDetail.replaceAll(':itemId', item.itemId)),
       child: SizedBox(
         width: 144,
         child: Container(
@@ -580,63 +693,38 @@ class _RecentItemCard extends StatelessWidget {
                                 item.imageUrl!,
                                 fit: BoxFit.cover,
                                 width: double.infinity,
-                                errorBuilder: (
-                                  context,
-                                  error,
-                                  stackTrace,
-                                ) => const Center(
-                                  child: Icon(
-                                    Icons.inventory_2,
-                                    color: AppColors.onSurfaceVariant,
-                                  ),
-                                ),
+                                errorBuilder: (context, error, stackTrace) =>
+                                    ItemEmojiIcon(name: item.name, category: item.category, size: 48),
                               )
                             : Image.file(
                                 File(item.imageUrl!),
                                 fit: BoxFit.cover,
                                 width: double.infinity,
-                                errorBuilder: (
-                                  context,
-                                  error,
-                                  stackTrace,
-                                ) => const Center(
-                                  child: Icon(
-                                    Icons.inventory_2,
-                                    color: AppColors.onSurfaceVariant,
-                                  ),
-                                ),
+                                errorBuilder: (context, error, stackTrace) =>
+                                    ItemEmojiIcon(name: item.name, category: item.category, size: 48),
                               ))
                       else
-                        const Center(
-                          child: Icon(
-                            Icons.inventory_2,
-                            color: AppColors.onSurfaceVariant,
-                          ),
-                        ),
-                      Positioned(
-                        top: 4,
-                        right: 4,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: item.isLowStock
-                                ? AppColors.tertiaryFixed
-                                : AppColors.secondaryFixed,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            item.isLowStock ? s.cardLowStock : s.cardHealthy,
-                            style: const TextStyle(
-                              fontSize: 8,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
+                        ItemEmojiIcon(name: item.name, category: item.category, size: 48),
+                      if (item.isLowStock)
+                        Positioned(
+                          top: 4,
+                          right: 4,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColors.tertiaryFixed,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              s.cardLowStock,
+                              style: const TextStyle(
+                                fontSize: 8,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.5,
+                              ),
                             ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -654,17 +742,17 @@ class _RecentItemCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
-                item.addedBy,
+                s.category(item.category),
                 style: TextStyle(
                   fontFamily: AppTextStyles.bodyFont,
                   fontFamilyFallback: AppTextStyles.bodyFontFallback,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.5,
+                  fontSize: 11,
                   color: AppColors.onSurfaceVariant,
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
@@ -676,6 +764,7 @@ class _RecentItemCard extends StatelessWidget {
 
 class _EmptyStateCard extends StatelessWidget {
   final S s;
+
   const _EmptyStateCard({required this.s});
 
   @override

@@ -12,6 +12,7 @@ import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/data/providers/session_providers.dart';
+import 'package:home_management_app/widgets/item_emoji_icon.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
@@ -44,6 +45,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   DateTime? _producedOn;
   DateTime? _expiresBy;
   bool _isSaving = false;
+  bool _isScanning = false;
   Item? _loadedItem;
   bool _isLoadingItem = false;
   String? _pickedImagePath;
@@ -53,7 +55,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
 
   Future<void> _pickImage() async {
     final s = S(ref.read(l10nProvider));
-    final mode = await showModalBottomSheet<int>(
+    final choice = await showModalBottomSheet<({ScanMode mode, ImageSource source})>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(
@@ -63,43 +65,34 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
               leading: const Icon(Icons.camera_alt, color: AppColors.primary),
               title: Text(s.addItemImportObjectTitle),
               subtitle: Text(s.addItemImportObjectHint),
-              onTap: () => Navigator.pop(ctx, 0),
+              onTap: () => Navigator.pop(ctx, (mode: ScanMode.object, source: ImageSource.camera)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library, color: AppColors.primary),
+              title: Text(s.addItemImportGalleryTitle),
+              subtitle: Text(s.addItemImportGalleryHint),
+              onTap: () => Navigator.pop(ctx, (mode: ScanMode.object, source: ImageSource.gallery)),
             ),
             ListTile(
               leading: const Icon(Icons.receipt_long, color: AppColors.primary),
               title: Text(s.addItemImportOrderTitle),
               subtitle: Text(s.addItemImportOrderHint),
-              onTap: () => Navigator.pop(ctx, 1),
+              onTap: () => Navigator.pop(ctx, (mode: ScanMode.order, source: ImageSource.gallery)),
             ),
             ListTile(
-              leading: const Icon(
-                Icons.shopping_cart,
-                color: AppColors.primary,
-              ),
+              leading: const Icon(Icons.shopping_cart, color: AppColors.primary),
               title: Text(s.addItemImportReceiptTitle),
               subtitle: Text(s.addItemImportReceiptHint),
-              onTap: () => Navigator.pop(ctx, 2),
-            ),
-            ListTile(
-              leading: const Icon(
-                Icons.photo_library,
-                color: AppColors.primary,
-              ),
-              title: Text(s.addItemImportGalleryTitle),
-              subtitle: Text(s.addItemImportGalleryHint),
-              onTap: () => Navigator.pop(ctx, 3),
+              onTap: () => Navigator.pop(ctx, (mode: ScanMode.receipt, source: ImageSource.camera)),
             ),
           ],
         ),
       ),
     );
-    if (mode == null) return;
-
-    final scanMode = ScanMode.values[mode.clamp(0, 2)];
-    final source = mode == 3 ? ImageSource.gallery : ImageSource.camera;
+    if (choice == null) return;
 
     final picker = ImagePicker();
-    final picked = await picker.pickImage(source: source, maxWidth: 800);
+    final picked = await picker.pickImage(source: choice.source, maxWidth: 800);
     if (picked == null) return;
 
     setState(() {
@@ -109,8 +102,97 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
     if (!mounted) return;
     context.push(
       '/batch-review',
-      extra: {'imagePath': picked.path, 'scanMode': scanMode.index},
+      extra: {'imagePath': picked.path, 'scanMode': choice.mode.index},
     );
+  }
+
+  Future<void> _scanLabel() async {
+    final s = S(ref.read(l10nProvider));
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt, color: AppColors.primary),
+              title: Text(s.addItemScanLabelCamera),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library, color: AppColors.primary),
+              title: Text(s.addItemScanLabelGallery),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(source: source, maxWidth: 800);
+    if (picked == null || !mounted) return;
+
+    setState(() => _isScanning = true);
+
+    try {
+      final labelInfo = await GlmVisionService.recognizeLabel(picked.path);
+      if (!mounted) return;
+
+      if (labelInfo.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(s.addItemScanLabelEmpty),
+            backgroundColor: AppColors.tertiary,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        );
+        return;
+      }
+
+      setState(() {
+        if (labelInfo.produceDate != null) _producedOn = labelInfo.produceDate;
+        if (labelInfo.expireDate != null) _expiresBy = labelInfo.expireDate;
+
+        final parts = <String>[];
+        if (labelInfo.origin != null) parts.add('${s.isZh ? '产地' : 'Origin'}: ${labelInfo.origin}');
+        if (labelInfo.notes != null) parts.add(labelInfo.notes!);
+        if (parts.isNotEmpty) {
+          final existing = _notesController.text.trim();
+          final newText = parts.join('\n');
+          _notesController.text = existing.isEmpty ? newText : '$existing\n$newText';
+        }
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(s.addItemScanLabelDone),
+          backgroundColor: AppColors.secondary,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(s.commonError),
+          backgroundColor: AppColors.tertiary,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isScanning = false);
+    }
+  }
+
+  void _applyPreferredLocationForCategory(String categoryKey) {
+    _selectedLocation = ref
+        .read(importPreferencesRepositoryProvider)
+        .resolvePreferredLocation(category: categoryKey);
   }
 
   @override
@@ -121,9 +203,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
     _selectedGroup = categoryGroups.first;
     _selectedSubCategory = _selectedGroup.children.first;
     final importPrefs = ref.read(importPreferencesRepositoryProvider).getPreferences();
-    _selectedLocation =
-        importPrefs.location ??
-        AppConstants.defaultLocationForCategory(_selectedSubCategory.key);
+    _applyPreferredLocationForCategory(_selectedSubCategory.key);
     _selectedUnit = importPrefs.unit ?? 'units';
     _quantity = 1;
     _maxQuantity = 10;
@@ -160,7 +240,9 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
 
     _selectedLocation = AppConstants.defaultLocations.contains(item.location)
         ? item.location
-        : AppConstants.defaultLocationForCategory(_selectedSubCategory.key);
+        : ref
+              .read(importPreferencesRepositoryProvider)
+              .resolvePreferredLocation(category: _selectedSubCategory.key);
 
     _selectedUnit = AppConstants.defaultUnits.contains(item.unit)
         ? item.unit
@@ -193,6 +275,178 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
     _nameController.dispose();
     _notesController.dispose();
     super.dispose();
+  }
+
+  Widget _buildAddModeHeader(S s) {
+    return GestureDetector(
+      onTap: _pickImage,
+      child: Container(
+        height: 160,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.outlineVariant, width: 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (_pickedImagePath != null)
+              Image.file(File(_pickedImagePath!), fit: BoxFit.cover)
+            else
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.camera_alt_outlined, size: 40, color: AppColors.onSurfaceVariant),
+                  const SizedBox(height: 8),
+                  Text(
+                    s.addItemPhoto,
+                    style: TextStyle(
+                      fontFamily: AppTextStyles.headlineFont,
+                      fontFamilyFallback: AppTextStyles.headlineFontFallback,
+                      fontSize: 14,
+                      fontStyle: FontStyle.italic,
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    s.addItemPhotoHint,
+                    style: TextStyle(
+                      fontFamily: AppTextStyles.bodyFont,
+                      fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                      fontSize: 11,
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            if (_pickedImagePath != null)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: GestureDetector(
+                  onTap: () => setState(() => _pickedImagePath = null),
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
+                    child: const Icon(Icons.close, size: 18, color: Colors.white),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEditModeHeader(S s) {
+    final item = _editingItem;
+    final imageUrl = item?.imageUrl;
+    final hasImage = imageUrl != null && imageUrl.isNotEmpty;
+
+    return Row(
+      children: [
+        // Left: item image or emoji
+        Expanded(
+          child: Container(
+            height: 160,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: hasImage
+                ? (imageUrl.startsWith('http')
+                    ? Image.network(
+                        imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => ItemEmojiIcon(
+                          name: item!.name,
+                          category: item.category,
+                          size: 80,
+                        ),
+                      )
+                    : Image.file(
+                        File(imageUrl),
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => ItemEmojiIcon(
+                          name: item!.name,
+                          category: item.category,
+                          size: 80,
+                        ),
+                      ))
+                : (item != null
+                    ? ItemEmojiIcon(name: item.name, category: item.category, size: 80)
+                    : const Icon(Icons.inventory_2, size: 48, color: AppColors.onSurfaceVariant)),
+          ),
+        ),
+        const SizedBox(width: 12),
+        // Right: scan label button
+        Expanded(
+          child: GestureDetector(
+            onTap: _isScanning ? null : _scanLabel,
+            child: Container(
+              height: 160,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.outlineVariant, width: 1),
+              ),
+              child: _isScanning
+                  ? Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const SizedBox(
+                          width: 32,
+                          height: 32,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          s.addItemScanLabelScanning,
+                          style: TextStyle(
+                            fontFamily: AppTextStyles.bodyFont,
+                            fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                            fontSize: 12,
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.document_scanner_outlined, size: 36, color: AppColors.primary),
+                        const SizedBox(height: 8),
+                        Text(
+                          s.addItemScanLabel,
+                          style: TextStyle(
+                            fontFamily: AppTextStyles.headlineFont,
+                            fontFamilyFallback: AppTextStyles.headlineFontFallback,
+                            fontSize: 14,
+                            fontStyle: FontStyle.italic,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          s.addItemScanLabelHint,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: AppTextStyles.bodyFont,
+                            fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                            fontSize: 11,
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   Future<void> _saveItem() async {
@@ -346,84 +600,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-                child: GestureDetector(
-                  onTap: _pickImage,
-                  child: Container(
-                    height: 160,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: AppColors.outlineVariant,
-                        width: 1,
-                        style: BorderStyle.solid,
-                      ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (_pickedImagePath != null)
-                          Image.file(File(_pickedImagePath!), fit: BoxFit.cover)
-                        else
-                          Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.camera_alt_outlined,
-                                size: 40,
-                                color: AppColors.onSurfaceVariant,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                s.addItemPhoto,
-                                style: TextStyle(
-                                  fontFamily: AppTextStyles.headlineFont,
-                                  fontFamilyFallback:
-                                      AppTextStyles.headlineFontFallback,
-                                  fontSize: 14,
-                                  fontStyle: FontStyle.italic,
-                                  color: AppColors.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                s.addItemPhotoHint,
-                                style: TextStyle(
-                                  fontFamily: AppTextStyles.bodyFont,
-                                  fontFamilyFallback:
-                                      AppTextStyles.bodyFontFallback,
-                                  fontSize: 11,
-                                  color: AppColors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        if (_pickedImagePath != null)
-                          Positioned(
-                            top: 8,
-                            right: 8,
-                            child: GestureDetector(
-                              onTap: () =>
-                                  setState(() => _pickedImagePath = null),
-                              child: Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  color: Colors.black45,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.close,
-                                  size: 18,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
+                child: _isEditing ? _buildEditModeHeader(s) : _buildAddModeHeader(s),
               ),
             ),
             SliverToBoxAdapter(
@@ -448,7 +625,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                       _selectedGroup = g;
                       _selectedSubCategory = g.children.first;
                       if (!_isEditing) {
-                        _selectedLocation = AppConstants.defaultLocationForCategory(
+                        _applyPreferredLocationForCategory(
                           _selectedSubCategory.key,
                         );
                       }
@@ -458,9 +635,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                     setState(() {
                       _selectedSubCategory = c;
                       if (!_isEditing) {
-                        _selectedLocation = AppConstants.defaultLocationForCategory(
-                          c.key,
-                        );
+                        _applyPreferredLocationForCategory(c.key);
                       }
                     });
                   },

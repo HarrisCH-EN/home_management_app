@@ -41,6 +41,12 @@ class ShoppingListNotifier extends StateNotifier<List<ShoppingListItem>> {
     state = updated;
     await _repository.saveAll(updated);
   }
+
+  Future<void> addItems(List<ShoppingListItem> items) async {
+    final updated = [...state, ...items];
+    state = updated;
+    await _repository.saveAll(updated);
+  }
 }
 
 final shoppingListProvider =

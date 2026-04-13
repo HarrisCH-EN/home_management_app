@@ -6,7 +6,6 @@ import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
-import 'package:home_management_app/widgets/nav_drawer.dart';
 
 class StatisticsScreen extends ConsumerWidget {
   const StatisticsScreen({super.key});
@@ -29,7 +28,19 @@ class StatisticsScreen extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        const DrawerMenuButton(),
+                        IconButton(
+                          onPressed: () {
+                            if (context.canPop()) {
+                              context.pop();
+                            } else {
+                              context.go(AppRoutes.profile);
+                            }
+                          },
+                          icon: const Icon(
+                            Icons.arrow_back,
+                            color: AppColors.primary,
+                          ),
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           s.statsTitle,

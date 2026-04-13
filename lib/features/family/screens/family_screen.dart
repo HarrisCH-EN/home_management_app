@@ -104,7 +104,13 @@ class FamilyScreen extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton(
-                      onPressed: () => context.go(AppRoutes.home),
+                      onPressed: () {
+                        if (context.canPop()) {
+                          context.pop();
+                        } else {
+                          context.go(AppRoutes.profile);
+                        }
+                      },
                       icon: const Icon(
                         Icons.arrow_back,
                         color: AppColors.primary,
