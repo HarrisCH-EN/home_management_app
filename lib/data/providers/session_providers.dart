@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_management_app/data/models/family.dart' as app_family;
 import 'package:home_management_app/data/models/user.dart';
 import 'package:home_management_app/data/providers/auth_providers.dart';
+import 'package:home_management_app/data/repositories/auth_repository.dart';
 import 'package:home_management_app/data/repositories/family_repository.dart';
 
 final familyRepositoryProvider = Provider<FamilyRepository>((ref) {
@@ -20,9 +21,13 @@ class SessionMember {
   });
 }
 
+final currentAuthSessionProvider = Provider<AuthSession?>((ref) {
+  final authState = ref.watch(authStateProvider);
+  return authState.valueOrNull;
+});
+
 final currentUserProvider = Provider<User?>((ref) {
-  final repo = ref.watch(authRepositoryProvider);
-  return repo.getCurrentUser();
+  return ref.watch(currentAuthSessionProvider)?.user;
 });
 
 final currentFamilyProvider = Provider<app_family.Family?>((ref) {
@@ -55,18 +60,37 @@ final currentUserIdProvider = Provider<String>((ref) {
   return repo.currentUserId;
 });
 
+final currentUserProfileProvider = Provider<User?>((ref) {
+  return ref.watch(currentUserProvider);
+});
+
 final currentUserNameProvider = Provider<String>((ref) {
-  final user = ref.watch(currentUserProvider);
-  if (user != null && user.name.isNotEmpty) {
-    return user.name;
+  final user = ref.watch(currentUserProfileProvider);
+  if (user != null && user.displayName.isNotEmpty) {
+    return user.displayName;
   }
   final currentUserId = ref.watch(currentUserIdProvider);
   final memberNames = ref.watch(memberNameByIdProvider);
   return memberNames[currentUserId] ?? 'User';
 });
 
+final currentUserPhoneProvider = Provider<String?>((ref) {
+  final user = ref.watch(currentUserProfileProvider);
+  return user?.phone.isNotEmpty == true ? user!.phone : null;
+});
+
+final currentUserAvatarProvider = Provider<String?>((ref) {
+  final user = ref.watch(currentUserProfileProvider);
+  return user?.avatarUrl;
+});
+
+final currentUserNeedsProfileSetupProvider = Provider<bool>((ref) {
+  final user = ref.watch(currentUserProfileProvider);
+  return user?.needsProfileSetup ?? false;
+});
+
 final currentFamilyIdProvider = Provider<String>((ref) {
-  final user = ref.watch(currentUserProvider);
+  final user = ref.watch(currentUserProfileProvider);
   if (user != null && user.familyId.isNotEmpty) {
     return user.familyId;
   }

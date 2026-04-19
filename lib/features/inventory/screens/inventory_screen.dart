@@ -85,27 +85,6 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                           color: AppColors.primary,
                         ),
                       ),
-                      GestureDetector(
-                        onTap: () => context.go(AppRoutes.profile),
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerHighest,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color:
-                                  AppColors.primary.withValues(alpha: 0.1),
-                              width: 2,
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.person,
-                            size: 20,
-                            color: AppColors.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -287,6 +266,47 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                     AppRoutes.itemDetail
                         .replaceAll(':itemId', item.itemId),
                   ),
+                  onQuickConsume: item.quantity > 0 ? () async {
+                    final s = S(ref.read(l10nProvider));
+                    final result = await ref.read(itemsNotifierProvider.notifier)
+                        .consumeItem(item.itemId);
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).clearSnackBars();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('${item.name} -1 ${s.inventoryQuickConsume}'),
+                        backgroundColor: AppColors.secondary,
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        action: result != null ? SnackBarAction(
+                          label: s.commonUndo,
+                          textColor: Colors.white,
+                          onPressed: () {
+                            ref.read(itemsNotifierProvider.notifier)
+                                .undoConsume(item.itemId, 1);
+                          },
+                        ) : null,
+                      ),
+                    );
+                  } : null,
+                  onQuickAdd: () async {
+                    final s = S(ref.read(l10nProvider));
+                    final addItem = item.copyWith(
+                      quantity: 1,
+                      updatedAt: DateTime.now(),
+                    );
+                    await ref.read(itemsNotifierProvider.notifier).addItem(addItem);
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).clearSnackBars();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('${item.name} +1 ${s.inventoryQuickAdd}'),
+                        backgroundColor: AppColors.secondary,
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    );
+                  },
                 ),
               ),
             );

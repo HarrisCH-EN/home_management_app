@@ -7,9 +7,11 @@ import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/services/glm_vision_service.dart';
 import 'package:home_management_app/core/theme/app_theme.dart';
 import 'package:home_management_app/data/providers/auth_providers.dart';
+import 'package:home_management_app/data/providers/session_providers.dart';
 import 'package:home_management_app/features/add_item/screens/add_item_screen.dart';
 import 'package:home_management_app/features/add_item/screens/batch_review_screen.dart';
 import 'package:home_management_app/features/auth/screens/login_screen.dart';
+import 'package:home_management_app/features/barcode_scan/screens/barcode_scan_screen.dart';
 import 'package:home_management_app/features/explore/screens/explore_screen.dart';
 import 'package:home_management_app/features/family/screens/family_screen.dart';
 import 'package:home_management_app/features/home/screens/home_screen.dart';
@@ -24,6 +26,8 @@ import 'package:home_management_app/widgets/swipe_back_wrapper.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
+  final authStage = ref.watch(authStageProvider);
+  final needsProfileSetup = ref.watch(currentUserNeedsProfileSetupProvider);
 
   return GoRouter(
   initialLocation: '/login',
@@ -122,6 +126,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           CupertinoPage(child: const SwipeBackWrapper(child: StatisticsScreen())),
     ),
     GoRoute(
+      path: '/barcode-scan',
+      pageBuilder: (context, state) =>
+          const CupertinoPage(child: BarcodeScanScreen()),
+    ),
+    GoRoute(
       path: AppRoutes.storagePresets,
       pageBuilder: (context, state) =>
           CupertinoPage(child: const SwipeBackWrapper(child: StoragePresetsScreen())),
@@ -134,15 +143,28 @@ final routerProvider = Provider<GoRouter>((ref) {
   ],
     redirect: (context, state) {
       final isLoginRoute = state.uri.path == '/login';
+      final session = authState.valueOrNull;
+      final isLoggedIn = session != null;
+      final requiresProfileSetup = isLoggedIn &&
+          (needsProfileSetup || authStage == 'profile_setup_required');
 
       if (authState.isLoading) return null;
       if (authState.hasError) {
         return isLoginRoute ? null : '/login';
       }
 
-      final isLoggedIn = authState.value ?? false;
-      if (!isLoggedIn && !isLoginRoute) return '/login';
-      if (isLoggedIn && isLoginRoute) return AppRoutes.home;
+      if (!isLoggedIn) {
+        return isLoginRoute ? null : '/login';
+      }
+
+      if (requiresProfileSetup) {
+        return isLoginRoute ? null : '/login';
+      }
+
+      if (isLoginRoute) {
+        return AppRoutes.home;
+      }
+
       return null;
     },
   );

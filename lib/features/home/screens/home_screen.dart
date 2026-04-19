@@ -9,6 +9,7 @@ import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
+import 'package:home_management_app/data/providers/session_providers.dart';
 import 'package:home_management_app/widgets/item_emoji_icon.dart';
 import 'package:home_management_app/widgets/progress_bar.dart';
 
@@ -29,6 +30,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final s = S(ref.watch(l10nProvider));
     final allItems = ref.watch(allItemsProvider);
     final allItemList = allItems.value ?? <Item>[];
+    final currentUserAvatar = ref.watch(currentUserAvatarProvider);
+    final currentUserName = ref.watch(currentUserNameProvider);
 
     final expiringItems = allItemList.where((i) => i.isExpiringSoon || i.isExpired).toList()
       ..sort((a, b) {
@@ -81,8 +84,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           onTap: () => context.push(AppRoutes.search),
                         ),
                         const SizedBox(width: 10),
-                        _CircleActionButton(
-                          icon: Icons.person,
+                        _HomeAvatarButton(
+                          avatarPath: currentUserAvatar,
+                          displayName: currentUserName,
                           onTap: () => context.go(AppRoutes.profile),
                         ),
                       ],
@@ -352,6 +356,81 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
         ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeAvatarButton extends StatelessWidget {
+  final String? avatarPath;
+  final String displayName;
+  final VoidCallback onTap;
+
+  const _HomeAvatarButton({
+    required this.avatarPath,
+    required this.displayName,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final normalizedPath = avatarPath?.trim();
+    final hasAvatar = normalizedPath != null && normalizedPath.isNotEmpty;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerHighest,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: AppColors.primary.withValues(alpha: 0.1),
+            width: 2,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: hasAvatar
+            ? (normalizedPath.startsWith('http')
+                  ? Image.network(
+                      normalizedPath,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          _HomeAvatarFallback(displayName: displayName),
+                    )
+                  : Image.file(
+                      File(normalizedPath),
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          _HomeAvatarFallback(displayName: displayName),
+                    ))
+            : _HomeAvatarFallback(displayName: displayName),
+      ),
+    );
+  }
+}
+
+class _HomeAvatarFallback extends StatelessWidget {
+  final String displayName;
+
+  const _HomeAvatarFallback({required this.displayName});
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = displayName.trim();
+    final initial = trimmed.isEmpty ? 'U' : trimmed.characters.first.toUpperCase();
+
+    return Center(
+      child: Text(
+        initial,
+        style: TextStyle(
+          fontFamily: AppTextStyles.headlineFont,
+          fontFamilyFallback: AppTextStyles.headlineFontFallback,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: AppColors.primary,
         ),
       ),
     );

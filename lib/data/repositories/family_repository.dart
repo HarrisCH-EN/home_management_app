@@ -1,11 +1,49 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:home_management_app/data/models/family.dart';
+import 'package:home_management_app/data/models/user.dart';
 import 'package:uuid/uuid.dart';
+
+class _FamilyMember {
+  final String userId;
+  final String name;
+  final String role;
+  final DateTime joinedAt;
+
+  const _FamilyMember({
+    required this.userId,
+    required this.name,
+    required this.role,
+    required this.joinedAt,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'user_id': userId,
+    'name': name,
+    'role': role,
+    'joined_at': joinedAt.toIso8601String(),
+  };
+
+  factory _FamilyMember.fromJson(Map<String, dynamic> json) {
+    return _FamilyMember(
+      userId: (json['user_id'] ?? '') as String,
+      name: (json['name'] ?? '') as String,
+      role: (json['role'] ?? 'member') as String,
+      joinedAt:
+          DateTime.tryParse((json['joined_at'] ?? '') as String) ?? DateTime.now(),
+    );
+  }
+}
 
 class FamilyRepository {
   static const String _familyKey = 'family_data';
   static const String _membersKey = 'family_members';
   static const String _userIdKey = 'current_user_id';
+  static const String _userKey = 'auth_user';
+  static const String _phoneUsersKey = 'local_phone_users';
+  static const String _familyNameKey = 'family_name';
+  static const String _inviteCodeKey = 'family_invite_code';
   static const _uuid = Uuid();
 
   late SharedPreferences _prefs;
@@ -17,7 +55,13 @@ class FamilyRepository {
     }
   }
 
-  String get currentUserId => _prefs.getString(_userIdKey) ?? 'user_eleanor';
+  String get currentUserId {
+    final currentUser = _getCurrentUser();
+    if (currentUser != null && currentUser.userId.isNotEmpty) {
+      return currentUser.userId;
+    }
+    return _prefs.getString(_userIdKey) ?? 'user_eleanor';
+  }
 
   Future<void> setCurrentUserId(String userId) async {
     await _prefs.setString(_userIdKey, userId);
@@ -26,25 +70,24 @@ class FamilyRepository {
   bool hasFamily() => _prefs.getString(_familyKey) != null;
 
   Family? getFamily() {
-    final json = _prefs.getString(_familyKey);
-    if (json == null) return null;
-    return Family.fromJson({
-      'family_id': json,
-      'name': getFamilyName(),
-      'invite_code': getInviteCode(),
-      'created_by': 'user_eleanor',
-      'created_at': DateTime(2024, 1, 1).toIso8601String(),
-    });
+    final familyId = _prefs.getString(_familyKey);
+    if (familyId == null || familyId.isEmpty) return null;
+    return Family(
+      familyId: familyId,
+      name: getFamilyName(),
+      inviteCode: getInviteCode(),
+      createdBy: _prefs.getString(_userIdKey) ?? 'user_eleanor',
+      createdAt: DateTime(2024, 1, 1),
+    );
   }
 
-  String getFamilyName() =>
-      _prefs.getString('family_name') ?? 'The Vance Manor';
+  String getFamilyName() => _prefs.getString(_familyNameKey) ?? 'The Vance Manor';
 
   String getInviteCode() {
-    var code = _prefs.getString('family_invite_code');
-    if (code == null) {
+    var code = _prefs.getString(_inviteCodeKey);
+    if (code == null || code.isEmpty) {
       code = _generateInviteCode();
-      _prefs.setString('family_invite_code', code);
+      _prefs.setString(_inviteCodeKey, code);
     }
     return code;
   }
@@ -60,65 +103,199 @@ class FamilyRepository {
   }
 
   List<Map<String, dynamic>> getMembers() {
-    final members = _prefs.getStringList(_membersKey) ?? [];
-    if (members.isEmpty) {
-      return _getDefaultMembers();
+    final family = getFamily();
+    final members = _readMembers();
+    final currentUser = _getCurrentUser();
+    if (currentUser != null && family != null) {
+      final belongsToCurrentFamily =
+          currentUser.familyId.isEmpty || currentUser.familyId == family.familyId;
+      final alreadyExists = members.any((m) => m.userId == currentUser.userId);
+      if (belongsToCurrentFamily && !alreadyExists) {
+        members.insert(
+          0,
+          _FamilyMember(
+            userId: currentUser.userId,
+            name: currentUser.displayName,
+            role: currentUser.role,
+            joinedAt: currentUser.createdAt,
+          ),
+        );
+      }
     }
-    return members.map((m) {
-      final parts = m.split('|');
-      return {'user_id': parts[0], 'name': parts[1], 'role': parts[2]};
-    }).toList();
-  }
-
-  List<Map<String, dynamic>> _getDefaultMembers() {
-    return [
-      {
-        'user_id': 'user_eleanor',
-        'name': 'Eleanor Vance',
-        'role': 'Head of House',
-      },
-      {'user_id': 'user_james', 'name': 'James Vance', 'role': 'Member'},
-      {'user_id': 'user_mom', 'name': 'Margaret Vance', 'role': 'Member'},
-      {'user_id': 'user_dad', 'name': 'Robert Vance', 'role': 'Member'},
-    ];
+    return members
+        .map(
+          (member) => {
+            'user_id': member.userId,
+            'name': member.name,
+            'role': member.role,
+          },
+        )
+        .toList();
   }
 
   Future<void> addMember(String name, String role) async {
-    final members = getMembers();
-    final newMember = {'user_id': _uuid.v4(), 'name': name, 'role': role};
-    members.add(newMember);
+    final members = _readMembers();
+    members.add(
+      _FamilyMember(
+        userId: _uuid.v4(),
+        name: name.trim(),
+        role: role,
+        joinedAt: DateTime.now(),
+      ),
+    );
     await _saveMembers(members);
   }
 
   Future<void> removeMember(String userId) async {
-    final members = getMembers();
-    members.removeWhere((m) => m['user_id'] == userId);
+    final members = _readMembers();
+    members.removeWhere((m) => m.userId == userId);
     await _saveMembers(members);
   }
 
-  Future<void> _saveMembers(List<Map<String, dynamic>> members) async {
-    final encoded = members
-        .map((m) => '${m['user_id']}|${m['name']}|${m['role']}')
-        .toList();
+  Future<bool> joinFamily(String inviteCode, User user) async {
+    final family = getFamily();
+    if (family == null) return false;
+
+    final normalizedCode = inviteCode.trim().toUpperCase();
+    if (normalizedCode.isEmpty || normalizedCode != family.inviteCode.toUpperCase()) {
+      return false;
+    }
+
+    final joinedUser = user.copyWith(
+      familyId: family.familyId,
+      role: user.role.isNotEmpty ? user.role : 'member',
+      lastSyncedAt: DateTime.now(),
+    );
+    await _persistUser(joinedUser);
+
+    final members = _readMembers();
+    final member = _FamilyMember(
+      userId: joinedUser.userId,
+      name: joinedUser.displayName,
+      role: joinedUser.role,
+      joinedAt: DateTime.now(),
+    );
+    final existingIndex = members.indexWhere((m) => m.userId == joinedUser.userId);
+    if (existingIndex >= 0) {
+      members[existingIndex] = member;
+    } else {
+      members.add(member);
+    }
+
+    await _saveMembers(members);
+    await setCurrentUserId(joinedUser.userId);
+    return true;
+  }
+
+  Future<void> _saveMembers(List<_FamilyMember> members) async {
+    final encoded = members.map((m) => jsonEncode(m.toJson())).toList();
     await _prefs.setStringList(_membersKey, encoded);
   }
 
-  Future<bool> joinFamily(String inviteCode) async {
-    final validCode = getInviteCode();
-    if (inviteCode.toUpperCase() == validCode.toUpperCase()) {
-      return true;
+  List<_FamilyMember> _readMembers() {
+    final encodedMembers = _prefs.getStringList(_membersKey) ?? [];
+    if (encodedMembers.isEmpty) {
+      return _getDefaultMembers();
     }
-    return false;
+
+    final members = <_FamilyMember>[];
+    for (final entry in encodedMembers) {
+      final member = _decodeMember(entry);
+      if (member != null) {
+        members.add(member);
+      }
+    }
+    return members.isEmpty ? _getDefaultMembers() : members;
+  }
+
+  _FamilyMember? _decodeMember(String raw) {
+    try {
+      if (raw.trim().startsWith('{')) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          return _FamilyMember.fromJson(decoded);
+        }
+      }
+    } catch (_) {}
+
+    final parts = raw.split('|');
+    if (parts.length < 3) return null;
+    return _FamilyMember(
+      userId: parts[0],
+      name: parts[1],
+      role: parts[2],
+      joinedAt: DateTime.now(),
+    );
+  }
+
+  List<_FamilyMember> _getDefaultMembers() {
+    final currentUser = _getCurrentUser();
+    if (currentUser != null && currentUser.userId.isNotEmpty) {
+      return [
+        _FamilyMember(
+          userId: currentUser.userId,
+          name: currentUser.displayName,
+          role: currentUser.role,
+          joinedAt: currentUser.createdAt,
+        ),
+      ];
+    }
+
+    return [
+      _FamilyMember(
+        userId: 'user_eleanor',
+        name: 'Eleanor Vance',
+        role: 'Head of House',
+        joinedAt: DateTime.fromMillisecondsSinceEpoch(0),
+      ),
+    ];
   }
 
   Future<void> _createDefaultFamily() async {
     final familyId = _uuid.v4();
     await _prefs.setString(_familyKey, familyId);
-    await _prefs.setString('family_name', 'The Vance Manor');
-    await _prefs.setString('family_invite_code', _generateInviteCode());
+    await _prefs.setString(_familyNameKey, 'The Vance Manor');
+    await _prefs.setString(_inviteCodeKey, _generateInviteCode());
   }
 
   Future<void> updateFamilyName(String name) async {
-    await _prefs.setString('family_name', name);
+    await _prefs.setString(_familyNameKey, name);
+  }
+
+  User? _getCurrentUser() {
+    final userJson = _prefs.getString(_userKey);
+    if (userJson == null || userJson.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(userJson);
+      if (decoded is! Map<String, dynamic>) return null;
+      return User.fromJson(decoded);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _persistUser(User user) async {
+    final currentUser = _getCurrentUser();
+    if (currentUser != null && currentUser.userId == user.userId) {
+      await _prefs.setString(_userKey, jsonEncode(user.toJson()));
+      await _prefs.setString(_familyKey, user.familyId);
+      await _prefs.setString(_userIdKey, user.userId);
+    }
+
+    if (user.phone.isEmpty) return;
+
+    Map<String, dynamic> users;
+    final rawUsers = _prefs.getString(_phoneUsersKey);
+    try {
+      final decoded = rawUsers == null ? <String, dynamic>{} : jsonDecode(rawUsers);
+      users = decoded is Map<String, dynamic>
+          ? Map<String, dynamic>.from(decoded)
+          : <String, dynamic>{};
+    } catch (_) {
+      users = <String, dynamic>{};
+    }
+
+    users[user.phone] = user.toJson();
+    await _prefs.setString(_phoneUsersKey, jsonEncode(users));
   }
 }

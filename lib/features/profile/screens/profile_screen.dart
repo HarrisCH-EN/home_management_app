@@ -1,16 +1,23 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
+import 'package:home_management_app/core/services/notification_service.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
+import 'package:home_management_app/data/models/item_transaction.dart';
+import 'package:home_management_app/data/models/user.dart';
 import 'package:home_management_app/data/providers/auth_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/data/providers/session_providers.dart';
 import 'package:home_management_app/data/providers/app_providers.dart';
+import 'package:home_management_app/data/providers/statistics_provider.dart';
 import 'package:home_management_app/data/repositories/import_preferences_repository.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -20,8 +27,15 @@ class ProfileScreen extends ConsumerWidget {
     final s = S(ref.watch(l10nProvider));
     final allItems = ref.watch(allItemsProvider);
     final currentUserName = ref.watch(currentUserNameProvider);
+    final currentUserAvatar = ref.watch(currentUserAvatarProvider);
+    final currentUser = ref.watch(currentUserProvider);
     final currentFamily = ref.watch(currentFamilyProvider);
     final familyMembers = ref.watch(familyMembersProvider);
+    final statistics = ref.watch(inventoryStatisticsProvider);
+    final phoneText = currentUser?.phone.isNotEmpty == true
+        ? _maskPhone(currentUser!.phone)
+        : s.loginButton;
+    final familyName = currentFamily?.name ?? s.commonUnknownFamily;
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -30,146 +44,74 @@ class ProfileScreen extends ConsumerWidget {
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                child: Text(
-                  s.appTitle,
-                  style: TextStyle(
-                    fontFamily: AppTextStyles.headlineFont,
-                    fontFamilyFallback: const ['NotoSansSC'],
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    fontStyle: FontStyle.italic,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-                child: Column(
-                  children: [
-                    Stack(
-                      children: [
-                        Container(
-                          width: 120,
-                          height: 120,
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryFixed,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AppColors.primary.withValues(alpha: 0.15),
-                              width: 3,
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.person,
-                            size: 60,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        Positioned(
-                          bottom: 0,
-                          right: 0,
-                          child: GestureDetector(
-                            onTap: () async {
-                              final picker = ImagePicker();
-                              final picked = await picker.pickImage(
-                                source: ImageSource.gallery,
-                                maxWidth: 400,
-                              );
-                              if (picked != null && context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(s.commonUpdatedAvatar),
-                                    backgroundColor: AppColors.secondary,
-                                    behavior: SnackBarBehavior.floating,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                  ),
-                                );
-                              }
-                            },
-                            child: Container(
-                              width: 32,
-                              height: 32,
-                              decoration: BoxDecoration(
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    children: [
+                      _ProfileAvatar(
+                        avatarUrl: currentUserAvatar,
+                        user: currentUser,
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              currentUserName,
+                              style: TextStyle(
+                                fontFamily: AppTextStyles.headlineFont,
+                                fontFamilyFallback: const ['NotoSansSC'],
+                                fontSize: 24,
+                                fontWeight: FontWeight.w600,
+                                fontStyle: FontStyle.italic,
                                 color: AppColors.primary,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AppColors.surface,
-                                  width: 2,
-                                ),
                               ),
-                              child: const Icon(
-                                Icons.camera_alt,
-                                size: 16,
-                                color: AppColors.onPrimary,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              phoneText,
+                              style: const TextStyle(
+                                fontFamily: AppTextStyles.bodyFont,
+                                fontFamilyFallback: ['NotoSansSC'],
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.onSurface,
                               ),
                             ),
-                          ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                _ProfileInfoChip(
+                                  icon: Icons.home_outlined,
+                                  label: familyName,
+                                ),
+                                _ProfileInfoChip(
+                                  icon: Icons.group_outlined,
+                                  label: s.profileActiveMembers(familyMembers.length),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      s.profileHeadOfHouse,
-                      style: const TextStyle(
-                        fontFamily: AppTextStyles.bodyFont,
-                        fontFamilyFallback: ['NotoSansSC'],
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.5,
-                        color: AppColors.onSurfaceVariant,
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      currentUserName,
-                      style: TextStyle(
-                        fontFamily: AppTextStyles.headlineFont,
-                        fontFamilyFallback: const ['NotoSansSC'],
-                        fontSize: 28,
-                        fontWeight: FontWeight.w600,
-                        fontStyle: FontStyle.italic,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      s.profileArchivistSince,
-                      style: TextStyle(
-                        fontFamily: AppTextStyles.headlineFont,
-                        fontFamilyFallback: const ['NotoSansSC'],
-                        fontSize: 14,
-                        fontStyle: FontStyle.italic,
-                        color: AppColors.primaryContainer,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
-                child: Text(
-                  s.profileFamilyArchive,
-                  style: TextStyle(
-                    fontFamily: AppTextStyles.headlineFont,
-                    fontFamilyFallback: const ['NotoSansSC'],
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    fontStyle: FontStyle.italic,
-                    color: AppColors.primary,
+                    ],
                   ),
                 ),
               ),
             ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -256,23 +198,7 @@ class ProfileScreen extends ConsumerWidget {
             ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
-                child: Text(
-                  s.profileContribution,
-                  style: TextStyle(
-                    fontFamily: AppTextStyles.headlineFont,
-                    fontFamilyFallback: const ['NotoSansSC'],
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    fontStyle: FontStyle.italic,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                 child: Row(
                   children: [
                     Expanded(
@@ -287,7 +213,11 @@ class ProfileScreen extends ConsumerWidget {
                     Expanded(
                       child: _ContributionCard(
                         label: s.profileSpending,
-                        value: '----',
+                        value: statistics.when(
+                          data: (value) => _formatCurrency(value.monthlySpend),
+                          loading: () => s.dashPlaceholder,
+                          error: (error, stackTrace) => s.dashPlaceholder,
+                        ),
                         icon: Icons.payments,
                         color: AppColors.secondary,
                       ),
@@ -296,7 +226,11 @@ class ProfileScreen extends ConsumerWidget {
                     Expanded(
                       child: _ContributionCard(
                         label: s.profileWasteSaved,
-                        value: '----',
+                        value: statistics.when(
+                          data: (value) => '${(value.wasteReductionRate * 100).round()}%',
+                          loading: () => s.dashPlaceholder,
+                          error: (error, stackTrace) => s.dashPlaceholder,
+                        ),
                         icon: Icons.eco,
                         color: AppColors.tertiary,
                       ),
@@ -305,24 +239,8 @@ class ProfileScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
-                child: Text(
-                  s.profileDataTools,
-                  style: TextStyle(
-                    fontFamily: AppTextStyles.headlineFont,
-                    fontFamilyFallback: const ['NotoSansSC'],
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    fontStyle: FontStyle.italic,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
-            ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   _ProfileToolItem(
@@ -342,16 +260,13 @@ class ProfileScreen extends ConsumerWidget {
                     icon: Icons.upload_file,
                     title: s.profileExportData,
                     subtitle: s.profileExportFormat,
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(s.detailComingSoonMsg),
-                          backgroundColor: AppColors.secondary,
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
+                    onTap: () async {
+                      await _exportData(
+                        context,
+                        ref,
+                        currentUser: currentUser,
+                        familyName: currentFamily?.name,
+                        familyMembers: familyMembers,
                       );
                     },
                   ),
@@ -376,24 +291,8 @@ class ProfileScreen extends ConsumerWidget {
                 ]),
               ),
             ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
-                child: Text(
-                  s.profileAppSettings,
-                  style: TextStyle(
-                    fontFamily: AppTextStyles.headlineFont,
-                    fontFamilyFallback: const ['NotoSansSC'],
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    fontStyle: FontStyle.italic,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
-            ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 100),
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 100),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   _ProfileToolItem(
@@ -458,16 +357,7 @@ class ProfileScreen extends ConsumerWidget {
                     icon: Icons.notifications_outlined,
                     title: s.profileNotifications,
                     onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(s.detailComingSoonMsg),
-                          backgroundColor: AppColors.secondary,
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      );
+                      _showNotificationSettings(context, ref, s);
                     },
                   ),
                   const SizedBox(height: 8),
@@ -648,6 +538,411 @@ class ProfileScreen extends ConsumerWidget {
       ),
     );
   }
+
+  Future<void> _exportData(
+    BuildContext context,
+    WidgetRef ref, {
+    required User? currentUser,
+    required String? familyName,
+    required List<SessionMember> familyMembers,
+  }) async {
+    final s = S(ref.read(l10nProvider));
+    final itemRepository = ref.read(itemRepositoryProvider);
+    final transactionRepository = ref.read(transactionRepositoryProvider);
+    final shoppingRepository = ref.read(shoppingRepositoryProvider);
+    final importPreferencesRepository = ref.read(
+      importPreferencesRepositoryProvider,
+    );
+    final familyRepository = ref.read(familyRepositoryProvider);
+    final notificationSettings = NotificationService().settings;
+    final statistics = InventoryStatistics.fromItems(itemRepository.getAll());
+    final importPreferences = importPreferencesRepository.getPreferences();
+    final items = itemRepository.getAll();
+    final shoppingItems = shoppingRepository.getAll();
+    final transactions = transactionRepository.getAll();
+    final directory = await getApplicationDocumentsDirectory();
+    final timestamp = DateTime.now();
+    final file = File(
+      '${directory.path}/home_management_export_${timestamp.millisecondsSinceEpoch}.json',
+    );
+
+    final payload = <String, dynamic>{
+      'exported_at': timestamp.toIso8601String(),
+      'app': 'home_management_app',
+      'user': currentUser?.toJson(),
+      'family': {
+        'family_id': familyRepository.getFamily()?.familyId,
+        'name': familyName ?? familyRepository.getFamilyName(),
+        'invite_code': familyRepository.getInviteCode(),
+        'members': familyMembers
+            .map(
+              (member) => {
+                'user_id': member.userId,
+                'name': member.name,
+                'role': member.role,
+              },
+            )
+            .toList(),
+      },
+      'inventory': {
+        'items': items.map((item) => item.toJson()).toList(),
+        'transactions': transactions.map(_transactionToJson).toList(),
+      },
+      'shopping_list': shoppingItems.map((item) => item.toJson()).toList(),
+      'statistics': {
+        'total_items': statistics.totalItems,
+        'expired_items': statistics.expiredItems,
+        'low_stock_items': statistics.lowStockItems,
+        'expiring_soon_items': statistics.expiringSoonItems,
+        'monthly_spend': statistics.monthlySpend,
+        'money_lost': statistics.moneyLost,
+        'waste_reduction_rate': statistics.wasteReductionRate,
+        'protected_items_this_month': statistics.protectedItemsThisMonth,
+        'recommendation_category_key': statistics.recommendationCategoryKey,
+        'monthly_trend': statistics.monthlyTrend
+            .map(
+              (point) => {
+                'year': point.year,
+                'month': point.month,
+                'amount': point.amount,
+              },
+            )
+            .toList(),
+        'category_shares': statistics.categoryShares
+            .map(
+              (share) => {
+                'key': share.key,
+                'value': share.value,
+              },
+            )
+            .toList(),
+      },
+      'preferences': {
+        'storage_presets': {
+          'default_location': importPreferences.location,
+          'default_unit': importPreferences.unit,
+          'item_location_presets': importPreferences.itemLocationPresets,
+          'category_location_presets': importPreferences.categoryLocationPresets,
+        },
+        'notifications': {
+          'enabled': notificationSettings.enabled,
+          'lead_days': notificationSettings.leadDays,
+          'hour': notificationSettings.hour,
+          'minute': notificationSettings.minute,
+        },
+      },
+    };
+
+    try {
+      await file.writeAsString(
+        const JsonEncoder.withIndent('  ').convert(payload),
+      );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${s.commonExportedData}: ${file.path}'),
+          backgroundColor: AppColors.secondary,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(s.detailComingSoonMsg),
+          backgroundColor: AppColors.tertiary,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
+    }
+  }
+
+  Map<String, dynamic> _transactionToJson(ItemTransaction tx) {
+    return {
+      'tx_id': tx.txId,
+      'item_id': tx.itemId,
+      'type': tx.type.name,
+      'quantity': tx.quantity,
+      'timestamp': tx.timestamp.toIso8601String(),
+      'operator_id': tx.operatorId,
+      'note': tx.note,
+      'source': tx.source.name,
+    };
+  }
+
+  void _showNotificationSettings(BuildContext context, WidgetRef ref, S s) {
+    final service = NotificationService();
+    var settings = service.settings;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            24, 24, 24,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                s.profileNotifications,
+                style: const TextStyle(
+                  fontFamily: AppTextStyles.headlineFont,
+                  fontFamilyFallback: ['NotoSansSC'],
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(height: 20),
+              // Enable toggle
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.profileNotificationsEnabled,
+                          style: const TextStyle(
+                            fontFamily: AppTextStyles.bodyFont,
+                            fontFamilyFallback: ['NotoSansSC'],
+                            fontSize: 15,
+                            color: AppColors.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '临期和低库存会按所选时间提醒',
+                          style: const TextStyle(
+                            fontFamily: AppTextStyles.bodyFont,
+                            fontFamilyFallback: ['NotoSansSC'],
+                            fontSize: 12,
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Switch(
+                    value: settings.enabled,
+                    activeTrackColor: AppColors.primary,
+                    onChanged: (value) async {
+                      if (!value) {
+                        setSheetState(() {
+                          settings = settings.copyWith(enabled: false);
+                        });
+                        return;
+                      }
+
+                      final granted = await service.requestPermission();
+                      if (!ctx.mounted) return;
+                      if (!granted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('请先开启系统通知权限'),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                        return;
+                      }
+
+                      setSheetState(() {
+                        settings = settings.copyWith(enabled: true);
+                      });
+                    },
+                  ),
+                ],
+              ),
+              if (settings.enabled) ...[
+                const SizedBox(height: 16),
+                // Lead days
+                Text(
+                  s.profileNotificationsLeadDays,
+                  style: const TextStyle(
+                    fontFamily: AppTextStyles.bodyFont,
+                    fontFamilyFallback: ['NotoSansSC'],
+                    fontSize: 13,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [1, 3, 7].map((days) {
+                    final selected = settings.leadDays == days;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text('$days'),
+                        selected: selected,
+                        selectedColor: AppColors.primaryFixed,
+                        onSelected: (_) {
+                          setSheetState(() {
+                            settings = settings.copyWith(leadDays: days);
+                          });
+                        },
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 16),
+                // Notification time
+                GestureDetector(
+                  onTap: () async {
+                    final picked = await showTimePicker(
+                      context: ctx,
+                      initialTime: TimeOfDay(
+                        hour: settings.hour,
+                        minute: settings.minute,
+                      ),
+                    );
+                    if (picked != null) {
+                      setSheetState(() {
+                        settings = settings.copyWith(
+                          hour: picked.hour,
+                          minute: picked.minute,
+                        );
+                      });
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.access_time, size: 20, color: AppColors.primary),
+                        const SizedBox(width: 12),
+                        Text(
+                          s.profileNotificationsTime,
+                          style: const TextStyle(
+                            fontFamily: AppTextStyles.bodyFont,
+                            fontFamilyFallback: ['NotoSansSC'],
+                            fontSize: 14,
+                            color: AppColors.onSurface,
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          '${settings.hour.toString().padLeft(2, '0')}:${settings.minute.toString().padLeft(2, '0')}',
+                          style: const TextStyle(
+                            fontFamily: AppTextStyles.headlineFont,
+                            fontFamilyFallback: ['NotoSansSC'],
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    await service.updateSettings(settings);
+                    // Reschedule all notifications with new settings
+                    final items = ref.read(itemRepositoryProvider).getAll();
+                    await service.rescheduleAll(items);
+                    if (!ctx.mounted) return;
+                    Navigator.pop(ctx);
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(s.profileNotificationsSaved),
+                        backgroundColor: AppColors.secondary,
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.onPrimary,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    s.commonSave,
+                    style: const TextStyle(
+                      fontFamily: AppTextStyles.bodyFont,
+                      fontFamilyFallback: ['NotoSansSC'],
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _maskPhone(String phone) {
+  final digits = phone.trim();
+  if (digits.length < 7) return digits;
+  return '${digits.substring(0, 3)}****${digits.substring(digits.length - 4)}';
+}
+
+String _formatCurrency(double value) =>
+    '¥${value.toStringAsFixed(value % 1 == 0 ? 0 : 2)}';
+
+class _ProfileInfoChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _ProfileInfoChip({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: AppColors.primary),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: const TextStyle(
+              fontFamily: AppTextStyles.bodyFont,
+              fontFamilyFallback: ['NotoSansSC'],
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: AppColors.onSurface,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ContributionCard extends StatelessWidget {
@@ -699,6 +994,77 @@ class _ContributionCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ProfileAvatar extends StatelessWidget {
+  final String? avatarUrl;
+  final User? user;
+
+  const _ProfileAvatar({required this.avatarUrl, required this.user});
+
+  @override
+  Widget build(BuildContext context) {
+    final normalizedPath = avatarUrl?.trim();
+    final hasAvatar = normalizedPath != null && normalizedPath.isNotEmpty;
+
+    return Container(
+      width: 84,
+      height: 84,
+      decoration: BoxDecoration(
+        color: AppColors.primaryFixed,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: 0.15),
+          width: 3,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: hasAvatar
+          ? (normalizedPath.startsWith('http')
+                ? Image.network(
+                    normalizedPath,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) =>
+                        _ProfileAvatarFallback(
+                          displayName: user?.displayName ?? '',
+                        ),
+                  )
+                : Image.file(
+                    File(normalizedPath),
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) =>
+                        _ProfileAvatarFallback(
+                          displayName: user?.displayName ?? '',
+                        ),
+                  ))
+          : _ProfileAvatarFallback(displayName: user?.displayName ?? ''),
+    );
+  }
+}
+
+class _ProfileAvatarFallback extends StatelessWidget {
+  final String displayName;
+
+  const _ProfileAvatarFallback({required this.displayName});
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = displayName.trim();
+    final initial = trimmed.isEmpty ? 'U' : trimmed.characters.first.toUpperCase();
+
+    return Center(
+      child: Text(
+        initial,
+        style: const TextStyle(
+          fontFamily: AppTextStyles.headlineFont,
+          fontFamilyFallback: ['NotoSansSC'],
+          fontSize: 42,
+          fontWeight: FontWeight.w700,
+          color: AppColors.primary,
+        ),
       ),
     );
   }

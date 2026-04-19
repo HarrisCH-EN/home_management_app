@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +13,7 @@ import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/data/providers/session_providers.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 class BatchReviewScreen extends ConsumerStatefulWidget {
@@ -31,6 +34,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
   List<_EditableItem> _items = [];
   bool _isLoading = true;
   bool _isSaving = false;
+  Object? _error;
   String? _bulkLocation;
   String? _bulkUnit;
 
@@ -41,33 +45,45 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
   }
 
   Future<void> _recognize() async {
-    final results = await GlmVisionService.recognizeMultiple(
-      widget.imagePath,
-      mode: widget.scanMode,
-    );
-    if (!mounted) return;
-    final importPreferencesRepository = ref.read(
-      importPreferencesRepositoryProvider,
-    );
     setState(() {
-      _items = results.map((r) {
-        final category =
-            r.category ??
-            (categoryGroups.isNotEmpty && categoryGroups.first.children.isNotEmpty
-                ? categoryGroups.first.children.first.key
-                : 'Food_Staple');
-        final location = importPreferencesRepository.resolvePreferredLocation(
-          itemName: r.name,
-          category: category,
-        );
-        return _EditableItem.fromRecognized(
-          r,
-          imagePath: widget.imagePath,
-          location: location,
-        );
-      }).toList();
-      _isLoading = false;
+      _isLoading = true;
+      _error = null;
     });
+    try {
+      final results = await GlmVisionService.recognizeMultiple(
+        widget.imagePath,
+        mode: widget.scanMode,
+      );
+      if (!mounted) return;
+      final importPreferencesRepository = ref.read(
+        importPreferencesRepositoryProvider,
+      );
+      setState(() {
+        _items = results.map((r) {
+          final category =
+              r.category ??
+              (categoryGroups.isNotEmpty && categoryGroups.first.children.isNotEmpty
+                  ? categoryGroups.first.children.first.key
+                  : 'Food_Staple');
+          final location = importPreferencesRepository.resolvePreferredLocation(
+            itemName: r.name,
+            category: category,
+          );
+          return _EditableItem.fromRecognized(
+            r,
+            imagePath: widget.imagePath,
+            location: location,
+          );
+        }).toList();
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e;
+        _isLoading = false;
+      });
+    }
   }
 
   bool get _hasPendingReview => _items.any((item) => !item.isReady);
@@ -112,6 +128,21 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
     final notifier = ref.read(itemsNotifierProvider.notifier);
 
     try {
+      // Persist the source image to app documents so it survives cache cleanup
+      String? persistedImagePath;
+      final sourceFile = File(widget.imagePath);
+      if (await sourceFile.exists()) {
+        final appDir = await getApplicationDocumentsDirectory();
+        final imagesDir = Directory('${appDir.path}/item_images');
+        if (!await imagesDir.exists()) {
+          await imagesDir.create(recursive: true);
+        }
+        final ext = widget.imagePath.split('.').last;
+        final destPath = '${imagesDir.path}/${const Uuid().v4()}.$ext';
+        await sourceFile.copy(destPath);
+        persistedImagePath = destPath;
+      }
+
       final models = _items.map((item) {
         return Item(
           itemId: const Uuid().v4(),
@@ -126,7 +157,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
           lowStockThreshold: 1,
           status: 'unopened',
           addedBy: currentUserId,
-          imageUrl: null,
+          imageUrl: persistedImagePath,
           price: item.price,
           createdAt: now,
           updatedAt: now,
@@ -531,31 +562,78 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
             else if (_items.isEmpty)
               Expanded(
                 child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.search_off,
-                        size: 64,
-                        color: AppColors.onSurfaceVariant.withValues(
-                          alpha: 0.3,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          _error is ApiNotConfiguredException
+                              ? Icons.key_off
+                              : _error is VisionNetworkException
+                                  ? Icons.wifi_off
+                                  : Icons.search_off,
+                          size: 64,
+                          color: AppColors.onSurfaceVariant.withValues(alpha: 0.3),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        s.batchReviewEmpty,
-                        style: TextStyle(
-                          fontFamily: AppTextStyles.headlineFont,
-                          fontFamilyFallback:
-                              AppTextStyles.headlineFontFallback,
-                          fontSize: 16,
-                          fontStyle: FontStyle.italic,
-                          color: AppColors.onSurfaceVariant.withValues(
-                            alpha: 0.6,
+                        const SizedBox(height: 16),
+                        Text(
+                          _error is ApiNotConfiguredException
+                              ? s.batchReviewApiNotConfigured
+                              : _error is VisionNetworkException
+                                  ? s.batchReviewNetworkError
+                                  : s.batchReviewEmpty,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: AppTextStyles.headlineFont,
+                            fontFamilyFallback: AppTextStyles.headlineFontFallback,
+                            fontSize: 16,
+                            fontStyle: FontStyle.italic,
+                            color: AppColors.onSurfaceVariant.withValues(alpha: 0.6),
                           ),
                         ),
-                      ),
-                    ],
+                        if (_error is! ApiNotConfiguredException) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            s.batchReviewEmptyHint,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: AppTextStyles.bodyFont,
+                              fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                              fontSize: 13,
+                              color: AppColors.onSurfaceVariant.withValues(alpha: 0.4),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 24),
+                        if (_error is ApiNotConfiguredException)
+                          FilledButton.icon(
+                            onPressed: () => context.push(AppRoutes.profile),
+                            icon: const Icon(Icons.settings, size: 18),
+                            label: Text(s.batchReviewGoToSettings),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: AppColors.onPrimary,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          )
+                        else
+                          FilledButton.icon(
+                            onPressed: _recognize,
+                            icon: const Icon(Icons.refresh, size: 18),
+                            label: Text(s.batchReviewRetry),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: AppColors.onPrimary,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               )

@@ -12,8 +12,16 @@ import 'package:home_management_app/widgets/progress_bar.dart';
 class ItemCard extends ConsumerWidget {
   final Item item;
   final VoidCallback? onTap;
+  final VoidCallback? onQuickConsume;
+  final VoidCallback? onQuickAdd;
 
-  const ItemCard({super.key, required this.item, this.onTap});
+  const ItemCard({
+    super.key,
+    required this.item,
+    this.onTap,
+    this.onQuickConsume,
+    this.onQuickAdd,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -90,18 +98,20 @@ class ItemCard extends ConsumerWidget {
                           if (item.isExpired)
                             _StatusBadge(
                               label: l10n.cardExpired,
-                              color: AppColors.tertiary,
+                              color: AppColors.error.withValues(alpha: 0.15),
+                              textColor: AppColors.error,
                             )
                           else if (item.isExpiringSoon)
                             _StatusBadge(
                               label: l10n.cardExpiresSoon,
-                              color: AppColors.error,
-                              textColor: Colors.white,
+                              color: AppColors.tertiary.withValues(alpha: 0.15),
+                              textColor: AppColors.tertiary,
                             )
                           else if (item.isLowStock)
                             _StatusBadge(
                               label: l10n.cardLowStock,
-                              color: AppColors.tertiary,
+                              color: AppColors.tertiary.withValues(alpha: 0.15),
+                              textColor: AppColors.tertiary,
                             ),
                         ],
                       ),
@@ -149,10 +159,41 @@ class ItemCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 12),
-            _ProgressSection(
-              label: l10n.cardStock,
-              value: item.stockPercentage,
-              detail: '${item.quantity}/${item.maxQuantity} ${l10n.unit(item.unit)}',
+            // ── Quick ± buttons + stock bar ──
+            Row(
+              children: [
+                if (onQuickConsume != null || onQuickAdd != null) ...[
+                  _QuickButton(
+                    icon: Icons.remove,
+                    onTap: item.quantity > 0 ? onQuickConsume : null,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      '${item.quantity}',
+                      style: TextStyle(
+                        fontFamily: AppTextStyles.bodyFont,
+                        fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                  _QuickButton(
+                    icon: Icons.add,
+                    onTap: onQuickAdd,
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: _ProgressSection(
+                    label: l10n.cardStock,
+                    value: item.stockPercentage,
+                    detail: '${item.quantity}/${item.maxQuantity} ${l10n.unit(item.unit)}',
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 10),
             if (item.isPerishable)
@@ -290,6 +331,35 @@ class _ProgressSection extends StatelessWidget {
         const SizedBox(height: 6),
         AppProgressBar(value: value, height: isExpiration ? 6 : 8),
       ],
+    );
+  }
+}
+
+class _QuickButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  const _QuickButton({required this.icon, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          color: onTap != null
+              ? AppColors.primary.withValues(alpha: 0.1)
+              : AppColors.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(
+          icon,
+          size: 16,
+          color: onTap != null ? AppColors.primary : AppColors.onSurfaceVariant.withValues(alpha: 0.3),
+        ),
+      ),
     );
   }
 }

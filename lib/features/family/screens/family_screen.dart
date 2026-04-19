@@ -6,6 +6,8 @@ import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
+import 'package:home_management_app/data/models/user.dart';
+import 'package:home_management_app/data/providers/auth_providers.dart';
 import 'package:home_management_app/data/providers/session_providers.dart';
 import 'package:home_management_app/data/repositories/family_repository.dart';
 
@@ -80,6 +82,14 @@ class FamilyNotifier extends StateNotifier<FamilyState> {
     await _repository.updateFamilyName(name);
     state = FamilyState.initial(_repository);
   }
+
+  Future<bool> joinFamily(String inviteCode, {required User user}) async {
+    final didJoin = await _repository.joinFamily(inviteCode, user);
+    if (didJoin) {
+      state = FamilyState.initial(_repository);
+    }
+    return didJoin;
+  }
 }
 
 class FamilyScreen extends ConsumerWidget {
@@ -91,6 +101,7 @@ class FamilyScreen extends ConsumerWidget {
     final familyState = ref.watch(familyStateProvider);
     final currentFamily = ref.watch(currentFamilyProvider);
     final currentUserId = ref.watch(currentUserIdProvider);
+    final currentUser = ref.watch(currentUserProvider);
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -277,6 +288,17 @@ class FamilyScreen extends ConsumerWidget {
                       ),
                     ),
                     TextButton.icon(
+                      onPressed: currentUser == null
+                          ? null
+                          : () => _showJoinFamilyDialog(
+                                context,
+                                ref,
+                                currentUser,
+                              ),
+                      icon: const Icon(Icons.input, size: 18),
+                      label: Text(s.familyJoin),
+                    ),
+                    TextButton.icon(
                       onPressed: () => _showAddMemberDialog(context, ref),
                       icon: const Icon(Icons.person_add, size: 18),
                       label: Text(s.familyAdd),
@@ -305,6 +327,76 @@ class FamilyScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showJoinFamilyDialog(
+    BuildContext context,
+    WidgetRef ref,
+    User currentUser,
+  ) {
+    final s = S(ref.read(l10nProvider));
+    final inviteCodeController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(s.familyJoin),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              s.familyJoinHint,
+              style: TextStyle(
+                fontFamily: AppTextStyles.bodyFont,
+                fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                fontSize: 13,
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: inviteCodeController,
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(
+                labelText: s.familyJoinWithCode,
+                hintText: s.familyJoinWithCode,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(s.familyCancel),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final didJoin = await ref
+                  .read(familyStateProvider.notifier)
+                  .joinFamily(
+                    inviteCodeController.text,
+                    user: currentUser,
+                  );
+              if (!context.mounted) return;
+              Navigator.of(context).pop();
+              ref.read(authStateProvider.notifier).checkAuth();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    didJoin ? s.familyJoinSuccess : s.familyJoinFailed,
+                  ),
+                  behavior: SnackBarBehavior.floating,
+                  duration: const Duration(seconds: 1),
+                ),
+              );
+            },
+            child: Text(s.familyJoin),
+          ),
+        ],
       ),
     );
   }

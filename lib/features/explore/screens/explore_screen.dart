@@ -104,37 +104,19 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen>
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Icon(Icons.menu_book, color: AppColors.primary, size: 28),
-                      const SizedBox(width: 8),
-                      Text(
-                        s.exploreTitle,
-                        style: TextStyle(
-                          fontFamily: AppTextStyles.headlineFont,
-                          fontFamilyFallback:
-                              AppTextStyles.headlineFontFallback,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerHighest,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.person,
-                      size: 16,
-                      color: AppColors.onSurfaceVariant,
+                  Icon(Icons.menu_book, color: AppColors.primary, size: 28),
+                  const SizedBox(width: 8),
+                  Text(
+                    s.exploreTitle,
+                    style: TextStyle(
+                      fontFamily: AppTextStyles.headlineFont,
+                      fontFamilyFallback:
+                          AppTextStyles.headlineFontFallback,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                      letterSpacing: -0.5,
                     ),
                   ),
                 ],

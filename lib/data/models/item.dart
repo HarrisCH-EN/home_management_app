@@ -17,6 +17,7 @@ class Item {
   final String? imageUrl;
   final String? notes;
   final double? price;
+  final String? barcode;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -39,6 +40,7 @@ class Item {
     this.imageUrl,
     this.notes,
     this.price,
+    this.barcode,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -62,6 +64,7 @@ class Item {
     String? imageUrl,
     String? notes,
     double? price,
+    String? barcode,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -84,6 +87,7 @@ class Item {
       imageUrl: imageUrl ?? this.imageUrl,
       notes: notes ?? this.notes,
       price: price ?? this.price,
+      barcode: barcode ?? this.barcode,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -153,6 +157,7 @@ class Item {
       'image_url': imageUrl,
       'notes': notes,
       'price': price,
+      'barcode': barcode,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
     };
@@ -182,6 +187,7 @@ class Item {
       imageUrl: json['image_url'] as String?,
       notes: json['notes'] as String?,
       price: json['price'] != null ? (json['price'] as num).toDouble() : null,
+      barcode: json['barcode'] as String?,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
     );

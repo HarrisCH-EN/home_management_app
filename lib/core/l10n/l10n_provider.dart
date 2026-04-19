@@ -49,6 +49,29 @@ class S {
   String get commonInvalidRouteData => isZh ? '路由数据无效' : 'Invalid route data';
   String get commonGoHome => isZh ? '返回首页' : 'Go home';
   String get commonBack => isZh ? '返回' : 'Back';
+  String get commonUndo => isZh ? '撤销' : 'Undo';
+  String get commonConfirm => isZh ? '确认' : 'Confirm';
+  String get commonAmount => isZh ? '数量' : 'Amount';
+  String detailConsumeAmount(String name, int amount) =>
+      isZh ? '$name -$amount' : '$name -$amount';
+  String get detailConsumeTitle => isZh ? '选择消耗数量' : 'Select amount to consume';
+  String get detailRecentActivity => isZh ? '最近动态' : 'Recent Activity';
+  String get txStockIn => isZh ? '入库' : 'Stock In';
+  String get txStockOut => isZh ? '出库' : 'Stock Out';
+  String get txSourceManual => isZh ? '手动' : 'Manual';
+  String get txSourceBatchImport => isZh ? 'AI导入' : 'AI Import';
+  String get txSourceShoppingReceived => isZh ? '购物回流' : 'Shopping';
+  String get txSourceQuickConsume => isZh ? '快捷消耗' : 'Quick';
+  String get shoppingReceiveToInventory => isZh ? '收货入库' : 'Receive';
+  String get shoppingReceiveConfirm => isZh ? '确认入库？' : 'Confirm receive?';
+  String shoppingReceivedSuccess(String name, int qty) =>
+      isZh ? '$name ×$qty 已入库' : '$name ×$qty received';
+  String get shoppingAddToInventoryPrompt =>
+      isZh ? '库存中未找到此物品，是否添加到库存？' : 'Item not found in inventory. Add it?';
+  String get shoppingAddToInventory => isZh ? '添加到库存' : 'Add to Inventory';
+  String get shoppingMarkPurchasedOnly => isZh ? '仅标记已购' : 'Mark purchased only';
+  String get inventoryQuickConsume => isZh ? '已消耗' : 'Consumed';
+  String get inventoryQuickAdd => isZh ? '已补货' : 'Restocked';
   String get navHome => isZh ? '首页' : 'HOME';
   String get navInventory => isZh ? '库存' : 'INVENTORY';
   String get navExplore => isZh ? '探索' : 'EXPLORE';
@@ -140,6 +163,14 @@ class S {
   String get addItemScanLabelEmpty => isZh ? '未能识别到有效信息' : 'No info recognized';
   String get addItemScanLabelCamera => isZh ? '拍照' : 'Camera';
   String get addItemScanLabelGallery => isZh ? '从相册选择' : 'Gallery';
+  String get addItemScanBarcode => isZh ? '扫条码' : 'Scan Barcode';
+  String get barcodeScanTitle => isZh ? '扫描条码' : 'Scan Barcode';
+  String get barcodeScanHint => isZh ? '将条码对准框内' : 'Align barcode within frame';
+  String get barcodeLookingUp => isZh ? '正在查询商品信息...' : 'Looking up product...';
+  String get barcodeNotFound => isZh ? '未找到商品信息，请手动填写' : 'Product not found, please fill in manually';
+  String get barcodeFoundInInventory => isZh ? '库存中已有此商品' : 'Item already in inventory';
+  String barcodeAddQuantity(String name) => isZh ? '为"$name"补货？' : 'Restock "$name"?';
+  String get barcodeRestockDone => isZh ? '补货成功' : 'Restocked';
   String get batchReviewLoading => isZh ? 'AI 识别中...' : 'AI is recognizing...';
   String batchReviewTitle(int count) =>
       isZh ? '识别结果（$count 件物品）' : 'Recognition Results ($count items)';
@@ -156,6 +187,13 @@ class S {
       isZh ? '需要确认单位' : 'Review unit';
   String get batchReviewReviewCategoryAndUnit =>
       isZh ? '需要确认分类和单位' : 'Review category and unit';
+  String get batchReviewApiNotConfigured =>
+      isZh ? '请先在设置中配置 API Key' : 'Please configure API key in Settings';
+  String get batchReviewGoToSettings => isZh ? '前往设置' : 'Go to Settings';
+  String get batchReviewNetworkError => isZh ? '识别失败，请检查网络' : 'Recognition failed, check network';
+  String get batchReviewRetry => isZh ? '点击重试' : 'Tap to retry';
+  String get batchReviewEmptyHint =>
+      isZh ? '换张更清晰的照片试试' : 'Try a clearer photo';
   String get statsRecommendationAction => isZh ? '应用建议' : 'Apply Recommendation';
 
   // Units
@@ -246,6 +284,13 @@ class S {
   String get shoppingEmptyTitle => isZh ? '清单是空的' : 'Nothing here yet';
   String get shoppingEmptyHint => isZh ? '点击上方按钮添加需要采购的物品' : 'Tap the buttons above to add items';
   String get shoppingInventoryEmpty => isZh ? '库存中暂无物品' : 'No items in inventory';
+  String get shoppingPendingGroupTitle => isZh ? '待采购清单' : 'To Buy';
+  String get shoppingCompletedGroupTitle => isZh ? '已采购清单' : 'Purchased';
+  String get shoppingUncategorized => isZh ? '未分类' : 'Uncategorized';
+  String get shoppingCompletionRate => isZh ? '完成率' : 'Completion';
+  String get shoppingItemsUnit => isZh ? '项' : 'items';
+  String shoppingGroupedCount(int count) => isZh ? '$count 项' : '$count items';
+  String shoppingCompletionPercent(int percent) => isZh ? '$percent%' : '$percent%';
 
   // ── Explore ─────────────────────────────────────────
   String get exploreTitle => isZh ? '传世档案' : 'The Heirloom Archive';
@@ -349,6 +394,14 @@ class S {
   String get profileTheme => isZh ? '主题偏好' : 'Theme Preferences';
   String get profileThemeLight => isZh ? '浅色' : 'Light';
   String get profileNotifications => isZh ? '通知设置' : 'Notification Settings';
+  String get profileNotificationsEnabled =>
+      isZh ? '启用库存提醒' : 'Enable Inventory Reminders';
+  String get profileNotificationsLeadDays =>
+      isZh ? '临期提前天数' : 'Days Before Expiry';
+  String get profileNotificationsTime => isZh ? '提醒时间' : 'Reminder Time';
+  String profileNotificationsLeadDaysValue(int days) =>
+      isZh ? '提前 $days 天' : '$days days before';
+  String get profileNotificationsSaved => isZh ? '通知设置已保存' : 'Notification settings saved';
   String get profileStatistics => isZh ? '月度统计' : 'Monthly Statistics';
   String get profileStoragePresets => isZh ? '存放预设' : 'Storage Presets';
   String get profileStoragePresetsHint =>
@@ -413,6 +466,11 @@ class S {
   String get familyRoleCoCurating => isZh ? '共同策展人' : 'Co-Curator';
   String get familyRoleViewer => isZh ? '访客' : 'Viewer';
   String get familyAdd => isZh ? '添加' : 'Add';
+  String get familyJoin => isZh ? '加入家庭' : 'Join Family';
+  String get familyJoinWithCode => isZh ? '输入邀请码' : 'Enter Invite Code';
+  String get familyJoinHint => isZh ? '输入6位邀请码以加入当前家庭' : 'Enter the 6-digit invite code to join this family';
+  String get familyJoinSuccess => isZh ? '已加入家庭' : 'Joined family';
+  String get familyJoinFailed => isZh ? '邀请码无效' : 'Invalid invite code';
   String get familyCancel => isZh ? '取消' : 'Cancel';
   String get familyRemoveTitle => isZh ? '移除成员' : 'Remove Member';
   String familyRemoveConfirm(String name) =>
@@ -447,6 +505,14 @@ class S {
   String get loginCode => isZh ? '验证码' : 'Verification Code';
   String get loginCodeHint => isZh ? '请输入6位验证码' : 'Enter 6-digit code';
   String get loginButton => isZh ? '登录' : 'Sign In';
+  String get loginWeChat => isZh ? '微信登录' : 'Continue with WeChat';
+  String get loginWeChatSyncHint =>
+      isZh ? '登录后昵称与头像将同步自微信账号' : 'Your in-app name and avatar will sync from your WeChat account';
+  String get loginUseBackup => isZh ? '使用手机号验证码登录' : 'Use phone verification code';
+  String get loginHideBackup => isZh ? '收起备用登录' : 'Hide backup login';
+  String get loginBackupAccount => isZh ? '备用登录' : 'Backup Login';
+  String get loginAvatarManagedByWeChat =>
+      isZh ? '头像与昵称由微信账号同步管理' : 'Avatar and display name are synced from your WeChat account';
   String get loginSendCode => isZh ? '发送验证码' : 'Send Code';
   String get loginCodeSent => isZh ? '验证码已发送' : 'Verification code sent';
   String get loginHelpAction => isZh ? '遇到问题？' : 'Need help?';
@@ -498,7 +564,7 @@ class S {
   String get cardExpires => isZh ? '过期' : 'Expires';
   String get cardPrice => isZh ? '价格' : 'Price';
   String get cardPerDay => isZh ? '/天' : '/day';
-  String cardDaysOwned(int n) => isZh ? '持有${n}天' : 'Owned $n days';
+  String cardDaysOwned(int n) => isZh ? '持有$n天' : 'Owned $n days';
   String get cardPurchasePrice => isZh ? '购入' : 'Purchased at';
   String get cardNoPriceRecorded => isZh ? '未记录价格' : 'No price recorded';
   String get cardAddedToday => isZh ? '今日添加' : 'Added today';
@@ -515,6 +581,64 @@ class S {
     switch (cat) {
       case 'Food':
         return isZh ? '食品' : 'Food';
+      case 'Drinks':
+        return isZh ? '饮品' : 'Drinks';
+      case 'Home':
+        return isZh ? '家居' : 'Home';
+      case 'Care':
+        return isZh ? '个护' : 'Care';
+      case 'Food_Staple':
+        return isZh ? '主食' : 'Staple';
+      case 'Food_Snack':
+        return isZh ? '零食' : 'Snack';
+      case 'Food_Seasoning':
+        return isZh ? '调味品' : 'Seasoning';
+      case 'Food_Canned':
+        return isZh ? '罐头/速食' : 'Canned/Fast';
+      case 'Food_Produce':
+        return isZh ? '果蔬' : 'Produce';
+      case 'Food_MeatDairy':
+        return isZh ? '肉蛋奶' : 'Meat/Dairy';
+      case 'Drink_Water':
+        return isZh ? '饮用水' : 'Water';
+      case 'Drink_TeaCoffee':
+        return isZh ? '茶/咖啡' : 'Tea/Coffee';
+      case 'Drink_Alcohol':
+        return isZh ? '酒水' : 'Alcohol';
+      case 'Drink_Juice':
+        return isZh ? '果汁/饮料' : 'Juice/Drink';
+      case 'Medicine_Drug':
+        return isZh ? '药品' : 'Drug';
+      case 'Medicine_Supplement':
+        return isZh ? '保健品' : 'Supplement';
+      case 'Medicine_FirstAid':
+        return isZh ? '急救用品' : 'First Aid';
+      case 'Home_Cleaning':
+        return isZh ? '清洁用品' : 'Cleaning';
+      case 'Home_Paper':
+        return isZh ? '纸品/日用' : 'Paper/Daily';
+      case 'Home_Tools':
+        return isZh ? '工具/五金' : 'Tools';
+      case 'Home_Kitchen':
+        return isZh ? '厨房用品' : 'Kitchenware';
+      case 'Home_Electronics':
+        return isZh ? '家电/数码' : 'Electronics';
+      case 'Home_Stationery':
+        return isZh ? '文具/办公' : 'Stationery';
+      case 'Home_Storage':
+        return isZh ? '收纳/装饰' : 'Storage/Decor';
+      case 'Pet_Food':
+        return isZh ? '宠物食品' : 'Pet Food';
+      case 'Pet_Supply':
+        return isZh ? '宠物用品' : 'Pet Supply';
+      case 'Care_Skincare':
+        return isZh ? '护肤/彩妆' : 'Skincare';
+      case 'Care_Wash':
+        return isZh ? '洗护用品' : 'Wash';
+      case 'Clothing_Garment':
+        return isZh ? '衣物' : 'Garment';
+      case 'Clothing_Shoes':
+        return isZh ? '鞋靴/配饰' : 'Shoes/Accessories';
       case 'Dairy':
         return isZh ? '乳制品' : 'Dairy';
       case 'Medicine':

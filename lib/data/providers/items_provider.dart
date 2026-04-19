@@ -1,12 +1,28 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
+import 'package:home_management_app/core/services/notification_service.dart';
 import 'package:home_management_app/data/models/item.dart';
+import 'package:home_management_app/data/models/item_transaction.dart';
 import 'package:home_management_app/data/repositories/item_repository.dart';
+import 'package:home_management_app/data/repositories/transaction_repository.dart';
+import 'package:uuid/uuid.dart';
 
 /// The single source of truth for ItemRepository.
 /// Override in ProviderScope with the initialized instance from main().
 final itemRepositoryProvider = Provider<ItemRepository>((ref) {
   throw UnimplementedError('Must be overridden in main()');
+});
+
+final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {
+  throw UnimplementedError('Must be overridden in main()');
+});
+
+/// Provider to fetch transactions for a specific item.
+final itemTransactionsProvider =
+    FutureProvider.family<List<ItemTransaction>, String>((ref, itemId) async {
+  ref.watch(dataVersionProvider);
+  final repo = ref.watch(transactionRepositoryProvider);
+  return repo.listByItem(itemId, limit: 10);
 });
 
 /// Incremented after every data mutation to notify dependent providers.
@@ -154,9 +170,11 @@ bool _isSubsequence(String query, String text) {
 
 class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
   final ItemRepository _repository;
+  final TransactionRepository _txRepo;
   final Ref _ref;
+  static const _uuid = Uuid();
 
-  ItemsNotifier(this._repository, this._ref)
+  ItemsNotifier(this._repository, this._txRepo, this._ref)
       : super(const AsyncValue.loading()) {
     loadItems();
   }
@@ -175,26 +193,79 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
     _ref.read(dataVersionProvider.notifier).state++;
   }
 
+  final _notifications = NotificationService();
+
+  Future<void> _recordTx({
+    required String itemId,
+    required TransactionType type,
+    required int quantity,
+    required TransactionSource source,
+    String? note,
+  }) async {
+    await _txRepo.addTransaction(ItemTransaction(
+      txId: _uuid.v4(),
+      itemId: itemId,
+      type: type,
+      quantity: quantity,
+      timestamp: DateTime.now(),
+      operatorId: '',
+      note: note,
+      source: source,
+    ));
+  }
+
   String _itemKey(String name, String brand, String category) {
     final normalizedName = name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
     final normalizedBrand = brand.trim().toLowerCase();
     return '$category::$normalizedBrand::$normalizedName';
   }
 
-  Future<void> addItem(Item item) async {
+  Future<void> addItem(Item item, {TransactionSource source = TransactionSource.manual}) async {
     try {
       final existing = _repository.findByNameAndBrand(item.name, item.brand, item.category);
       if (existing != null) {
         final totalQty = existing.quantity + item.quantity;
+        // Keep the larger maxQuantity — don't clobber it with totalQty
+        final mergedMax = totalQty > existing.maxQuantity
+            ? totalQty
+            : existing.maxQuantity;
         final merged = existing.copyWith(
           quantity: totalQty,
-          maxQuantity: totalQty,
+          maxQuantity: mergedMax,
+          // Prefer newer dates from incoming item (fresh restock)
+          expireDate: item.expireDate ?? existing.expireDate,
+          produceDate: item.produceDate ?? existing.produceDate,
+          // Non-null incoming fields override
+          location: item.location.isNotEmpty ? item.location : existing.location,
+          imageUrl: item.imageUrl ?? existing.imageUrl,
+          price: item.price ?? existing.price,
+          notes: (item.notes != null && item.notes!.isNotEmpty)
+              ? item.notes
+              : existing.notes,
           updatedAt: DateTime.now(),
         );
         await _repository.updateItem(merged);
+        await _recordTx(
+          itemId: existing.itemId,
+          type: TransactionType.stockIn,
+          quantity: item.quantity,
+          source: source,
+        );
+        _notifications.scheduleForItem(merged);
       } else {
-        final newItem = item.copyWith(maxQuantity: item.quantity);
+        // Respect form-provided maxQuantity; fallback to quantity if not set
+        final effectiveMax = item.maxQuantity > 0 && item.maxQuantity != item.quantity
+            ? item.maxQuantity
+            : (item.quantity > 0 ? item.quantity : 1);
+        final newItem = item.copyWith(maxQuantity: effectiveMax);
         await _repository.addItem(newItem);
+        await _recordTx(
+          itemId: newItem.itemId,
+          type: TransactionType.stockIn,
+          quantity: newItem.quantity,
+          source: source,
+        );
+        _notifications.scheduleForItem(newItem);
       }
       await loadItems();
       _bumpVersion();
@@ -219,19 +290,28 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
 
         if (base != null) {
           final totalQty = base.quantity + item.quantity;
+          final mergedMax = totalQty > base.maxQuantity
+              ? totalQty
+              : base.maxQuantity;
           pendingByKey[key] = base.copyWith(
             quantity: totalQty,
-            maxQuantity: totalQty,
+            maxQuantity: mergedMax,
             updatedAt: now,
-            location: item.location,
-            unit: item.unit,
+            location: item.location.isNotEmpty ? item.location : base.location,
+            unit: item.unit.isNotEmpty ? item.unit : base.unit,
             price: item.price ?? base.price,
             brand: item.brand.isNotEmpty ? item.brand : base.brand,
             imageUrl: item.imageUrl ?? base.imageUrl,
+            // Prefer newer dates from incoming batch
+            expireDate: item.expireDate ?? base.expireDate,
+            produceDate: item.produceDate ?? base.produceDate,
           );
         } else {
+          final effectiveMax = item.maxQuantity > 0 && item.maxQuantity != item.quantity
+              ? item.maxQuantity
+              : (item.quantity > 0 ? item.quantity : 1);
           pendingByKey[key] = item.copyWith(
-            maxQuantity: item.quantity,
+            maxQuantity: effectiveMax,
             updatedAt: now,
           );
         }
@@ -239,6 +319,20 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
 
       for (final item in pendingByKey.values) {
         await _repository.addItem(item);
+      }
+      // Record transactions for all batch items
+      for (final item in items) {
+        // Use the saved item's ID (from pending or existing)
+        final key = _itemKey(item.name, item.brand, item.category);
+        final saved = pendingByKey[key];
+        if (saved != null) {
+          await _recordTx(
+            itemId: saved.itemId,
+            type: TransactionType.stockIn,
+            quantity: item.quantity,
+            source: TransactionSource.batchImport,
+          );
+        }
       }
       await loadItems();
       _bumpVersion();
@@ -251,6 +345,7 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
   Future<void> updateItem(Item item) async {
     try {
       await _repository.updateItem(item);
+      _notifications.scheduleForItem(item);
       await loadItems();
       _bumpVersion();
     } catch (e, st) {
@@ -261,6 +356,7 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
   Future<void> deleteItem(String itemId) async {
     try {
       await _repository.deleteItem(itemId);
+      _notifications.cancelForItem(itemId);
       await loadItems();
       _bumpVersion();
     } catch (e, st) {
@@ -268,12 +364,45 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
     }
   }
 
-  Future<void> useOneItem(String itemId) async {
+  /// Consume [amount] units of an item. Returns the updated item on success, null on failure.
+  Future<Item?> consumeItem(String itemId, {int amount = 1, String? note, TransactionSource source = TransactionSource.quickConsume}) async {
     try {
       final item = _repository.getById(itemId);
       if (item != null && item.quantity > 0) {
+        final consumed = amount.clamp(1, item.quantity);
         final updated = item.copyWith(
-          quantity: item.quantity - 1,
+          quantity: item.quantity - consumed,
+          updatedAt: DateTime.now(),
+        );
+        await _repository.updateItem(updated);
+        await _recordTx(
+          itemId: itemId,
+          type: TransactionType.stockOut,
+          quantity: consumed,
+          source: source,
+          note: note,
+        );
+        if (updated.quantity <= 0) {
+          _notifications.cancelForItem(itemId);
+        }
+        await loadItems();
+        _bumpVersion();
+        return updated;
+      }
+      return null;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return null;
+    }
+  }
+
+  /// Undo a consume by restoring [amount] units.
+  Future<void> undoConsume(String itemId, int amount) async {
+    try {
+      final item = _repository.getById(itemId);
+      if (item != null) {
+        final updated = item.copyWith(
+          quantity: item.quantity + amount,
           updatedAt: DateTime.now(),
         );
         await _repository.updateItem(updated);
@@ -289,5 +418,6 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
 final itemsNotifierProvider =
     StateNotifierProvider<ItemsNotifier, AsyncValue<List<Item>>>((ref) {
   final repo = ref.watch(itemRepositoryProvider);
-  return ItemsNotifier(repo, ref);
+  final txRepo = ref.watch(transactionRepositoryProvider);
+  return ItemsNotifier(repo, txRepo, ref);
 });

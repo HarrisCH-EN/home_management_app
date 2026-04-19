@@ -6,6 +6,7 @@ import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
+import 'package:home_management_app/data/providers/statistics_provider.dart';
 import 'package:home_management_app/widgets/progress_bar.dart';
 
 class StatisticsScreen extends ConsumerWidget {
@@ -15,6 +16,7 @@ class StatisticsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S(ref.watch(l10nProvider));
     final allItems = ref.watch(allItemsProvider);
+    final statistics = ref.watch(inventoryStatisticsProvider);
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -25,56 +27,31 @@ class StatisticsScreen extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          onPressed: () {
-                            if (context.canPop()) {
-                              context.pop();
-                            } else {
-                              context.go(AppRoutes.profile);
-                            }
-                          },
-                          icon: const Icon(
-                            Icons.arrow_back,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          s.statsTitle,
-                          style: TextStyle(
-                            fontFamily: AppTextStyles.headlineFont,
-                            fontFamilyFallback:
-                                AppTextStyles.headlineFontFallback,
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
-                            fontStyle: FontStyle.italic,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ],
+                    IconButton(
+                      onPressed: () {
+                        if (context.canPop()) {
+                          context.pop();
+                        } else {
+                          context.go(AppRoutes.profile);
+                        }
+                      },
+                      icon: const Icon(
+                        Icons.arrow_back,
+                        color: AppColors.primary,
+                      ),
                     ),
-                    GestureDetector(
-                      onTap: () => context.go(AppRoutes.profile),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceContainerHighest,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppColors.primary.withValues(alpha: 0.1),
-                            width: 2,
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.person,
-                          size: 20,
-                          color: AppColors.onSurfaceVariant,
-                        ),
+                    const SizedBox(width: 8),
+                    Text(
+                      s.statsTitle,
+                      style: TextStyle(
+                        fontFamily: AppTextStyles.headlineFont,
+                        fontFamilyFallback:
+                            AppTextStyles.headlineFontFallback,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        fontStyle: FontStyle.italic,
+                        color: AppColors.primary,
                       ),
                     ),
                   ],
@@ -89,7 +66,11 @@ class StatisticsScreen extends ConsumerWidget {
                     Expanded(
                       child: _BentoCard(
                         label: s.statsMonthlySpend,
-                        value: s.statsMonthlySpendValue,
+                        value: statistics.when(
+                          data: (value) => _formatCurrency(value.monthlySpend),
+                          loading: () => s.dashPlaceholder,
+                          error: (error, stackTrace) => s.dashPlaceholder,
+                        ),
                         icon: Icons.payments_outlined,
                         accentColor: AppColors.primary,
                       ),
@@ -98,7 +79,11 @@ class StatisticsScreen extends ConsumerWidget {
                     Expanded(
                       child: _BentoCard(
                         label: s.statsTotalItems,
-                        value: (allItems.value?.length ?? 0).toString(),
+                        value: statistics.when(
+                          data: (value) => value.totalItems.toString(),
+                          loading: () => (allItems.value?.length ?? 0).toString(),
+                          error: (error, stackTrace) => (allItems.value?.length ?? 0).toString(),
+                        ),
                         icon: Icons.inventory_2_outlined,
                         accentColor: AppColors.secondary,
                       ),
@@ -110,85 +95,89 @@ class StatisticsScreen extends ConsumerWidget {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                child: Stack(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 120,
-                            height: 120,
-                            child: CustomPaint(
-                              painter: _CircularProgressPainter(
-                                progress: 0.85,
-                                color: AppColors.secondary,
-                                backgroundColor:
-                                    AppColors.surfaceContainerHighest,
-                                strokeWidth: 12,
+                child: statistics.when(
+                  data: (value) => Stack(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(24),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 120,
+                              height: 120,
+                              child: CustomPaint(
+                                painter: _CircularProgressPainter(
+                                  progress: value.wasteReductionRate,
+                                  color: AppColors.secondary,
+                                  backgroundColor:
+                                      AppColors.surfaceContainerHighest,
+                                  strokeWidth: 12,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 20),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  s.statsWasteReduction,
-                                  style: TextStyle(
-                                    fontFamily: AppTextStyles.bodyFont,
-                                    fontFamilyFallback:
-                                        AppTextStyles.bodyFontFallback,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.2,
-                                    color: AppColors.onSurfaceVariant,
+                            const SizedBox(width: 20),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    s.statsWasteReduction,
+                                    style: TextStyle(
+                                      fontFamily: AppTextStyles.bodyFont,
+                                      fontFamilyFallback:
+                                          AppTextStyles.bodyFontFallback,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 1.2,
+                                      color: AppColors.onSurfaceVariant,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  s.statsWasteReductionValue,
-                                  style: TextStyle(
-                                    fontFamily: AppTextStyles.headlineFont,
-                                    fontFamilyFallback:
-                                        AppTextStyles.headlineFontFallback,
-                                    fontSize: 36,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.secondary,
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${(value.wasteReductionRate * 100).round()}%',
+                                    style: TextStyle(
+                                      fontFamily: AppTextStyles.headlineFont,
+                                      fontFamilyFallback:
+                                          AppTextStyles.headlineFontFallback,
+                                      fontSize: 36,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.secondary,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  s.shoppingArchivedThisMonth,
-                                  style: TextStyle(
-                                    fontFamily: AppTextStyles.bodyFont,
-                                    fontFamilyFallback:
-                                        AppTextStyles.bodyFontFallback,
-                                    fontSize: 12,
-                                    color: AppColors.onSurfaceVariant,
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${value.protectedItemsThisMonth} ${s.shoppingArchivedThisMonth}',
+                                    style: TextStyle(
+                                      fontFamily: AppTextStyles.bodyFont,
+                                      fontFamilyFallback:
+                                          AppTextStyles.bodyFontFallback,
+                                      fontSize: 12,
+                                      color: AppColors.onSurfaceVariant,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    Positioned(
-                      bottom: 16,
-                      right: 24,
-                      child: Icon(
-                        Icons.eco_outlined,
-                        size: 64,
-                        color: AppColors.secondary.withValues(alpha: 0.06),
+                      Positioned(
+                        bottom: 16,
+                        right: 24,
+                        child: Icon(
+                          Icons.eco_outlined,
+                          size: 64,
+                          color: AppColors.secondary.withValues(alpha: 0.06),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                  loading: () => const SizedBox(height: 168),
+                  error: (error, stackTrace) => const SizedBox(height: 168),
                 ),
               ),
             ),
@@ -218,11 +207,18 @@ class StatisticsScreen extends ConsumerWidget {
                     color: AppColors.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: CustomPaint(
-                    painter: _TrendChartPainter(
-                      monthLabels: List.generate(7, (index) => s.monthName(index + 1)),
+                  child: statistics.when(
+                    data: (value) => CustomPaint(
+                      painter: _TrendChartPainter(
+                        points: value.monthlyTrend,
+                        monthLabels: value.monthlyTrend
+                            .map((point) => s.monthName(point.month))
+                            .toList(),
+                      ),
+                      size: const Size(double.infinity, 148),
                     ),
-                    size: const Size(double.infinity, 148),
+                    loading: () => const SizedBox.expand(),
+                    error: (error, stackTrace) => const SizedBox.expand(),
                   ),
                 ),
               ),
@@ -245,26 +241,22 @@ class StatisticsScreen extends ConsumerWidget {
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  _CategoryBar(
-                    label: s.statsFood,
-                    value: 0.72,
-                    color: AppColors.primary,
-                  ),
-                  const SizedBox(height: 10),
-                  _CategoryBar(
-                    label: s.statsMedicine,
-                    value: 0.18,
-                    color: AppColors.tertiary,
-                  ),
-                  const SizedBox(height: 10),
-                  _CategoryBar(
-                    label: s.statsHousehold,
-                    value: 0.44,
-                    color: AppColors.secondary,
-                  ),
-                ]),
+              sliver: SliverToBoxAdapter(
+                child: statistics.when(
+                  data: (value) {
+                    final bars = _buildCategoryBars(value, s);
+                    return Column(
+                      children: [
+                        for (int i = 0; i < bars.length; i++) ...[
+                          bars[i],
+                          if (i < bars.length - 1) const SizedBox(height: 10),
+                        ],
+                      ],
+                    );
+                  },
+                  loading: () => const SizedBox.shrink(),
+                  error: (error, stackTrace) => const SizedBox.shrink(),
+                ),
               ),
             ),
             SliverToBoxAdapter(
@@ -311,19 +303,22 @@ class StatisticsScreen extends ConsumerWidget {
                           Expanded(
                             child: _LeakageStat(
                               label: s.statsExpiredItems,
-                              value:
-                                  (allItems.value
-                                              ?.where((i) => i.isExpired)
-                                              .length ??
-                                          0)
-                                      .toString(),
+                              value: statistics.when(
+                                data: (value) => value.expiredItems.toString(),
+                                loading: () => '0',
+                                error: (error, stackTrace) => '0',
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: _LeakageStat(
                               label: s.statsMoneyLost,
-                              value: s.statsMoneyLostValue,
+                              value: statistics.when(
+                                data: (value) => _formatCurrency(value.moneyLost),
+                                loading: () => s.dashPlaceholder,
+                                error: (error, stackTrace) => s.dashPlaceholder,
+                              ),
                             ),
                           ),
                         ],
@@ -391,58 +386,58 @@ class StatisticsScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Container(
-                            width: 80,
-                            height: 80,
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: Image.network(
-                              'https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=160&h=160&fit=crop',
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => const Icon(
-                                Icons.inventory_2,
+                      statistics.when(
+                        data: (value) => Row(
+                          children: [
+                            Container(
+                              width: 80,
+                              height: 80,
+                              decoration: BoxDecoration(
+                                color: _categoryColor(value.recommendationCategoryKey)
+                                    .withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                _categoryIcon(value.recommendationCategoryKey),
                                 size: 32,
-                                color: AppColors.onSurfaceVariant,
+                                color: _categoryColor(value.recommendationCategoryKey),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  s.statsRecommendationText,
-                                  style: TextStyle(
-                                    fontFamily: AppTextStyles.headlineFont,
-                                    fontFamilyFallback:
-                                        AppTextStyles.headlineFontFallback,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.primary,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _recommendationTitle(value.recommendationCategoryKey, s),
+                                    style: TextStyle(
+                                      fontFamily: AppTextStyles.headlineFont,
+                                      fontFamilyFallback:
+                                          AppTextStyles.headlineFontFallback,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primary,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  s.statsRecommendationText,
-                                  style: TextStyle(
-                                    fontFamily: AppTextStyles.bodyFont,
-                                    fontFamilyFallback:
-                                        AppTextStyles.bodyFontFallback,
-                                    fontSize: 12,
-                                    color: AppColors.onSurfaceVariant,
-                                    height: 1.4,
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _recommendationText(value, s),
+                                    style: TextStyle(
+                                      fontFamily: AppTextStyles.bodyFont,
+                                      fontFamilyFallback:
+                                          AppTextStyles.bodyFontFallback,
+                                      fontSize: 12,
+                                      color: AppColors.onSurfaceVariant,
+                                      height: 1.4,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
+                        loading: () => const SizedBox(height: 80),
+                        error: (error, stackTrace) => const SizedBox(height: 80),
                       ),
                       const SizedBox(height: 12),
                       GestureDetector(
@@ -704,27 +699,34 @@ class _CircularProgressPainter extends CustomPainter {
 }
 
 class _TrendChartPainter extends CustomPainter {
+  final List<MonthlySpendPoint> points;
   final List<String> monthLabels;
 
-  _TrendChartPainter({required this.monthLabels});
+  _TrendChartPainter({required this.points, required this.monthLabels});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final points = [
-      Offset(0, size.height * 0.6),
-      Offset(size.width * 0.17, size.height * 0.45),
-      Offset(size.width * 0.33, size.height * 0.55),
-      Offset(size.width * 0.5, size.height * 0.3),
-      Offset(size.width * 0.67, size.height * 0.4),
-      Offset(size.width * 0.83, size.height * 0.2),
-      Offset(size.width, size.height * 0.15),
-    ];
+    if (points.isEmpty) return;
 
-    final path = Path();
-    path.moveTo(points[0].dx, points[0].dy);
-    for (int i = 1; i < points.length; i++) {
-      final prev = points[i - 1];
-      final curr = points[i];
+    const chartBottomPadding = 20.0;
+    final maxAmount = points
+        .map((point) => point.amount)
+        .fold<double>(0, (max, value) => value > max ? value : max);
+    final safeMax = maxAmount <= 0 ? 1.0 : maxAmount;
+    final stepX = points.length == 1 ? 0.0 : size.width / (points.length - 1);
+    final chartHeight = size.height - chartBottomPadding;
+
+    final offsets = List<Offset>.generate(points.length, (index) {
+      final normalized = points[index].amount / safeMax;
+      final dx = stepX * index;
+      final dy = chartHeight - (chartHeight * normalized.clamp(0.0, 1.0));
+      return Offset(dx, dy);
+    });
+
+    final path = Path()..moveTo(offsets[0].dx, offsets[0].dy);
+    for (int i = 1; i < offsets.length; i++) {
+      final prev = offsets[i - 1];
+      final curr = offsets[i];
       final cpx1 = prev.dx + (curr.dx - prev.dx) / 3;
       final cpy1 = prev.dy;
       final cpx2 = curr.dx - (curr.dx - prev.dx) / 3;
@@ -732,10 +734,10 @@ class _TrendChartPainter extends CustomPainter {
       path.cubicTo(cpx1, cpy1, cpx2, cpy2, curr.dx, curr.dy);
     }
 
-    final fillPath = Path.from(path);
-    fillPath.lineTo(size.width, size.height);
-    fillPath.lineTo(0, size.height);
-    fillPath.close();
+    final fillPath = Path.from(path)
+      ..lineTo(offsets.last.dx, chartHeight)
+      ..lineTo(offsets.first.dx, chartHeight)
+      ..close();
 
     final fillPaint = Paint()
       ..shader = LinearGradient(
@@ -745,7 +747,7 @@ class _TrendChartPainter extends CustomPainter {
           AppColors.primary.withValues(alpha: 0.15),
           AppColors.primary.withValues(alpha: 0.02),
         ],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+      ).createShader(Rect.fromLTWH(0, 0, size.width, chartHeight));
     canvas.drawPath(fillPath, fillPaint);
 
     final linePaint = Paint()
@@ -754,12 +756,12 @@ class _TrendChartPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
     canvas.drawPath(path, linePaint);
 
-    for (final point in points) {
-      canvas.drawCircle(point, 4, Paint()..color = AppColors.primary);
-      canvas.drawCircle(point, 2, Paint()..color = AppColors.surface);
+    for (final offset in offsets) {
+      canvas.drawCircle(offset, 4, Paint()..color = AppColors.primary);
+      canvas.drawCircle(offset, 2, Paint()..color = AppColors.surface);
     }
 
-    for (int i = 0; i < monthLabels.length; i++) {
+    for (int i = 0; i < monthLabels.length && i < offsets.length; i++) {
       final tp = TextPainter(
         text: TextSpan(
           text: monthLabels[i],
@@ -775,11 +777,85 @@ class _TrendChartPainter extends CustomPainter {
       tp.layout();
       tp.paint(
         canvas,
-        Offset(points[i].dx - tp.width / 2, size.height - tp.height + 4),
+        Offset(offsets[i].dx - tp.width / 2, size.height - tp.height),
       );
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _TrendChartPainter oldDelegate) {
+    return oldDelegate.points != points || oldDelegate.monthLabels != monthLabels;
+  }
+}
+
+String _formatCurrency(double value) =>
+    '¥${value.toStringAsFixed(value % 1 == 0 ? 0 : 2)}';
+
+List<Widget> _buildCategoryBars(InventoryStatistics statistics, S s) {
+  if (statistics.categoryShares.isEmpty) {
+    return [
+      _CategoryBar(label: s.statsFood, value: 0, color: AppColors.primary),
+      _CategoryBar(label: s.statsMedicine, value: 0, color: AppColors.tertiary),
+      _CategoryBar(label: s.statsHousehold, value: 0, color: AppColors.secondary),
+    ];
+  }
+
+  return statistics.categoryShares
+      .map(
+        (share) => _CategoryBar(
+          label: _categoryLabel(share.key, s),
+          value: share.value,
+          color: _categoryColor(share.key),
+        ),
+      )
+      .toList();
+}
+
+String _categoryLabel(String key, S s) {
+  switch (key) {
+    case 'medicine':
+      return s.statsMedicine;
+    case 'household':
+      return s.statsHousehold;
+    case 'food':
+    default:
+      return s.statsFood;
+  }
+}
+
+Color _categoryColor(String key) {
+  switch (key) {
+    case 'medicine':
+      return AppColors.tertiary;
+    case 'household':
+      return AppColors.secondary;
+    case 'food':
+    default:
+      return AppColors.primary;
+  }
+}
+
+IconData _categoryIcon(String key) {
+  switch (key) {
+    case 'medicine':
+      return Icons.medication_outlined;
+    case 'household':
+      return Icons.cleaning_services_outlined;
+    case 'food':
+    default:
+      return Icons.restaurant_outlined;
+  }
+}
+
+String _recommendationTitle(String key, S s) {
+  final label = _categoryLabel(key, s);
+  return s.isZh ? '关注$label库存' : 'Review $label stock';
+}
+
+String _recommendationText(InventoryStatistics statistics, S s) {
+  final label = _categoryLabel(statistics.recommendationCategoryKey, s);
+  if (s.isZh) {
+    return '本月 $label 类目更值得重点检查；优先减少重复囤积，并及时处理临期与过期物品，可进一步降低损耗。';
+  }
+  return 'This month, the $label category needs the most attention. Reduce duplicate stock and handle soon-to-expire items earlier to cut waste.';
 }

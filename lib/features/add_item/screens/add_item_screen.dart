@@ -49,6 +49,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   Item? _loadedItem;
   bool _isLoadingItem = false;
   String? _pickedImagePath;
+  String? _barcode;
 
   bool get _isEditing => widget.item != null || widget.itemId != null;
   Item? get _editingItem => widget.item ?? _loadedItem;
@@ -277,66 +278,115 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
     super.dispose();
   }
 
+  Future<void> _scanBarcode() async {
+    final result = await context.push<Map<String, String>>('/barcode-scan');
+    if (result == null || !mounted) return;
+    setState(() {
+      _barcode = result['barcode'];
+      if (result['name']?.isNotEmpty == true) {
+        _nameController.text = result['name']!;
+      }
+      if (result['brand']?.isNotEmpty == true) {
+        _brandText = result['brand']!;
+      }
+    });
+  }
+
+  String _brandText = '';
+
   Widget _buildAddModeHeader(S s) {
-    return GestureDetector(
-      onTap: _pickImage,
-      child: Container(
-        height: 160,
-        decoration: BoxDecoration(
-          color: AppColors.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.outlineVariant, width: 1),
+    return Column(
+      children: [
+        GestureDetector(
+          onTap: _pickImage,
+          child: Container(
+            height: 160,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.outlineVariant, width: 1),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (_pickedImagePath != null)
+                  Image.file(File(_pickedImagePath!), fit: BoxFit.cover)
+                else
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.camera_alt_outlined, size: 40, color: AppColors.onSurfaceVariant),
+                      const SizedBox(height: 8),
+                      Text(
+                        s.addItemPhoto,
+                        style: TextStyle(
+                          fontFamily: AppTextStyles.headlineFont,
+                          fontFamilyFallback: AppTextStyles.headlineFontFallback,
+                          fontSize: 14,
+                          fontStyle: FontStyle.italic,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        s.addItemPhotoHint,
+                        style: TextStyle(
+                          fontFamily: AppTextStyles.bodyFont,
+                          fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                          fontSize: 11,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                if (_pickedImagePath != null)
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: GestureDetector(
+                      onTap: () => setState(() => _pickedImagePath = null),
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
+                        child: const Icon(Icons.close, size: 18, color: Colors.white),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (_pickedImagePath != null)
-              Image.file(File(_pickedImagePath!), fit: BoxFit.cover)
-            else
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.camera_alt_outlined, size: 40, color: AppColors.onSurfaceVariant),
-                  const SizedBox(height: 8),
-                  Text(
-                    s.addItemPhoto,
-                    style: TextStyle(
-                      fontFamily: AppTextStyles.headlineFont,
-                      fontFamilyFallback: AppTextStyles.headlineFontFallback,
-                      fontSize: 14,
-                      fontStyle: FontStyle.italic,
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    s.addItemPhotoHint,
-                    style: TextStyle(
-                      fontFamily: AppTextStyles.bodyFont,
-                      fontFamilyFallback: AppTextStyles.bodyFontFallback,
-                      fontSize: 11,
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            if (_pickedImagePath != null)
-              Positioned(
-                top: 8,
-                right: 8,
-                child: GestureDetector(
-                  onTap: () => setState(() => _pickedImagePath = null),
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
-                    child: const Icon(Icons.close, size: 18, color: Colors.white),
+        const SizedBox(height: 12),
+        GestureDetector(
+          onTap: _scanBarcode,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.outlineVariant, width: 1),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.qr_code_scanner, size: 20, color: AppColors.primary),
+                const SizedBox(width: 8),
+                Text(
+                  _barcode != null ? _barcode! : s.addItemScanBarcode,
+                  style: TextStyle(
+                    fontFamily: AppTextStyles.headlineFont,
+                    fontFamilyFallback: AppTextStyles.headlineFontFallback,
+                    fontSize: 14,
+                    fontStyle: FontStyle.italic,
+                    color: AppColors.primary,
                   ),
                 ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -480,7 +530,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
           ? editing.familyId
           : currentFamilyId,
       name: name,
-      brand: _isEditing && editing != null ? editing.brand : '',
+      brand: _isEditing && editing != null ? editing.brand : _brandText,
       category: _selectedSubCategory.key,
       quantity: _quantity,
       maxQuantity: _maxQuantity,
@@ -498,6 +548,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
       notes: _notesController.text.trim().isEmpty
           ? null
           : _notesController.text.trim(),
+      barcode: _barcode ?? (_isEditing && editing != null ? editing.barcode : null),
       createdAt: _isEditing && editing != null ? editing.createdAt : now,
       updatedAt: now,
     );
@@ -528,7 +579,12 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
             ),
           ),
         );
-        context.go(AppRoutes.inventory);
+        // Return to where the user came from instead of forcing inventory
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(AppRoutes.inventory);
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -712,41 +768,80 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: _DatePickerField(
-                        label: s.addItemProducedOn,
-                        selectDateLabel: s.addItemSelectDate,
-                        selectedDate: _producedOn,
-                        onTap: () async {
-                          final date = await showDatePicker(
-                            context: context,
-                            initialDate: _producedOn ?? DateTime.now(),
-                            firstDate: DateTime(2020),
-                            lastDate: DateTime.now(),
-                          );
-                          if (date != null) setState(() => _producedOn = date);
-                        },
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _DatePickerField(
+                            label: s.addItemProducedOn,
+                            selectDateLabel: s.addItemSelectDate,
+                            selectedDate: _producedOn,
+                            onTap: () async {
+                              final date = await showDatePicker(
+                                context: context,
+                                initialDate: _producedOn ?? DateTime.now(),
+                                firstDate: DateTime(2020),
+                                lastDate: DateTime.now(),
+                              );
+                              if (date != null) setState(() => _producedOn = date);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _DatePickerField(
+                            label: s.addItemExpiresBy,
+                            selectDateLabel: s.addItemSelectDate,
+                            selectedDate: _expiresBy,
+                            onTap: () async {
+                              final date = await showDatePicker(
+                                context: context,
+                                initialDate:
+                                    _expiresBy ??
+                                    DateTime.now().add(const Duration(days: 30)),
+                                firstDate: DateTime.now(),
+                                lastDate: DateTime(2030),
+                              );
+                              if (date != null) setState(() => _expiresBy = date);
+                            },
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _DatePickerField(
-                        label: s.addItemExpiresBy,
-                        selectDateLabel: s.addItemSelectDate,
-                        selectedDate: _expiresBy,
-                        onTap: () async {
-                          final date = await showDatePicker(
-                            context: context,
-                            initialDate:
-                                _expiresBy ??
-                                DateTime.now().add(const Duration(days: 30)),
-                            firstDate: DateTime.now(),
-                            lastDate: DateTime(2030),
-                          );
-                          if (date != null) setState(() => _expiresBy = date);
-                        },
+                    const SizedBox(height: 10),
+                    GestureDetector(
+                      onTap: _isScanning ? null : _scanLabel,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_isScanning)
+                              const SizedBox(
+                                width: 14, height: 14,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+                              )
+                            else
+                              const Icon(Icons.document_scanner_outlined, size: 16, color: AppColors.primary),
+                            const SizedBox(width: 6),
+                            Text(
+                              s.addItemScanLabel,
+                              style: TextStyle(
+                                fontFamily: AppTextStyles.bodyFont,
+                                fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],

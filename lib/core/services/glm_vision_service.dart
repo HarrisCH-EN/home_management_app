@@ -151,11 +151,31 @@ class LabelInfo {
   }
 }
 
+/// Thrown when API key is not configured.
+class ApiNotConfiguredException implements Exception {
+  @override
+  String toString() => 'API key not configured';
+}
+
+/// Thrown on network/server errors.
+class VisionNetworkException implements Exception {
+  final String message;
+  const VisionNetworkException(this.message);
+  @override
+  String toString() => 'Network error: $message';
+}
+
+/// Thrown when the model returns no items.
+class EmptyResultException implements Exception {
+  @override
+  String toString() => 'No items recognized';
+}
+
 class GlmVisionService {
   static final _dio = Dio();
 
   static Future<Map<String, dynamic>?> _callApi(String imagePath, String prompt) async {
-    if (!ApiConfig.isConfigured) return null;
+    if (!ApiConfig.isConfigured) throw ApiNotConfiguredException();
 
     try {
       final file = File(imagePath);
@@ -198,8 +218,8 @@ class GlmVisionService {
       if (content == null) return null;
 
       return _extractJsonObject(content);
-    } catch (_) {
-      return null;
+    } on DioException catch (e) {
+      throw VisionNetworkException(e.message ?? 'Connection failed');
     }
   }
 
@@ -213,16 +233,19 @@ class GlmVisionService {
     ScanMode mode = ScanMode.object,
   }) async {
     final json = await _callApi(imagePath, _buildPrompt(mode));
-    if (json == null) return [];
+    if (json == null) throw EmptyResultException();
 
     final items = json['items'] as List?;
-    if (items == null) return [];
+    if (items == null || items.isEmpty) throw EmptyResultException();
 
-    return items
+    final result = items
         .whereType<Map<String, dynamic>>()
         .map(RecognizedItem.fromJson)
         .where((item) => item.name != null)
         .toList();
+
+    if (result.isEmpty) throw EmptyResultException();
+    return result;
   }
 
   static Future<LabelInfo> recognizeLabel(String imagePath) async {

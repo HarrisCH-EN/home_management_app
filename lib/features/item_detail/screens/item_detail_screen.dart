@@ -7,6 +7,7 @@ import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
+import 'package:home_management_app/data/models/item_transaction.dart';
 import 'package:home_management_app/data/models/shopping_list_item.dart';
 import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
@@ -208,17 +209,31 @@ class ItemDetailScreen extends ConsumerWidget {
                           label: s.detailUseOne,
                           backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                           textColor: AppColors.primary,
-                          onTap: () {
-                            ref.read(itemsNotifierProvider.notifier).useOneItem(item.itemId);
+                          onTap: () async {
+                            final result = await ref.read(itemsNotifierProvider.notifier)
+                                .consumeItem(item.itemId);
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).clearSnackBars();
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('${s.detailUseOne} - ${item.name}'),
+                                content: Text('${item.name} -1'),
                                 backgroundColor: AppColors.secondary,
                                 behavior: SnackBarBehavior.floating,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                action: result != null ? SnackBarAction(
+                                  label: s.commonUndo,
+                                  textColor: Colors.white,
+                                  onPressed: () {
+                                    ref.read(itemsNotifierProvider.notifier)
+                                        .undoConsume(item.itemId, 1);
+                                  },
+                                ) : null,
                               ),
                             );
                           },
+                          onLongPress: item.quantity > 1 ? () {
+                            _showConsumeAmountDialog(context, ref, item, s);
+                          } : null,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -283,6 +298,38 @@ class ItemDetailScreen extends ConsumerWidget {
                 _InfoRow(label: s.detailCreatedAt, value: s.formatDate(item.createdAt)),
                 _InfoRow(label: s.detailUpdatedAt, value: s.formatDate(item.updatedAt)),
 
+                // ── Recent activity (transaction log) ──
+                _SectionHeader(title: s.detailRecentActivity),
+                Consumer(builder: (context, ref, _) {
+                  final txAsync = ref.watch(itemTransactionsProvider(item.itemId));
+                  return txAsync.when(
+                    data: (txList) {
+                      if (txList.isEmpty) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Text(
+                            '--',
+                            style: TextStyle(
+                              fontFamily: AppTextStyles.bodyFont,
+                              fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                              fontSize: 13,
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ),
+                        );
+                      }
+                      return Column(
+                        children: txList.map((tx) => _TransactionRow(tx: tx, s: s)).toList(),
+                      );
+                    },
+                    loading: () => const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                    ),
+                    error: (error, stackTrace) => const SizedBox.shrink(),
+                  );
+                }),
+
                 // ── Delete button ──
                 Padding(
                   padding: const EdgeInsets.only(top: 32, bottom: 48),
@@ -345,6 +392,84 @@ class ItemDetailScreen extends ConsumerWidget {
 }
 
 // ── Reusable widgets ──
+
+void _showConsumeAmountDialog(BuildContext context, WidgetRef ref, dynamic item, S s) {
+  int amount = 1;
+  showDialog(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(s.detailConsumeTitle, style: TextStyle(
+          fontFamily: AppTextStyles.headlineFont,
+          fontFamilyFallback: AppTextStyles.headlineFontFallback,
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+        )),
+        content: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            IconButton(
+              onPressed: amount > 1 ? () => setState(() => amount--) : null,
+              icon: const Icon(Icons.remove_circle_outline),
+              color: AppColors.primary,
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                '$amount',
+                style: TextStyle(
+                  fontFamily: AppTextStyles.headlineFont,
+                  fontFamilyFallback: AppTextStyles.headlineFontFallback,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: amount < item.quantity ? () => setState(() => amount++) : null,
+              icon: const Icon(Icons.add_circle_outline),
+              color: AppColors.primary,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(s.inventoryCancel),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              final result = await ref.read(itemsNotifierProvider.notifier)
+                  .consumeItem(item.itemId, amount: amount);
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).clearSnackBars();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(s.detailConsumeAmount(item.name, amount)),
+                  backgroundColor: AppColors.secondary,
+                  behavior: SnackBarBehavior.floating,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  action: result != null ? SnackBarAction(
+                    label: s.commonUndo,
+                    textColor: Colors.white,
+                    onPressed: () {
+                      ref.read(itemsNotifierProvider.notifier)
+                          .undoConsume(item.itemId, amount);
+                    },
+                  ) : null,
+                ),
+              );
+            },
+            child: Text(s.commonConfirm),
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
 class _ProgressRow extends StatelessWidget {
   final String label;
@@ -509,18 +634,21 @@ class _ActionButton extends StatelessWidget {
   final Color backgroundColor;
   final Color textColor;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   const _ActionButton({
     required this.label,
     required this.backgroundColor,
     required this.textColor,
     required this.onTap,
+    this.onLongPress,
   });
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
@@ -539,6 +667,106 @@ class _ActionButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _TransactionRow extends StatelessWidget {
+  final ItemTransaction tx;
+  final S s;
+
+  const _TransactionRow({required this.tx, required this.s});
+
+  String _sourceLabel() {
+    switch (tx.source) {
+      case TransactionSource.manual:
+        return s.txSourceManual;
+      case TransactionSource.batchImport:
+        return s.txSourceBatchImport;
+      case TransactionSource.shoppingReceived:
+        return s.txSourceShoppingReceived;
+      case TransactionSource.quickConsume:
+        return s.txSourceQuickConsume;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isIn = tx.type == TransactionType.stockIn;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: isIn
+                  ? AppColors.secondary.withValues(alpha: 0.15)
+                  : AppColors.tertiary.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              isIn ? Icons.add : Icons.remove,
+              size: 16,
+              color: isIn ? AppColors.secondary : AppColors.tertiary,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${isIn ? "+" : "-"}${tx.quantity}  ${isIn ? s.txStockIn : s.txStockOut}',
+                  style: TextStyle(
+                    fontFamily: AppTextStyles.bodyFont,
+                    fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: isIn ? AppColors.secondary : AppColors.tertiary,
+                  ),
+                ),
+                if (tx.note != null && tx.note!.isNotEmpty)
+                  Text(
+                    tx.note!,
+                    style: TextStyle(
+                      fontFamily: AppTextStyles.bodyFont,
+                      fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                      fontSize: 11,
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                s.formatDateShort(tx.timestamp),
+                style: TextStyle(
+                  fontFamily: AppTextStyles.bodyFont,
+                  fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                  fontSize: 11,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              Text(
+                _sourceLabel(),
+                style: TextStyle(
+                  fontFamily: AppTextStyles.bodyFont,
+                  fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                  fontSize: 10,
+                  color: AppColors.onSurfaceVariant.withValues(alpha: 0.6),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
