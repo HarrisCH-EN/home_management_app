@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
+import 'package:home_management_app/core/theme/motion.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
@@ -24,6 +25,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _expandExpiring = false;
   bool _expandLowStock = false;
   bool _expandValue = false;
+  bool _showEntrance = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() {
+        _showEntrance = true;
+      });
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,307 +69,401 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           children: [
             CustomScrollView(
               slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
+                SliverToBoxAdapter(
+                  child: _EntranceSection(
+                    visible: _showEntrance,
+                    offsetY: 20,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                s.appTitle,
+                                style: TextStyle(
+                                  fontFamily: AppTextStyles.headlineFont,
+                                  fontFamilyFallback: AppTextStyles.headlineFontFallback,
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w500,
+                                  fontStyle: FontStyle.italic,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              _CircleActionButton(
+                                icon: Icons.search,
+                                onTap: () => context.push(AppRoutes.search),
+                              ),
+                              const SizedBox(width: 10),
+                              _HomeAvatarButton(
+                                avatarPath: currentUserAvatar,
+                                displayName: currentUserName,
+                                onTap: () => context.go(AppRoutes.profile),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: _EntranceSection(
+                    visible: _showEntrance,
+                    offsetY: 24,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                      child: _OverviewCard(
+                        s: s,
+                        totalItems: allItemList.length,
+                        expiringCount: expiringItems.length,
+                        lowStockCount: lowStockItems.length,
+                        healthyRate: healthyRate,
+                      ),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: _EntranceSection(
+                    visible: _showEntrance,
+                    offsetY: 28,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: _QuickActionCard(
+                              icon: Icons.camera_alt,
+                              label: s.homeAiImport,
+                              backgroundColor: AppColors.primary,
+                              iconColor: AppColors.onPrimary,
+                              textColor: AppColors.onPrimary,
+                              onTap: () => context.push('${AppRoutes.addItem}?import=1'),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _QuickActionCard(
+                              icon: Icons.edit_note,
+                              label: s.homeAddItem,
+                              backgroundColor: AppColors.surfaceContainerHigh,
+                              iconColor: AppColors.primary,
+                              onTap: () => context.push(AppRoutes.addItem),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: _EntranceSection(
+                    visible: _showEntrance,
+                    offsetY: 32,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            s.homeSoonExpire,
+                            style: TextStyle(
+                              fontFamily: AppTextStyles.headlineFont,
+                              fontFamilyFallback: AppTextStyles.headlineFontFallback,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
+                              fontStyle: FontStyle.italic,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          if (allItemList.isNotEmpty)
+                            Text(
+                              expiringItems.isEmpty ? s.dashPlaceholder : '${expiringItems.length} ${s.homeSoonExpire}',
+                              style: TextStyle(
+                                fontFamily: AppTextStyles.bodyFont,
+                                fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.5,
+                                color: AppColors.tertiary,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (expiringItems.isEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                      child: AnimatedSize(
+                        duration: AppDurations.standard,
+                        curve: AppCurves.standard,
+                        child: _EmptyStateCard(s: s),
+                      ),
+                    ),
+                  )
+                else ...[
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final item = expiringItems[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: _AnimatedSectionItem(
+                            index: index,
+                            child: _AlertItemRow(item: item, s: s),
+                          ),
+                        );
+                      }, childCount: _expandExpiring ? expiringItems.length : expiringItems.length.clamp(0, 4)),
+                    ),
+                  ),
+                  if (expiringItems.length > 4)
+                    SliverToBoxAdapter(
+                      child: _ExpandToggle(
+                        expanded: _expandExpiring,
+                        onTap: () => setState(() => _expandExpiring = !_expandExpiring),
+                      ),
+                    ),
+                ],
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          s.appTitle,
+                          s.homeLowStock,
                           style: TextStyle(
                             fontFamily: AppTextStyles.headlineFont,
                             fontFamilyFallback: AppTextStyles.headlineFontFallback,
-                            fontSize: 24,
-                            fontWeight: FontWeight.w500,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
                             fontStyle: FontStyle.italic,
                             color: AppColors.primary,
                           ),
                         ),
+                        Text(
+                          lowStockItems.isEmpty ? s.dashPlaceholder : '${lowStockItems.length} ${s.homeLowStock}',
+                          style: TextStyle(
+                            fontFamily: AppTextStyles.bodyFont,
+                            fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.5,
+                            color: AppColors.tertiary,
+                          ),
+                        ),
                       ],
                     ),
-                    Row(
+                  ),
+                ),
+                if (lowStockItems.isEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                      child: AnimatedSize(
+                        duration: AppDurations.standard,
+                        curve: AppCurves.standard,
+                        child: _EmptyStateCard(s: s),
+                      ),
+                    ),
+                  )
+                else ...[
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final item = lowStockItems[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: _AnimatedSectionItem(
+                            index: index,
+                            child: _AlertItemRow(item: item, s: s),
+                          ),
+                        );
+                      }, childCount: _expandLowStock ? lowStockItems.length : lowStockItems.length.clamp(0, 4)),
+                    ),
+                  ),
+                  if (lowStockItems.length > 4)
+                    SliverToBoxAdapter(
+                      child: _ExpandToggle(
+                        expanded: _expandLowStock,
+                        onTap: () => setState(() => _expandLowStock = !_expandLowStock),
+                      ),
+                    ),
+                ],
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _CircleActionButton(
-                          icon: Icons.search,
-                          onTap: () => context.push(AppRoutes.search),
+                        Text(
+                          s.homeGreatValue,
+                          style: TextStyle(
+                            fontFamily: AppTextStyles.headlineFont,
+                            fontFamilyFallback: AppTextStyles.headlineFontFallback,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
+                            fontStyle: FontStyle.italic,
+                            color: AppColors.primary,
+                          ),
                         ),
-                        const SizedBox(width: 10),
-                        _HomeAvatarButton(
-                          avatarPath: currentUserAvatar,
-                          displayName: currentUserName,
-                          onTap: () => context.go(AppRoutes.profile),
+                        Text(
+                          valuableItems.isEmpty ? s.dashPlaceholder : s.homeGreatValueCount(valuableItems.length),
+                          style: TextStyle(
+                            fontFamily: AppTextStyles.bodyFont,
+                            fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.5,
+                            color: AppColors.secondary,
+                          ),
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-                child: _OverviewCard(
-                  s: s,
-                  totalItems: allItemList.length,
-                  expiringCount: expiringItems.length,
-                  lowStockCount: lowStockItems.length,
-                  healthyRate: healthyRate,
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: _QuickActionCard(
-                        icon: Icons.camera_alt,
-                        label: s.homeAiImport,
-                        backgroundColor: AppColors.primary,
-                        iconColor: AppColors.onPrimary,
-                        textColor: AppColors.onPrimary,
-                        onTap: () => context.push('${AppRoutes.addItem}?import=1'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _QuickActionCard(
-                        icon: Icons.edit_note,
-                        label: s.homeAddItem,
-                        backgroundColor: AppColors.surfaceContainerHigh,
-                        iconColor: AppColors.primary,
-                        onTap: () => context.push(AppRoutes.addItem),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      s.homeSoonExpire,
-                      style: TextStyle(
-                        fontFamily: AppTextStyles.headlineFont,
-                        fontFamilyFallback: AppTextStyles.headlineFontFallback,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                        fontStyle: FontStyle.italic,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    if (allItemList.isNotEmpty)
-                      Text(
-                        expiringItems.isEmpty ? s.dashPlaceholder : '${expiringItems.length} ${s.homeSoonExpire}',
-                        style: TextStyle(
-                          fontFamily: AppTextStyles.bodyFont,
-                          fontFamilyFallback: AppTextStyles.bodyFontFallback,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.5,
-                          color: AppColors.tertiary,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            if (expiringItems.isEmpty)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-                  child: _EmptyStateCard(s: s),
-                ),
-              )
-            else ...[
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final item = expiringItems[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: _AlertItemRow(item: item, s: s),
-                    );
-                  }, childCount: _expandExpiring ? expiringItems.length : expiringItems.length.clamp(0, 4)),
-                ),
-              ),
-              if (expiringItems.length > 4)
-                SliverToBoxAdapter(
-                  child: _ExpandToggle(
-                    expanded: _expandExpiring,
-                    onTap: () => setState(() => _expandExpiring = !_expandExpiring),
                   ),
                 ),
-            ],
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      s.homeLowStock,
-                      style: TextStyle(
-                        fontFamily: AppTextStyles.headlineFont,
-                        fontFamilyFallback: AppTextStyles.headlineFontFallback,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                        fontStyle: FontStyle.italic,
-                        color: AppColors.primary,
+                if (valuableItems.isEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                      child: AnimatedSize(
+                        duration: AppDurations.standard,
+                        curve: AppCurves.standard,
+                        child: _EmptyStateCard(s: s),
                       ),
                     ),
-                    Text(
-                      lowStockItems.isEmpty ? s.dashPlaceholder : '${lowStockItems.length} ${s.homeLowStock}',
-                      style: TextStyle(
-                        fontFamily: AppTextStyles.bodyFont,
-                        fontFamilyFallback: AppTextStyles.bodyFontFallback,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.5,
-                        color: AppColors.tertiary,
-                      ),
+                  )
+                else ...[
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final item = valuableItems[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: _AnimatedSectionItem(
+                            index: index,
+                            child: _ValueItemRow(item: item, s: s),
+                          ),
+                        );
+                      }, childCount: _expandValue ? valuableItems.length : valuableItems.length.clamp(0, 4)),
                     ),
-                  ],
-                ),
-              ),
-            ),
-            if (lowStockItems.isEmpty)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-                  child: _EmptyStateCard(s: s),
-                ),
-              )
-            else ...[
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final item = lowStockItems[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: _AlertItemRow(item: item, s: s),
-                    );
-                  }, childCount: _expandLowStock ? lowStockItems.length : lowStockItems.length.clamp(0, 4)),
-                ),
-              ),
-              if (lowStockItems.length > 4)
-                SliverToBoxAdapter(
-                  child: _ExpandToggle(
-                    expanded: _expandLowStock,
-                    onTap: () => setState(() => _expandLowStock = !_expandLowStock),
                   ),
-                ),
-            ],
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      s.homeGreatValue,
-                      style: TextStyle(
-                        fontFamily: AppTextStyles.headlineFont,
-                        fontFamilyFallback: AppTextStyles.headlineFontFallback,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                        fontStyle: FontStyle.italic,
-                        color: AppColors.primary,
+                  if (valuableItems.length > 4)
+                    SliverToBoxAdapter(
+                      child: _ExpandToggle(
+                        expanded: _expandValue,
+                        onTap: () => setState(() => _expandValue = !_expandValue),
                       ),
                     ),
-                    Text(
-                      valuableItems.isEmpty ? s.dashPlaceholder : s.homeGreatValueCount(valuableItems.length),
-                      style: TextStyle(
-                        fontFamily: AppTextStyles.bodyFont,
-                        fontFamilyFallback: AppTextStyles.bodyFontFallback,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.5,
-                        color: AppColors.secondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (valuableItems.isEmpty)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-                  child: _EmptyStateCard(s: s),
-                ),
-              )
-            else ...[
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final item = valuableItems[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: _ValueItemRow(item: item, s: s),
-                    );
-                  }, childCount: _expandValue ? valuableItems.length : valuableItems.length.clamp(0, 4)),
-                ),
-              ),
-              if (valuableItems.length > 4)
-                SliverToBoxAdapter(
-                  child: _ExpandToggle(
-                    expanded: _expandValue,
-                    onTap: () => setState(() => _expandValue = !_expandValue),
-                  ),
-                ),
-            ],
-            const SliverToBoxAdapter(child: SizedBox(height: 100)),
+                ],
+                const SliverToBoxAdapter(child: SizedBox(height: 100)),
           ],
         ),
-        if (anyExpanded)
-          Positioned(
-            bottom: 16,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: GestureDetector(
-                onTap: () => setState(() {
-                  _expandExpiring = false;
-                  _expandLowStock = false;
-                  _expandValue = false;
-                }),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.shadow.withValues(alpha: 0.15),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
+            if (anyExpanded)
+              Positioned(
+                bottom: 16,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: AnimatedSlide(
+                    duration: AppDurations.standard,
+                    curve: AppCurves.emphasized,
+                    offset: anyExpanded ? Offset.zero : const Offset(0, 0.2),
+                    child: AnimatedOpacity(
+                      duration: AppDurations.quick,
+                      curve: AppCurves.standard,
+                      opacity: anyExpanded ? 1 : 0,
+                      child: GestureDetector(
+                        onTap: () => setState(() {
+                          _expandExpiring = false;
+                          _expandLowStock = false;
+                          _expandValue = false;
+                        }),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: AppRadii.pillBorder,
+                            boxShadow: AppShadows.soft,
+                          ),
+                          child: const Icon(
+                            Icons.keyboard_double_arrow_up,
+                            size: 20,
+                            color: AppColors.onPrimary,
+                          ),
+                        ),
                       ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.keyboard_double_arrow_up,
-                    size: 20,
-                    color: AppColors.onPrimary,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
         ],
         ),
+      ),
+    );
+  }
+}
+
+class _AnimatedSectionItem extends StatelessWidget {
+  final int index;
+  final Widget child;
+
+  const _AnimatedSectionItem({required this.index, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 180 + (index * 35).clamp(0, 160)),
+      curve: AppCurves.standard,
+      builder: (context, value, animatedChild) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, (1 - value) * 12),
+            child: animatedChild,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+class _EntranceSection extends StatelessWidget {
+  final bool visible;
+  final double offsetY;
+  final Widget child;
+
+  const _EntranceSection({
+    required this.visible,
+    required this.offsetY,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSlide(
+      duration: AppDurations.emphasized,
+      curve: AppCurves.decelerate,
+      offset: visible ? Offset.zero : Offset(0, offsetY / 100),
+      child: AnimatedOpacity(
+        duration: AppDurations.standard,
+        curve: AppCurves.standard,
+        opacity: visible ? 1 : 0,
+        child: child,
       ),
     );
   }
@@ -437,31 +544,53 @@ class _HomeAvatarFallback extends StatelessWidget {
   }
 }
 
-class _CircleActionButton extends StatelessWidget {
+class _CircleActionButton extends StatefulWidget {
   final IconData icon;
   final VoidCallback onTap;
 
   const _CircleActionButton({required this.icon, required this.onTap});
 
   @override
+  State<_CircleActionButton> createState() => _CircleActionButtonState();
+}
+
+class _CircleActionButtonState extends State<_CircleActionButton> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: AppColors.surfaceContainerHighest,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: AppColors.primary.withValues(alpha: 0.1),
-            width: 2,
+      onTap: widget.onTap,
+      onTapDown: (_) => _setPressed(true),
+      onTapUp: (_) => _setPressed(false),
+      onTapCancel: () => _setPressed(false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.95 : 1,
+        duration: AppDurations.quick,
+        curve: AppCurves.emphasized,
+        child: AnimatedContainer(
+          duration: AppDurations.standard,
+          curve: AppCurves.standard,
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainerHighest,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppColors.primary.withValues(alpha: _pressed ? 0.18 : 0.1),
+              width: 2,
+            ),
           ),
-        ),
-        child: Icon(
-          icon,
-          size: 20,
-          color: AppColors.onSurfaceVariant,
+          child: Icon(
+            widget.icon,
+            size: 20,
+            color: AppColors.onSurfaceVariant,
+          ),
         ),
       ),
     );
@@ -593,7 +722,7 @@ class _OverviewMetricTile extends StatelessWidget {
   }
 }
 
-class _QuickActionCard extends StatelessWidget {
+class _QuickActionCard extends StatefulWidget {
   final IconData icon;
   final String label;
   final Color backgroundColor;
@@ -611,40 +740,61 @@ class _QuickActionCard extends StatelessWidget {
   });
 
   @override
+  State<_QuickActionCard> createState() => _QuickActionCardState();
+}
+
+class _QuickActionCardState extends State<_QuickActionCard> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final elevated = widget.backgroundColor == AppColors.primary;
+
     return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: backgroundColor == AppColors.primary
-              ? [
-                  BoxShadow(
-                    color: AppColors.shadow.withValues(alpha: 0.12),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : null,
-        ),
-        child: Column(
-          children: [
-            Icon(icon, size: 24, color: iconColor),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: AppTextStyles.bodyFont,
-                fontFamilyFallback: AppTextStyles.bodyFontFallback,
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.5,
-                color: textColor,
+      onTap: widget.onTap,
+      onTapDown: (_) => _setPressed(true),
+      onTapUp: (_) => _setPressed(false),
+      onTapCancel: () => _setPressed(false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.97 : 1,
+        duration: AppDurations.quick,
+        curve: AppCurves.emphasized,
+        child: AnimatedContainer(
+          duration: AppDurations.standard,
+          curve: AppCurves.standard,
+          padding: EdgeInsets.symmetric(vertical: _pressed ? 14 : 16),
+          decoration: BoxDecoration(
+            color: widget.backgroundColor,
+            borderRadius: AppRadii.mediumBorder,
+            boxShadow: elevated ? (_pressed ? AppShadows.soft : AppShadows.floating) : null,
+          ),
+          child: Column(
+            children: [
+              AnimatedSlide(
+                duration: AppDurations.standard,
+                curve: AppCurves.emphasized,
+                offset: _pressed ? const Offset(0, 0.03) : Offset.zero,
+                child: Icon(widget.icon, size: 24, color: widget.iconColor),
               ),
-            ),
-          ],
+              const SizedBox(height: 4),
+              Text(
+                widget.label,
+                style: TextStyle(
+                  fontFamily: AppTextStyles.bodyFont,
+                  fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.5,
+                  color: widget.textColor,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
+import 'package:home_management_app/core/theme/motion.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 
 class AppBottomNav extends ConsumerWidget {
@@ -30,23 +31,18 @@ class AppBottomNav extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S(ref.watch(l10nProvider));
     return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLow.withValues(alpha: 0.9),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadow.withValues(alpha: 0.06),
-            blurRadius: 20,
-            offset: const Offset(0, -4),
-          ),
-        ],
+        borderRadius: AppRadii.extraLargeBorder,
+        boxShadow: AppShadows.floating,
       ),
       child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: AppRadii.extraLargeBorder,
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
@@ -94,7 +90,7 @@ class AppBottomNav extends ConsumerWidget {
   }
 }
 
-class _NavItem extends StatelessWidget {
+class _NavItem extends StatefulWidget {
   final IconData icon;
   final IconData activeIcon;
   final String label;
@@ -110,46 +106,95 @@ class _NavItem extends StatelessWidget {
   });
 
   @override
+  State<_NavItem> createState() => _NavItemState();
+}
+
+class _NavItemState extends State<_NavItem> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() {
+      _pressed = value;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final isSelected = widget.isSelected;
+    final foregroundColor = isSelected ? AppColors.onPrimary : AppColors.onSurfaceVariant;
+    final backgroundColor = isSelected
+        ? AppColors.primary.withValues(alpha: _pressed ? 0.92 : 1)
+        : AppColors.primary.withValues(alpha: _pressed ? 0.08 : 0);
+    final scale = _pressed ? 0.96 : 1.0;
+    final iconOffsetY = isSelected ? (_pressed ? -1.0 : -2.0) : 0.0;
+
     return Flexible(
       child: GestureDetector(
-        onTap: onTap,
+        onTap: widget.onTap,
+        onTapDown: (_) => _setPressed(true),
+        onTapUp: (_) => _setPressed(false),
+        onTapCancel: () => _setPressed(false),
         behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                isSelected ? activeIcon : icon,
-                size: 22,
-                color: isSelected
-                    ? AppColors.onPrimary
-                    : AppColors.onSurfaceVariant,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: AppTextStyles.bodyFont,
-                  fontFamilyFallback: AppTextStyles.bodyFontFallback,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.5,
-                  color: isSelected
-                      ? AppColors.onPrimary
-                      : AppColors.onSurfaceVariant,
+        child: AnimatedScale(
+          scale: scale,
+          duration: AppDurations.quick,
+          curve: AppCurves.emphasized,
+          child: AnimatedContainer(
+            duration: AppDurations.standard,
+            curve: AppCurves.standard,
+            padding: EdgeInsets.symmetric(
+              horizontal: isSelected ? 12 : 8,
+              vertical: isSelected ? 8 : 6,
+            ),
+            decoration: BoxDecoration(
+              color: backgroundColor,
+              borderRadius: AppRadii.largeBorder,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedSlide(
+                  duration: AppDurations.standard,
+                  curve: AppCurves.emphasized,
+                  offset: Offset(0, iconOffsetY / 22),
+                  child: AnimatedScale(
+                    scale: isSelected ? 1.08 : 1,
+                    duration: AppDurations.standard,
+                    curve: AppCurves.emphasized,
+                    child: Icon(
+                      isSelected ? widget.activeIcon : widget.icon,
+                      size: 22,
+                      color: foregroundColor,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 2),
+                AnimatedDefaultTextStyle(
+                  duration: AppDurations.standard,
+                  curve: AppCurves.standard,
+                  style: TextStyle(
+                    fontFamily: AppTextStyles.bodyFont,
+                    fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                    fontSize: isSelected ? 10.5 : 10,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: isSelected ? 0.35 : 0.5,
+                    color: foregroundColor,
+                  ),
+                  child: AnimatedOpacity(
+                    duration: AppDurations.quick,
+                    curve: AppCurves.standard,
+                    opacity: isSelected ? 1 : 0.82,
+                    child: Text(
+                      widget.label,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

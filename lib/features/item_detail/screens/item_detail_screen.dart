@@ -7,6 +7,7 @@ import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
+import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/models/item_transaction.dart';
 import 'package:home_management_app/data/models/shopping_list_item.dart';
 import 'package:home_management_app/data/providers/app_providers.dart';
@@ -108,7 +109,14 @@ class ItemDetailScreen extends ConsumerWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Container(
+                    GestureDetector(
+                      onTap: item.imageUrl != null && item.imageUrl!.isNotEmpty
+                          ? () => showDialog<void>(
+                                context: context,
+                                builder: (_) => _ItemImagePreviewDialog(item: item, s: s),
+                              )
+                          : null,
+                      child: Container(
                         width: 72,
                         height: 72,
                         decoration: BoxDecoration(
@@ -116,22 +124,55 @@ class ItemDetailScreen extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(16),
                         ),
                         clipBehavior: Clip.antiAlias,
-                        child: item.imageUrl != null && item.imageUrl!.isNotEmpty
-                            ? (item.imageUrl!.startsWith('http')
-                                ? Image.network(
-                                    item.imageUrl!,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) =>
-                                        ItemEmojiIcon(name: item.name, category: item.category, size: 72),
-                                  )
-                                : Image.file(
-                                    File(item.imageUrl!),
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) =>
-                                        ItemEmojiIcon(name: item.name, category: item.category, size: 72),
-                                  ))
-                            : ItemEmojiIcon(name: item.name, category: item.category, size: 72),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
+                              (item.imageUrl!.startsWith('http')
+                                  ? Image.network(
+                                      item.imageUrl!,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (context, error, stackTrace) =>
+                                          ItemEmojiIcon(name: item.name, category: item.category, size: 72),
+                                    )
+                                  : Image.file(
+                                      File(item.imageUrl!),
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (context, error, stackTrace) =>
+                                          ItemEmojiIcon(name: item.name, category: item.category, size: 72),
+                                    ))
+                            else
+                              ItemEmojiIcon(name: item.name, category: item.category, size: 72),
+                            if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
+                              Positioned(
+                                left: 6,
+                                right: 6,
+                                bottom: 6,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black45,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    s.detailImagePreviewHint,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: AppTextStyles.bodyFont,
+                                      fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
+                    ),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(
@@ -164,7 +205,7 @@ class ItemDetailScreen extends ConsumerWidget {
                             ],
                             const SizedBox(height: 6),
                             Text(
-                              '$categoryLabel · ${s.status(item.status)}',
+                              categoryLabel,
                               style: TextStyle(
                                 fontFamily: AppTextStyles.bodyFont,
                                 fontFamilyFallback: AppTextStyles.bodyFontFallback,
@@ -469,6 +510,60 @@ void _showConsumeAmountDialog(BuildContext context, WidgetRef ref, dynamic item,
       ),
     ),
   );
+}
+
+class _ItemImagePreviewDialog extends StatelessWidget {
+  final Item item;
+  final S s;
+
+  const _ItemImagePreviewDialog({required this.item, required this.s});
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      insetPadding: const EdgeInsets.all(16),
+      backgroundColor: Colors.black87,
+      child: Stack(
+        children: [
+          AspectRatio(
+            aspectRatio: 1,
+            child: InteractiveViewer(
+              minScale: 0.8,
+              maxScale: 4,
+              child: item.imageUrl != null && item.imageUrl!.isNotEmpty
+                  ? (item.imageUrl!.startsWith('http')
+                      ? Image.network(
+                          item.imageUrl!,
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) => Center(
+                            child: ItemEmojiIcon(name: item.name, category: item.category, size: 120),
+                          ),
+                        )
+                      : Image.file(
+                          File(item.imageUrl!),
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) => Center(
+                            child: ItemEmojiIcon(name: item.name, category: item.category, size: 120),
+                          ),
+                        ))
+                  : Center(
+                      child: ItemEmojiIcon(name: item.name, category: item.category, size: 120),
+                    ),
+            ),
+          ),
+          Positioned(
+            top: 8,
+            right: 8,
+            child: IconButton(
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.close, color: Colors.white),
+              tooltip: s.detailImagePreviewClose,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ProgressRow extends StatelessWidget {

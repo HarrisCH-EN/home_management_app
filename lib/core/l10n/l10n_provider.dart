@@ -49,6 +49,7 @@ class S {
   String get commonInvalidRouteData => isZh ? '路由数据无效' : 'Invalid route data';
   String get commonGoHome => isZh ? '返回首页' : 'Go home';
   String get commonBack => isZh ? '返回' : 'Back';
+  String get commonCancel => isZh ? '取消' : 'Cancel';
   String get commonUndo => isZh ? '撤销' : 'Undo';
   String get commonConfirm => isZh ? '确认' : 'Confirm';
   String get commonAmount => isZh ? '数量' : 'Amount';
@@ -163,6 +164,12 @@ class S {
   String get addItemScanLabelEmpty => isZh ? '未能识别到有效信息' : 'No info recognized';
   String get addItemScanLabelCamera => isZh ? '拍照' : 'Camera';
   String get addItemScanLabelGallery => isZh ? '从相册选择' : 'Gallery';
+  String get editImageReplace => isZh ? '从相册更换图片' : 'Replace from Gallery';
+  String get editImageCrop => isZh ? '裁切图片' : 'Crop Image';
+  String get editImageTapHint => isZh ? '点击编辑图片' : 'Tap to edit image';
+  String get editImageCropUnavailable => isZh ? '当前图片暂不支持裁切，请先从相册更换' : 'Cropping is unavailable for this image. Replace it from the gallery first.';
+  String get detailImagePreviewHint => isZh ? '点击查看大图' : 'Tap to view larger';
+  String get detailImagePreviewClose => isZh ? '关闭' : 'Close';
   String get addItemScanBarcode => isZh ? '扫条码' : 'Scan Barcode';
   String get barcodeScanTitle => isZh ? '扫描条码' : 'Scan Barcode';
   String get barcodeScanHint => isZh ? '将条码对准框内' : 'Align barcode within frame';
@@ -194,6 +201,9 @@ class S {
   String get batchReviewRetry => isZh ? '点击重试' : 'Tap to retry';
   String get batchReviewEmptyHint =>
       isZh ? '换张更清晰的照片试试' : 'Try a clearer photo';
+  String get batchReviewEditCrop => isZh ? '编辑裁切' : 'Edit crop';
+  String get batchReviewNeedsCrop => isZh ? '待裁切' : 'Needs crop';
+  String get batchReviewCropTitle => isZh ? '调整商品图' : 'Adjust product image';
   String get statsRecommendationAction => isZh ? '应用建议' : 'Apply Recommendation';
 
   // Units

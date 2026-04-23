@@ -13,6 +13,7 @@ import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/data/providers/session_providers.dart';
 import 'package:home_management_app/widgets/item_emoji_icon.dart';
+import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
@@ -53,6 +54,13 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
 
   bool get _isEditing => widget.item != null || widget.itemId != null;
   Item? get _editingItem => widget.item ?? _loadedItem;
+  String? get _editableLocalImagePath {
+    final currentPath = _pickedImagePath ?? _editingItem?.imageUrl;
+    if (currentPath == null || currentPath.isEmpty || currentPath.startsWith('http')) {
+      return null;
+    }
+    return currentPath;
+  }
 
   Future<void> _pickImage() async {
     final s = S(ref.read(l10nProvider));
@@ -93,7 +101,10 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
     if (choice == null) return;
 
     final picker = ImagePicker();
-    final picked = await picker.pickImage(source: choice.source, maxWidth: 800);
+    final picked = await picker.pickImage(
+      source: choice.source,
+      maxWidth: choice.mode == ScanMode.order ? null : 800,
+    );
     if (picked == null) return;
 
     setState(() {
@@ -187,6 +198,97 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
       );
     } finally {
       if (mounted) setState(() => _isScanning = false);
+    }
+  }
+
+  Future<void> _replaceImageFromGallery() async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1600);
+    if (picked == null || !mounted) return;
+    setState(() => _pickedImagePath = picked.path);
+  }
+
+  Future<void> _cropEditableImage() async {
+    final s = S(ref.read(l10nProvider));
+    final sourcePath = _pickedImagePath ?? _editableLocalImagePath;
+    if (sourcePath == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(s.editImageCropUnavailable),
+          backgroundColor: AppColors.tertiary,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
+      return;
+    }
+
+    final cropped = await ImageCropper().cropImage(
+      sourcePath: sourcePath,
+      compressFormat: ImageCompressFormat.jpg,
+      compressQuality: 95,
+      uiSettings: [
+        AndroidUiSettings(
+          toolbarTitle: s.editImageCrop,
+          toolbarColor: AppColors.primary,
+          toolbarWidgetColor: Colors.white,
+          hideBottomControls: false,
+          lockAspectRatio: false,
+          initAspectRatio: CropAspectRatioPreset.original,
+        ),
+        IOSUiSettings(
+          title: s.editImageCrop,
+          rotateButtonsHidden: false,
+          aspectRatioLockEnabled: false,
+          resetAspectRatioEnabled: true,
+        ),
+      ],
+    );
+    if (cropped == null || !mounted) return;
+    setState(() => _pickedImagePath = cropped.path);
+  }
+
+  Future<void> _showEditImageActions() async {
+    final s = S(ref.read(l10nProvider));
+    final canCrop = _pickedImagePath != null || _editableLocalImagePath != null;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library, color: AppColors.primary),
+              title: Text(s.editImageReplace),
+              onTap: () => Navigator.pop(ctx, 'replace'),
+            ),
+            ListTile(
+              leading: Icon(
+                Icons.crop,
+                color: canCrop ? AppColors.primary : AppColors.onSurfaceVariant,
+              ),
+              title: Text(s.editImageCrop),
+              enabled: canCrop,
+              onTap: canCrop ? () => Navigator.pop(ctx, 'crop') : null,
+            ),
+            ListTile(
+              leading: const Icon(Icons.close, color: AppColors.onSurfaceVariant),
+              title: Text(s.commonCancel),
+              onTap: () => Navigator.pop(ctx),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+    switch (action) {
+      case 'replace':
+        await _replaceImageFromGallery();
+        break;
+      case 'crop':
+        await _cropEditableImage();
+        break;
     }
   }
 
@@ -392,47 +494,80 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
 
   Widget _buildEditModeHeader(S s) {
     final item = _editingItem;
-    final imageUrl = item?.imageUrl;
-    final hasImage = imageUrl != null && imageUrl.isNotEmpty;
+    final displayImagePath = _pickedImagePath ?? item?.imageUrl;
+    final hasImage = displayImagePath != null && displayImagePath.isNotEmpty;
 
     return Row(
       children: [
-        // Left: item image or emoji
         Expanded(
-          child: Container(
-            height: 160,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(20),
+          child: GestureDetector(
+            onTap: _showEditImageActions,
+            child: Container(
+              height: 160,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (hasImage)
+                    (displayImagePath.startsWith('http')
+                        ? Image.network(
+                            displayImagePath,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => item != null
+                                ? ItemEmojiIcon(name: item.name, category: item.category, size: 80)
+                                : const Icon(Icons.inventory_2, size: 48, color: AppColors.onSurfaceVariant),
+                          )
+                        : Image.file(
+                            File(displayImagePath),
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => item != null
+                                ? ItemEmojiIcon(name: item.name, category: item.category, size: 80)
+                                : const Icon(Icons.inventory_2, size: 48, color: AppColors.onSurfaceVariant),
+                          ))
+                  else if (item != null)
+                    ItemEmojiIcon(name: item.name, category: item.category, size: 80)
+                  else
+                    const Icon(Icons.inventory_2, size: 48, color: AppColors.onSurfaceVariant),
+                  Positioned(
+                    left: 12,
+                    right: 12,
+                    bottom: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.black45,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.edit_outlined, size: 16, color: Colors.white),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              s.editImageTapHint,
+                              style: TextStyle(
+                                fontFamily: AppTextStyles.bodyFont,
+                                fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            clipBehavior: Clip.antiAlias,
-            child: hasImage
-                ? (imageUrl.startsWith('http')
-                    ? Image.network(
-                        imageUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => ItemEmojiIcon(
-                          name: item!.name,
-                          category: item.category,
-                          size: 80,
-                        ),
-                      )
-                    : Image.file(
-                        File(imageUrl),
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => ItemEmojiIcon(
-                          name: item!.name,
-                          category: item.category,
-                          size: 80,
-                        ),
-                      ))
-                : (item != null
-                    ? ItemEmojiIcon(name: item.name, category: item.category, size: 80)
-                    : const Icon(Icons.inventory_2, size: 48, color: AppColors.onSurfaceVariant)),
           ),
         ),
         const SizedBox(width: 12),
-        // Right: scan label button
         Expanded(
           child: GestureDetector(
             onTap: _isScanning ? null : _scanLabel,
@@ -778,9 +913,13 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                             label: s.addItemProducedOn,
                             selectDateLabel: s.addItemSelectDate,
                             selectedDate: _producedOn,
+                            formattedDate: _producedOn != null ? s.formatDate(_producedOn!) : null,
                             onTap: () async {
                               final date = await showDatePicker(
                                 context: context,
+                                locale: ref.read(l10nProvider) == AppLang.zh
+                                    ? const Locale('zh', 'CN')
+                                    : const Locale('en'),
                                 initialDate: _producedOn ?? DateTime.now(),
                                 firstDate: DateTime(2020),
                                 lastDate: DateTime.now(),
@@ -795,9 +934,13 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                             label: s.addItemExpiresBy,
                             selectDateLabel: s.addItemSelectDate,
                             selectedDate: _expiresBy,
+                            formattedDate: _expiresBy != null ? s.formatDate(_expiresBy!) : null,
                             onTap: () async {
                               final date = await showDatePicker(
                                 context: context,
+                                locale: ref.read(l10nProvider) == AppLang.zh
+                                    ? const Locale('zh', 'CN')
+                                    : const Locale('en'),
                                 initialDate:
                                     _expiresBy ??
                                     DateTime.now().add(const Duration(days: 30)),
@@ -809,40 +952,6 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                           ),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 10),
-                    GestureDetector(
-                      onTap: _isScanning ? null : _scanLabel,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (_isScanning)
-                              const SizedBox(
-                                width: 14, height: 14,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
-                              )
-                            else
-                              const Icon(Icons.document_scanner_outlined, size: 16, color: AppColors.primary),
-                            const SizedBox(width: 6),
-                            Text(
-                              s.addItemScanLabel,
-                              style: TextStyle(
-                                fontFamily: AppTextStyles.bodyFont,
-                                fontFamilyFallback: AppTextStyles.bodyFontFallback,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
                   ],
                 ),
@@ -1146,12 +1255,14 @@ class _DatePickerField extends StatelessWidget {
   final String label;
   final String selectDateLabel;
   final DateTime? selectedDate;
+  final String? formattedDate;
   final VoidCallback onTap;
 
   const _DatePickerField({
     required this.label,
     required this.selectDateLabel,
     this.selectedDate,
+    this.formattedDate,
     required this.onTap,
   });
 
@@ -1184,7 +1295,7 @@ class _DatePickerField extends StatelessWidget {
               children: [
                 Text(
                   selectedDate != null
-                      ? '${selectedDate!.day}/${selectedDate!.month}/${selectedDate!.year}'
+                      ? (formattedDate ?? selectDateLabel)
                       : selectDateLabel,
                   style: TextStyle(
                     fontFamily: AppTextStyles.bodyFont,

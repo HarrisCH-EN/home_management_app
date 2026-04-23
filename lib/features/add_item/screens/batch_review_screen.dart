@@ -6,14 +6,15 @@ import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/services/glm_vision_service.dart';
+import 'package:home_management_app/core/services/image_crop_service.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/data/providers/session_providers.dart';
+import 'package:home_management_app/widgets/item_emoji_icon.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 class BatchReviewScreen extends ConsumerStatefulWidget {
@@ -58,23 +59,31 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
       final importPreferencesRepository = ref.read(
         importPreferencesRepositoryProvider,
       );
+      final previews = await _buildPreviewImagePaths(results);
+      if (!mounted) return;
       setState(() {
-        _items = results.map((r) {
-          final category =
-              r.category ??
-              (categoryGroups.isNotEmpty && categoryGroups.first.children.isNotEmpty
-                  ? categoryGroups.first.children.first.key
-                  : 'Food_Staple');
-          final location = importPreferencesRepository.resolvePreferredLocation(
-            itemName: r.name,
-            category: category,
-          );
-          return _EditableItem.fromRecognized(
-            r,
-            imagePath: widget.imagePath,
-            location: location,
-          );
-        }).toList();
+        _items = [
+          for (var index = 0; index < results.length; index++)
+            (() {
+              final r = results[index];
+              final category =
+                  r.category ??
+                  (categoryGroups.isNotEmpty && categoryGroups.first.children.isNotEmpty
+                      ? categoryGroups.first.children.first.key
+                      : 'Food_Staple');
+              final location = importPreferencesRepository.resolvePreferredLocation(
+                itemName: r.name,
+                category: category,
+              );
+              return _EditableItem.fromRecognized(
+                r,
+                imagePath: previews[index].path,
+                originalImagePath: widget.imagePath,
+                location: location,
+                needsManualCrop: previews[index].needsManualCrop,
+              );
+            })(),
+        ];
         _isLoading = false;
       });
     } catch (e) {
@@ -86,10 +95,50 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
     }
   }
 
-  bool get _hasPendingReview => _items.any((item) => !item.isReady);
+  Future<List<({String? path, bool needsManualCrop})>> _buildPreviewImagePaths(
+    List<RecognizedItem> results,
+  ) async {
+    if (widget.scanMode == ScanMode.receipt || widget.scanMode == ScanMode.label) {
+      return [
+        for (final _ in results) (path: widget.imagePath, needsManualCrop: false),
+      ];
+    }
+
+    final siblingCropBoxes = results
+        .where((item) => item.cropBox != null)
+        .map((item) => item.cropBox!)
+        .toList(growable: false);
+
+    return Future.wait(
+      results.map((item) async {
+        if (item.cropBox == null) {
+          return (
+            path: widget.scanMode == ScanMode.order ? null : widget.imagePath,
+            needsManualCrop: widget.scanMode == ScanMode.order,
+          );
+        }
+        final croppedImagePath = await ImageCropService.cropAndPersist(
+          sourceImagePath: widget.imagePath,
+          cropBox: item.cropBox!,
+          mode: widget.scanMode,
+          siblingCropBoxes: siblingCropBoxes,
+        );
+        if (croppedImagePath != null) {
+          return (path: croppedImagePath, needsManualCrop: false);
+        }
+        return (
+          path: widget.scanMode == ScanMode.order ? null : widget.imagePath,
+          needsManualCrop: widget.scanMode == ScanMode.order,
+        );
+      }),
+    );
+  }
+
+  bool get _hasPendingReview => _items.any((item) => item.needsCategoryReview);
 
   void _applyBulkLocation(String location) {
     setState(() {
+      _bulkLocation = location;
       _items = [
         for (final item in _items)
           item.copyWith(location: location),
@@ -128,22 +177,12 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
     final notifier = ref.read(itemsNotifierProvider.notifier);
 
     try {
-      // Persist the source image to app documents so it survives cache cleanup
-      String? persistedImagePath;
-      final sourceFile = File(widget.imagePath);
-      if (await sourceFile.exists()) {
-        final appDir = await getApplicationDocumentsDirectory();
-        final imagesDir = Directory('${appDir.path}/item_images');
-        if (!await imagesDir.exists()) {
-          await imagesDir.create(recursive: true);
-        }
-        final ext = widget.imagePath.split('.').last;
-        final destPath = '${imagesDir.path}/${const Uuid().v4()}.$ext';
-        await sourceFile.copy(destPath);
-        persistedImagePath = destPath;
-      }
-
       final models = _items.map((item) {
+        final imagePath = switch (widget.scanMode) {
+          ScanMode.order => item.imagePath,
+          ScanMode.object => item.imagePath,
+          ScanMode.receipt || ScanMode.label => item.imagePath,
+        };
         return Item(
           itemId: const Uuid().v4(),
           familyId: currentFamilyId,
@@ -157,7 +196,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
           lowStockThreshold: 1,
           status: 'unopened',
           addedBy: currentUserId,
-          imageUrl: persistedImagePath,
+          imageUrl: imagePath,
           price: item.price,
           createdAt: now,
           updatedAt: now,
@@ -242,7 +281,10 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
     if (choice == null || !mounted) return;
 
     final picker = ImagePicker();
-    final picked = await picker.pickImage(source: choice.source, maxWidth: 800);
+    final picked = await picker.pickImage(
+      source: choice.source,
+      maxWidth: choice.mode == ScanMode.order ? null : 800,
+    );
     if (picked == null || !mounted) return;
 
     context.go(AppRoutes.inventory);
@@ -250,6 +292,85 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
       '/batch-review',
       extra: {'imagePath': picked.path, 'scanMode': choice.mode.index},
     );
+  }
+
+  Widget _buildThumbnail(_EditableItem item, int index, S s) {
+    final path = item.imagePath;
+    final hasImage = path != null && path.isNotEmpty;
+
+    Widget content;
+    if (hasImage) {
+      content = path.startsWith('http')
+          ? Image.network(path, width: 44, height: 44, fit: BoxFit.cover)
+          : Image.file(File(path), width: 44, height: 44, fit: BoxFit.cover);
+    } else {
+      content = Center(
+        child: ItemEmojiIcon(
+          name: item.name,
+          category: item.category,
+          size: 26,
+        ),
+      );
+    }
+
+    return GestureDetector(
+      onTap: () => _handleManualCrop(index),
+      child: Tooltip(
+        message: item.needsManualCrop ? s.batchReviewNeedsCrop : s.batchReviewEditCrop,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(10),
+                border: item.needsManualCrop
+                    ? Border.all(color: AppColors.tertiary.withValues(alpha: 0.7), width: 1.5)
+                    : null,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: content,
+            ),
+            Positioned(
+              right: -4,
+              bottom: -4,
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: item.needsManualCrop ? AppColors.tertiary : AppColors.primary,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.surface, width: 1.5),
+                ),
+                child: Icon(
+                  item.needsManualCrop ? Icons.crop : Icons.edit,
+                  size: 10,
+                  color: AppColors.onPrimary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleManualCrop(int index) async {
+    final s = S(ref.read(l10nProvider));
+    final item = _items[index];
+    final sourcePath = item.originalImagePath ?? widget.imagePath;
+    final newPath = await ImageCropService.cropWithUI(
+      sourceImagePath: sourcePath,
+      toolbarTitle: s.batchReviewCropTitle,
+    );
+    if (newPath == null || !mounted) return;
+    setState(() {
+      _items[index] = item.copyWith(
+        imagePath: newPath,
+        needsManualCrop: false,
+      );
+    });
   }
 
   void _editItem(int index) {
@@ -489,9 +610,12 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                         unit: unit,
                         location: location,
                         imagePath: item.imagePath,
+                        originalImagePath: item.originalImagePath,
+                        cropBox: item.cropBox,
                         price: double.tryParse(priceCtrl.text.trim()),
                         needsCategoryReview: false,
                         needsUnitReview: false,
+                        needsManualCrop: item.needsManualCrop,
                       );
                     });
                     Navigator.pop(ctx);
@@ -643,50 +767,54 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
-                      child: Row(
+                      child: Column(
                         children: [
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _bulkLocation,
-                              decoration: InputDecoration(
-                                labelText: s.batchReviewBulkLocation,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: DropdownButtonFormField<String>(
+                                  initialValue: _bulkLocation,
+                                  decoration: InputDecoration(
+                                    labelText: s.batchReviewBulkLocation,
+                                  ),
+                                  items: AppConstants.defaultLocations
+                                      .map(
+                                        (location) => DropdownMenuItem(
+                                          value: location,
+                                          child: Text(s.location(location)),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: (value) {
+                                    if (value != null) {
+                                      _applyBulkLocation(value);
+                                    }
+                                  },
+                                ),
                               ),
-                              items: AppConstants.defaultLocations
-                                  .map(
-                                    (location) => DropdownMenuItem(
-                                      value: location,
-                                      child: Text(s.location(location)),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (value) {
-                                if (value != null) {
-                                  _applyBulkLocation(value);
-                                }
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _bulkUnit,
-                              decoration: InputDecoration(
-                                labelText: s.batchReviewBulkUnit,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: DropdownButtonFormField<String>(
+                                  initialValue: _bulkUnit,
+                                  decoration: InputDecoration(
+                                    labelText: s.batchReviewBulkUnit,
+                                  ),
+                                  items: AppConstants.defaultUnits
+                                      .map(
+                                        (unit) => DropdownMenuItem(
+                                          value: unit,
+                                          child: Text(s.unit(unit)),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: (value) {
+                                    if (value != null) {
+                                      _applyBulkUnit(value);
+                                    }
+                                  },
+                                ),
                               ),
-                              items: AppConstants.defaultUnits
-                                  .map(
-                                    (unit) => DropdownMenuItem(
-                                      value: unit,
-                                      child: Text(s.unit(unit)),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (value) {
-                                if (value != null) {
-                                  _applyBulkUnit(value);
-                                }
-                              },
-                            ),
+                            ],
                           ),
                         ],
                       ),
@@ -696,100 +824,93 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                         padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
                         itemCount: _items.length,
                         itemBuilder: (context, index) {
-                    final item = _items[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: item.isReady
-                                ? AppColors.outlineVariant.withValues(alpha: 0.3)
-                                : AppColors.tertiary.withValues(alpha: 0.5),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 44,
-                              height: 44,
+                          final item = _items[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Container(
+                              padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: AppColors.primaryFixed,
-                                borderRadius: BorderRadius.circular(12),
+                                color: AppColors.surfaceContainerLow,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: item.isReady
+                                      ? AppColors.outlineVariant.withValues(alpha: 0.3)
+                                      : AppColors.tertiary.withValues(alpha: 0.5),
+                                ),
                               ),
-                              child: Icon(
-                                Icons.inventory_2_outlined,
-                                color: AppColors.primary,
-                                size: 22,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    item.name,
-                                    style: TextStyle(
-                                      fontFamily: AppTextStyles.headlineFont,
-                                      fontFamilyFallback:
-                                          AppTextStyles.headlineFontFallback,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '${s.category(item.category)}  ·  ${item.quantity} ${s.unit(item.unit)}${item.price != null ? '  ·  ¥${item.price!.toStringAsFixed(2)}' : ''}',
-                                    style: TextStyle(
-                                      fontFamily: AppTextStyles.bodyFont,
-                                      fontFamilyFallback:
-                                          AppTextStyles.bodyFontFallback,
-                                      fontSize: 12,
-                                      color: AppColors.onSurfaceVariant,
-                                    ),
-                                  ),
-                                  if (!item.isReady) ...[
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      item.reviewMessage(s),
-                                      style: TextStyle(
-                                        fontFamily: AppTextStyles.bodyFont,
-                                        fontFamilyFallback:
-                                            AppTextStyles.bodyFontFallback,
-                                        fontSize: 11,
-                                        color: AppColors.tertiary,
+                                  Row(
+                                    children: [
+                                      _buildThumbnail(item, index, s),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              item.name,
+                                              style: TextStyle(
+                                                fontFamily: AppTextStyles.headlineFont,
+                                                fontFamilyFallback:
+                                                    AppTextStyles.headlineFontFallback,
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w600,
+                                                color: AppColors.primary,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              '${s.category(item.category)}  ·  ${item.quantity} ${s.unit(item.unit)}${item.price != null ? '  ·  ¥${item.price!.toStringAsFixed(2)}' : ''}',
+                                              style: TextStyle(
+                                                fontFamily: AppTextStyles.bodyFont,
+                                                fontFamilyFallback:
+                                                    AppTextStyles.bodyFontFallback,
+                                                fontSize: 12,
+                                                color: AppColors.onSurfaceVariant,
+                                              ),
+                                            ),
+                                            if (!item.isReady) ...[
+                                              const SizedBox(height: 6),
+                                              Text(
+                                                item.reviewMessage(s),
+                                                style: TextStyle(
+                                                  fontFamily: AppTextStyles.bodyFont,
+                                                  fontFamilyFallback:
+                                                      AppTextStyles.bodyFontFallback,
+                                                  fontSize: 11,
+                                                  color: AppColors.tertiary,
+                                                ),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                      IconButton(
+                                        onPressed: () => setState(() => _items.removeAt(index)),
+                                        icon: const Icon(
+                                          Icons.close,
+                                          size: 18,
+                                          color: AppColors.onSurfaceVariant,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        onPressed: () => _editItem(index),
+                                        icon: Icon(
+                                          Icons.edit_outlined,
+                                          size: 20,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ],
                               ),
                             ),
-                            IconButton(
-                              onPressed: () => setState(() => _items.removeAt(index)),
-                              icon: const Icon(
-                                Icons.close,
-                                size: 18,
-                                color: AppColors.onSurfaceVariant,
-                              ),
-                            ),
-                            IconButton(
-                              onPressed: () => _editItem(index),
-                              icon: Icon(
-                                Icons.edit_outlined,
-                                size: 20,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          ],
-                        ),
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
                     ),
                   ],
                 ),
@@ -891,9 +1012,12 @@ class _EditableItem {
   final String unit;
   final String location;
   final String? imagePath;
+  final String? originalImagePath;
+  final NormalizedCropBox? cropBox;
   final double? price;
   final bool needsCategoryReview;
   final bool needsUnitReview;
+  final bool needsManualCrop;
 
   _EditableItem({
     required this.name,
@@ -903,22 +1027,19 @@ class _EditableItem {
     required this.unit,
     required this.location,
     this.imagePath,
+    this.originalImagePath,
+    this.cropBox,
     this.price,
     this.needsCategoryReview = false,
     this.needsUnitReview = false,
+    this.needsManualCrop = false,
   });
 
-  bool get isReady => !needsCategoryReview && !needsUnitReview;
+  bool get isReady => !needsCategoryReview;
 
   String reviewMessage(S s) {
-    if (needsCategoryReview && needsUnitReview) {
-      return s.batchReviewReviewCategoryAndUnit;
-    }
     if (needsCategoryReview) {
       return s.batchReviewReviewCategory;
-    }
-    if (needsUnitReview) {
-      return s.batchReviewReviewUnit;
     }
     return '';
   }
@@ -931,9 +1052,12 @@ class _EditableItem {
     String? unit,
     String? location,
     String? imagePath,
+    String? originalImagePath,
+    NormalizedCropBox? cropBox,
     double? price,
     bool? needsCategoryReview,
     bool? needsUnitReview,
+    bool? needsManualCrop,
   }) {
     return _EditableItem(
       name: name ?? this.name,
@@ -943,16 +1067,21 @@ class _EditableItem {
       unit: unit ?? this.unit,
       location: location ?? this.location,
       imagePath: imagePath ?? this.imagePath,
+      originalImagePath: originalImagePath ?? this.originalImagePath,
+      cropBox: cropBox ?? this.cropBox,
       price: price ?? this.price,
       needsCategoryReview: needsCategoryReview ?? this.needsCategoryReview,
       needsUnitReview: needsUnitReview ?? this.needsUnitReview,
+      needsManualCrop: needsManualCrop ?? this.needsManualCrop,
     );
   }
 
   factory _EditableItem.fromRecognized(
     RecognizedItem r, {
     required String location,
+    required String originalImagePath,
     String? imagePath,
+    bool needsManualCrop = false,
   }) {
     final category =
         r.category ??
@@ -968,9 +1097,12 @@ class _EditableItem {
       unit: unit,
       location: location,
       imagePath: imagePath,
+      originalImagePath: originalImagePath,
+      cropBox: r.cropBox,
       price: r.price,
       needsCategoryReview: r.category == null,
-      needsUnitReview: r.unit == null,
+      needsUnitReview: false,
+      needsManualCrop: needsManualCrop,
     );
   }
 }

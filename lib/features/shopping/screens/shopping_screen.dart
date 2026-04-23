@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
+import 'package:home_management_app/core/theme/motion.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/models/item_transaction.dart';
@@ -13,11 +14,18 @@ import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/data/providers/session_providers.dart';
 
-class ShoppingScreen extends ConsumerWidget {
+class ShoppingScreen extends ConsumerStatefulWidget {
   const ShoppingScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ShoppingScreen> createState() => _ShoppingScreenState();
+}
+
+class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
+  bool _isFabExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
     final s = S(ref.watch(l10nProvider));
     final items = ref.watch(shoppingListProvider);
     final memberNames = ref.watch(memberNameByIdProvider);
@@ -33,52 +41,81 @@ class ShoppingScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.surface,
-      floatingActionButton: _ShoppingFabMenu(
-        s: s,
-        currentFamilyId: currentFamilyId,
-        currentUserId: currentUserId,
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    s.shoppingTitle,
-                    style: TextStyle(
-                      fontFamily: AppTextStyles.headlineFont,
-                      fontFamilyFallback: AppTextStyles.headlineFontFallback,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      fontStyle: FontStyle.italic,
-                      color: AppColors.primary,
-                    ),
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        s.shoppingTitle,
+                        style: TextStyle(
+                          fontFamily: AppTextStyles.headlineFont,
+                          fontFamilyFallback: AppTextStyles.headlineFontFallback,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          fontStyle: FontStyle.italic,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: items.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
+                          child: _ShoppingEmptyState(s: s),
+                        )
+                      : _ShoppingPagedSections(
+                          s: s,
+                          pendingItems: pendingItems,
+                          purchasedItems: purchasedItems,
+                          pendingGroups: pendingGroups,
+                          memberNames: memberNames,
+                          inventoryByName: inventoryByName,
+                        ),
+                ),
+              ],
+            ),
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: !_isFabExpanded,
+              child: AnimatedOpacity(
+                opacity: _isFabExpanded ? 1 : 0,
+                duration: AppDurations.quick,
+                curve: AppCurves.standard,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _isFabExpanded = false),
+                  child: Container(color: Colors.white.withValues(alpha: 0.28)),
+                ),
               ),
             ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: items.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
-                      child: _ShoppingEmptyState(s: s),
-                    )
-                  : _ShoppingPagedSections(
-                      s: s,
-                      pendingItems: pendingItems,
-                      purchasedItems: purchasedItems,
-                      pendingGroups: pendingGroups,
-                      memberNames: memberNames,
-                      inventoryByName: inventoryByName,
-                    ),
+          ),
+          Positioned(
+            right: 16,
+            bottom: 16,
+            child: SafeArea(
+              child: _ShoppingFabMenu(
+                s: s,
+                currentFamilyId: currentFamilyId,
+                currentUserId: currentUserId,
+                expanded: _isFabExpanded,
+                onExpandedChanged: (expanded) {
+                  if (_isFabExpanded == expanded) return;
+                  setState(() => _isFabExpanded = expanded);
+                },
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -88,11 +125,15 @@ class _ShoppingFabMenu extends ConsumerStatefulWidget {
   final S s;
   final String currentFamilyId;
   final String currentUserId;
+  final bool expanded;
+  final ValueChanged<bool> onExpandedChanged;
 
   const _ShoppingFabMenu({
     required this.s,
     required this.currentFamilyId,
     required this.currentUserId,
+    required this.expanded,
+    required this.onExpandedChanged,
   });
 
   @override
@@ -105,44 +146,47 @@ class _ShoppingFabMenuState extends ConsumerState<_ShoppingFabMenu>
   late final Animation<double> _menuAnimation;
   late final Animation<double> _fabShiftAnimation;
   late final Animation<double> _fabFadeAnimation;
-  bool _expanded = false;
+  late final Animation<double> _fabScaleAnimation;
+
+  bool get _expanded => widget.expanded;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 320),
+      duration: AppDurations.emphasized,
+      reverseDuration: AppDurations.quick,
     );
     _menuAnimation = CurvedAnimation(
       parent: _controller,
-      curve: Curves.easeOutCubic,
+      curve: AppCurves.emphasized,
+      reverseCurve: AppCurves.accelerate,
     );
-    _fabShiftAnimation = Tween<double>(begin: 0, end: -28).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+    _fabShiftAnimation = Tween<double>(begin: 0, end: -32).animate(
+      CurvedAnimation(parent: _controller, curve: AppCurves.decelerate),
     );
     _fabFadeAnimation = Tween<double>(begin: 1, end: 0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
+      CurvedAnimation(parent: _controller, curve: AppCurves.standard),
+    );
+    _fabScaleAnimation = Tween<double>(begin: 1, end: 0.9).animate(
+      CurvedAnimation(parent: _controller, curve: AppCurves.emphasized),
     );
   }
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+  void didUpdateWidget(covariant _ShoppingFabMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.expanded == widget.expanded) return;
+    if (widget.expanded) {
+      _controller.forward(from: 0);
+    } else {
+      _controller.reverse();
+    }
   }
 
   Future<void> _toggleMenu() async {
-    if (_expanded) {
-      await _controller.reverse();
-    } else {
-      await _controller.forward();
-    }
-    if (mounted) {
-      setState(() {
-        _expanded = !_expanded;
-      });
-    }
+    widget.onExpandedChanged(!_expanded);
   }
 
   Future<void> _openManualAdd() async {
@@ -229,14 +273,15 @@ class _ShoppingFabMenuState extends ConsumerState<_ShoppingFabMenu>
               child: AnimatedBuilder(
                 animation: _menuAnimation,
                 builder: (context, child) {
+                  final visibleProgress = _menuAnimation.value.clamp(0.0, 1.0);
                   return ClipRect(
                     child: Align(
                       alignment: Alignment.centerRight,
-                      widthFactor: _menuAnimation.value,
+                      widthFactor: visibleProgress,
                       child: Transform.translate(
-                        offset: Offset((1 - _menuAnimation.value) * 64, 0),
+                        offset: Offset((1 - visibleProgress) * 72, 0),
                         child: Opacity(
-                          opacity: _menuAnimation.value,
+                          opacity: visibleProgress,
                           child: child,
                         ),
                       ),
@@ -267,9 +312,12 @@ class _ShoppingFabMenuState extends ConsumerState<_ShoppingFabMenu>
             builder: (context, child) {
               return Transform.translate(
                 offset: Offset(_fabShiftAnimation.value, 0),
-                child: Opacity(
-                  opacity: _fabFadeAnimation.value,
-                  child: child,
+                child: FadeTransition(
+                  opacity: _fabFadeAnimation,
+                  child: ScaleTransition(
+                    scale: _fabScaleAnimation,
+                    child: child,
+                  ),
                 ),
               );
             },
@@ -279,29 +327,21 @@ class _ShoppingFabMenuState extends ConsumerState<_ShoppingFabMenu>
               child: FloatingActionButton(
                 onPressed: _toggleMenu,
                 backgroundColor: AppColors.secondary,
-                elevation: 8,
+                elevation: 0,
                 shape: const CircleBorder(),
-                child: const Icon(
-                  Icons.add,
-                  size: 30,
-                  color: AppColors.onSecondary,
+                child: AnimatedRotation(
+                  turns: _expanded ? 0.125 : 0,
+                  duration: AppDurations.standard,
+                  curve: AppCurves.emphasized,
+                  child: const Icon(
+                    Icons.add,
+                    size: 30,
+                    color: AppColors.onSecondary,
+                  ),
                 ),
               ),
             ),
           ),
-          if (_expanded)
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: SizedBox(
-                width: 60,
-                height: 60,
-                child: GestureDetector(
-                  onTap: _toggleMenu,
-                  child: const SizedBox.expand(),
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -414,75 +454,80 @@ class _ShoppingPagedSectionsState extends State<_ShoppingPagedSections> {
       }
     }
 
-    return Stack(
+        return Stack(
       children: [
         Positioned.fill(
-          child: PageView(
-            controller: _pageController,
-            allowImplicitScrolling: true,
-            onPageChanged: (index) {
-              setState(() {
-                _currentPage = index;
-              });
-            },
-            children: [
-              _ShoppingPageSurface(
-                title: widget.s.shoppingPendingGroupTitle,
-                count: widget.pendingItems.length,
-                icon: Icons.pending_actions_rounded,
-                child: widget.pendingItems.isEmpty
-                    ? const Padding(
-                        padding: EdgeInsets.fromLTRB(20, 12, 20, 140),
-                        child: _ShoppingSectionEmptyFullscreen(),
-                      )
-                    : ListView(
-                        physics: const ClampingScrollPhysics(),
-                        padding: const EdgeInsets.only(top: 8, bottom: 140),
-                        children: pendingEntries,
-                      ),
-              ),
-              _ShoppingPageSurface(
-                title: widget.s.shoppingCompletedGroupTitle,
-                count: widget.purchasedItems.length,
-                icon: Icons.inventory_2_outlined,
-                child: widget.purchasedItems.isEmpty
-                    ? const Padding(
-                        padding: EdgeInsets.fromLTRB(20, 12, 20, 140),
-                        child: _ShoppingSectionEmptyFullscreen(),
-                      )
-                    : ListView.builder(
-                        physics: const ClampingScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 140),
-                        itemCount: widget.purchasedItems.length,
-                        itemBuilder: (context, index) {
-                          final item = widget.purchasedItems[index];
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Opacity(
-                              opacity: 0.62,
-                              child: _ShoppingCheckItem(
-                                key: ValueKey(item.listId),
-                                item: item,
-                                addedByName:
-                                    widget.memberNames[item.addedBy] ?? item.addedBy,
-                                categoryName: _categoryLabel(
-                                  widget.s,
-                                  widget.inventoryByName[item.itemName.toLowerCase()]
-                                      ?.category,
-                                ),
-                                price:
+          child: KeyedSubtree(
+            key: ValueKey(
+              '${widget.pendingItems.length}-${widget.purchasedItems.length}',
+            ),
+            child: PageView(
+              controller: _pageController,
+              allowImplicitScrolling: false,
+              onPageChanged: (index) {
+                setState(() {
+                  _currentPage = index;
+                });
+              },
+              children: [
+                _ShoppingPageSurface(
+                  title: widget.s.shoppingPendingGroupTitle,
+                  count: widget.pendingItems.length,
+                  icon: Icons.pending_actions_rounded,
+                  child: widget.pendingItems.isEmpty
+                      ? const Padding(
+                          padding: EdgeInsets.fromLTRB(20, 12, 20, 140),
+                          child: _ShoppingSectionEmptyFullscreen(),
+                        )
+                      : ListView(
+                          physics: const ClampingScrollPhysics(),
+                          padding: const EdgeInsets.only(top: 8, bottom: 140),
+                          children: pendingEntries,
+                        ),
+                ),
+                _ShoppingPageSurface(
+                  title: widget.s.shoppingCompletedGroupTitle,
+                  count: widget.purchasedItems.length,
+                  icon: Icons.inventory_2_outlined,
+                  child: widget.purchasedItems.isEmpty
+                      ? const Padding(
+                          padding: EdgeInsets.fromLTRB(20, 12, 20, 140),
+                          child: _ShoppingSectionEmptyFullscreen(),
+                        )
+                      : ListView.builder(
+                          physics: const ClampingScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 140),
+                          itemCount: widget.purchasedItems.length,
+                          itemBuilder: (context, index) {
+                            final item = widget.purchasedItems[index];
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Opacity(
+                                opacity: 0.62,
+                                child: _ShoppingCheckItem(
+                                  key: ValueKey(item.listId),
+                                  item: item,
+                                  addedByName:
+                                      widget.memberNames[item.addedBy] ?? item.addedBy,
+                                  categoryName: _categoryLabel(
+                                    widget.s,
                                     widget.inventoryByName[item.itemName.toLowerCase()]
-                                        ?.price,
-                                isCompleted: true,
-                                s: widget.s,
-                                compact: true,
+                                        ?.category,
+                                  ),
+                                  price:
+                                      widget.inventoryByName[item.itemName.toLowerCase()]
+                                          ?.price,
+                                  isCompleted: true,
+                                  s: widget.s,
+                                  compact: true,
+                                ),
                               ),
-                            ),
-                          );
-                        },
-                      ),
-              ),
-            ],
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
         Positioned(
@@ -523,7 +568,7 @@ class _ShoppingPagedSectionsState extends State<_ShoppingPagedSections> {
   }
 }
 
-class _ShoppingFabActionButton extends StatelessWidget {
+class _ShoppingFabActionButton extends StatefulWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -535,35 +580,50 @@ class _ShoppingFabActionButton extends StatelessWidget {
   });
 
   @override
+  State<_ShoppingFabActionButton> createState() => _ShoppingFabActionButtonState();
+}
+
+class _ShoppingFabActionButtonState extends State<_ShoppingFabActionButton> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() {
+      _pressed = value;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
-        child: Ink(
+    return GestureDetector(
+      onTap: widget.onTap,
+      onTapDown: (_) => _setPressed(true),
+      onTapUp: (_) => _setPressed(false),
+      onTapCancel: () => _setPressed(false),
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedScale(
+        scale: _pressed ? 0.95 : 1,
+        duration: AppDurations.quick,
+        curve: AppCurves.emphasized,
+        child: AnimatedContainer(
+          duration: AppDurations.standard,
+          curve: AppCurves.standard,
           width: 74,
           height: 74,
           decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.16),
-                blurRadius: 18,
-                offset: const Offset(0, 10),
-              ),
-            ],
+            color: AppColors.primary.withValues(alpha: _pressed ? 0.92 : 1),
+            borderRadius: AppRadii.extraLargeBorder,
+            boxShadow: AppShadows.floating,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: AppColors.onPrimary, size: 22),
+              Icon(widget.icon, color: AppColors.onPrimary, size: 22),
               const SizedBox(height: 6),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 child: Text(
-                  label,
+                  widget.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
@@ -592,12 +652,15 @@ class _ShoppingPageDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+      duration: AppDurations.standard,
+      curve: AppCurves.emphasized,
       width: isActive ? 18 : 8,
       height: 8,
       decoration: BoxDecoration(
-        color: isActive ? AppColors.primary : AppColors.outlineVariant,
-        borderRadius: BorderRadius.circular(999),
+        color: isActive
+            ? AppColors.primary
+            : AppColors.outlineVariant.withValues(alpha: 0.8),
+        borderRadius: AppRadii.pillBorder,
       ),
     );
   }
@@ -630,7 +693,7 @@ class _ShoppingPageSurface extends StatelessWidget {
                 height: 34,
                 decoration: BoxDecoration(
                   color: AppColors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: AppRadii.smallBorder,
                 ),
                 child: Icon(icon, color: AppColors.primary, size: 18),
               ),
@@ -648,11 +711,13 @@ class _ShoppingPageSurface extends StatelessWidget {
                   ),
                 ),
               ),
-              Container(
+              AnimatedContainer(
+                duration: AppDurations.standard,
+                curve: AppCurves.standard,
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: AppRadii.pillBorder,
                 ),
                 child: Text(
                   '$count',
@@ -679,10 +744,13 @@ class _ShoppingSectionEmptyFullscreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
+    return AnimatedContainer(
+      duration: AppDurations.standard,
+      curve: AppCurves.standard,
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: AppRadii.extraLargeBorder,
+        boxShadow: AppShadows.soft,
       ),
       child: const Center(
         child: Icon(
@@ -746,21 +814,26 @@ class _ShoppingEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return AnimatedContainer(
+      duration: AppDurations.emphasized,
+      curve: AppCurves.decelerate,
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: AppRadii.extraLargeBorder,
+        boxShadow: AppShadows.soft,
       ),
       child: Column(
         children: [
-          Container(
+          AnimatedContainer(
+            duration: AppDurations.standard,
+            curve: AppCurves.emphasized,
             width: 72,
             height: 72,
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: AppRadii.extraLargeBorder,
             ),
             child: Icon(
               Icons.shopping_cart_outlined,
@@ -855,9 +928,10 @@ class _InventoryPickerSheetState extends ConsumerState<_InventoryPickerSheet> {
       minChildSize: 0.4,
       maxChildSize: 0.95,
       builder: (context, scrollController) => Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: AppRadii.topSheetBorder,
+          boxShadow: AppShadows.floating,
         ),
         child: Column(
           children: [
@@ -909,7 +983,7 @@ class _InventoryPickerSheetState extends ConsumerState<_InventoryPickerSheet> {
                     vertical: 10,
                   ),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: AppRadii.smallBorder,
                     borderSide: BorderSide.none,
                   ),
                 ),
@@ -1030,13 +1104,15 @@ class _InventoryPickerSheetState extends ConsumerState<_InventoryPickerSheet> {
                           ref.read(shoppingListProvider.notifier).addItems(newItems);
                           Navigator.of(context).pop();
                         },
-                  child: Container(
+                  child: AnimatedContainer(
+                    duration: AppDurations.standard,
+                    curve: AppCurves.standard,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     decoration: BoxDecoration(
                       color: _selectedItemIds.isEmpty
                           ? AppColors.outlineVariant
                           : AppColors.primary,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: AppRadii.smallBorder,
                     ),
                     child: Center(
                       child: Text(
@@ -1436,7 +1512,8 @@ class _ShoppingCheckItemState extends ConsumerState<_ShoppingCheckItem> {
             ),
           ),
           const SizedBox(width: 10),
-          Column(
+          Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               if (widget.isCompleted) ...[
                 IconButton(
@@ -1450,7 +1527,7 @@ class _ShoppingCheckItemState extends ConsumerState<_ShoppingCheckItem> {
                   constraints: const BoxConstraints(),
                   tooltip: widget.s.shoppingReceiveToInventory,
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(width: 10),
               ],
               IconButton(
                 onPressed: () => _showDeleteConfirm(context),

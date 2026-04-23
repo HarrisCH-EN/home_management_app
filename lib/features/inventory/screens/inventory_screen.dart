@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
+import 'package:home_management_app/core/theme/motion.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
@@ -54,22 +55,14 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // ── Fixed header (full width) ──
             Container(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.shadow.withValues(alpha: 0.04),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+                boxShadow: AppShadows.soft,
               ),
               child: Column(
                 children: [
-                  // Title row
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -88,7 +81,6 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  // Search bar
                   TextField(
                     onChanged: (value) =>
                         setState(() => _searchQuery = value),
@@ -109,7 +101,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                       filled: true,
                       fillColor: AppColors.surfaceContainerLow,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: AppRadii.smallBorder,
                         borderSide: BorderSide.none,
                       ),
                       contentPadding: const EdgeInsets.symmetric(
@@ -121,18 +113,15 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                 ],
               ),
             ),
-            // ── Sidebar + Content ──
             Expanded(
               child: Row(
                 children: [
-                  // Left sidebar
                   _CategorySidebar(
                     selectedParent: _selectedParent,
                     selectedSub: _selectedSub,
                     s: s,
                     onSelectParent: (key) => setState(() {
                       if (_selectedParent == key) {
-                        // Tap again to collapse
                         _selectedParent = null;
                         _selectedSub = null;
                       } else {
@@ -144,14 +133,32 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                       _selectedSub = key;
                     }),
                   ),
-                  // Divider
                   Container(
                     width: 1,
                     color: AppColors.outlineVariant.withValues(alpha: 0.3),
                   ),
-                  // Right content
                   Expanded(
-                    child: _buildItemList(itemsAsync, filtered, s),
+                    child: AnimatedSwitcher(
+                      duration: AppDurations.standard,
+                      reverseDuration: AppDurations.quick,
+                      switchInCurve: AppCurves.standard,
+                      switchOutCurve: AppCurves.accelerate,
+                      transitionBuilder: (child, animation) {
+                        final fade = CurvedAnimation(parent: animation, curve: AppCurves.standard);
+                        final slide = Tween<Offset>(
+                          begin: const Offset(0.02, 0),
+                          end: Offset.zero,
+                        ).animate(CurvedAnimation(parent: animation, curve: AppCurves.decelerate));
+                        return FadeTransition(
+                          opacity: fade,
+                          child: SlideTransition(position: slide, child: child),
+                        );
+                      },
+                      child: KeyedSubtree(
+                        key: ValueKey('${_selectedParent ?? 'all'}-${_selectedSub ?? 'all'}-$_searchQuery-${filtered.length}-${itemsAsync.isLoading}-${itemsAsync.hasError}'),
+                        child: _buildItemList(itemsAsync, filtered, s),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -165,9 +172,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
         child: FloatingActionButton(
           onPressed: () => context.push('${AppRoutes.addItem}?import=1'),
           backgroundColor: AppColors.primary,
-          elevation: 4,
+          elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: AppRadii.mediumBorder,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -231,82 +238,97 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           itemCount: filtered.length,
           itemBuilder: (context, index) {
             final item = filtered[index];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 24),
-              child: Slidable(
-                key: ValueKey(item.itemId),
-                endActionPane: ActionPane(
-                  motion: const ScrollMotion(),
-                  children: [
-                    SlidableAction(
-                      onPressed: (_) => _showEditDialog(context, item),
-                      backgroundColor: AppColors.secondaryFixed,
-                      foregroundColor: AppColors.onSecondaryFixedVariant,
-                      icon: Icons.edit,
-                      label: s.inventoryEdit,
-                      borderRadius: const BorderRadius.horizontal(
-                        left: Radius.circular(16),
-                      ),
-                    ),
-                    SlidableAction(
-                      onPressed: (_) => _confirmDelete(context, item),
-                      backgroundColor: AppColors.tertiary,
-                      foregroundColor: AppColors.onTertiary,
-                      icon: Icons.delete,
-                      label: s.inventoryDelete,
-                      borderRadius: const BorderRadius.horizontal(
-                        right: Radius.circular(16),
-                      ),
-                    ),
-                  ],
-                ),
-                child: ItemCard(
-                  item: item,
-                  onTap: () => context.push(
-                    AppRoutes.itemDetail
-                        .replaceAll(':itemId', item.itemId),
+            return TweenAnimationBuilder<double>(
+              key: ValueKey(item.itemId),
+              tween: Tween(begin: 0, end: 1),
+              duration: Duration(milliseconds: 180 + (index * 28).clamp(0, 140)),
+              curve: AppCurves.standard,
+              builder: (context, value, child) {
+                return Opacity(
+                  opacity: value,
+                  child: Transform.translate(
+                    offset: Offset((1 - value) * 10, 0),
+                    child: child,
                   ),
-                  onQuickConsume: item.quantity > 0 ? () async {
-                    final s = S(ref.read(l10nProvider));
-                    final result = await ref.read(itemsNotifierProvider.notifier)
-                        .consumeItem(item.itemId);
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).clearSnackBars();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('${item.name} -1 ${s.inventoryQuickConsume}'),
-                        backgroundColor: AppColors.secondary,
-                        behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        action: result != null ? SnackBarAction(
-                          label: s.commonUndo,
-                          textColor: Colors.white,
-                          onPressed: () {
-                            ref.read(itemsNotifierProvider.notifier)
-                                .undoConsume(item.itemId, 1);
-                          },
-                        ) : null,
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 24),
+                child: Slidable(
+                  key: ValueKey(item.itemId),
+                  endActionPane: ActionPane(
+                    motion: const ScrollMotion(),
+                    children: [
+                      SlidableAction(
+                        onPressed: (_) => _showEditDialog(context, item),
+                        backgroundColor: AppColors.secondaryFixed,
+                        foregroundColor: AppColors.onSecondaryFixedVariant,
+                        icon: Icons.edit,
+                        label: s.inventoryEdit,
+                        borderRadius: const BorderRadius.horizontal(
+                          left: Radius.circular(16),
+                        ),
                       ),
-                    );
-                  } : null,
-                  onQuickAdd: () async {
-                    final s = S(ref.read(l10nProvider));
-                    final addItem = item.copyWith(
-                      quantity: 1,
-                      updatedAt: DateTime.now(),
-                    );
-                    await ref.read(itemsNotifierProvider.notifier).addItem(addItem);
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).clearSnackBars();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('${item.name} +1 ${s.inventoryQuickAdd}'),
-                        backgroundColor: AppColors.secondary,
-                        behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      SlidableAction(
+                        onPressed: (_) => _confirmDelete(context, item),
+                        backgroundColor: AppColors.tertiary,
+                        foregroundColor: AppColors.onTertiary,
+                        icon: Icons.delete,
+                        label: s.inventoryDelete,
+                        borderRadius: const BorderRadius.horizontal(
+                          right: Radius.circular(16),
+                        ),
                       ),
-                    );
-                  },
+                    ],
+                  ),
+                  child: ItemCard(
+                    item: item,
+                    onTap: () => context.push(
+                      AppRoutes.itemDetail
+                          .replaceAll(':itemId', item.itemId),
+                    ),
+                    onQuickConsume: item.quantity > 0 ? () async {
+                      final s = S(ref.read(l10nProvider));
+                      final result = await ref.read(itemsNotifierProvider.notifier)
+                          .consumeItem(item.itemId);
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).clearSnackBars();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('${item.name} -1 ${s.inventoryQuickConsume}'),
+                          backgroundColor: AppColors.secondary,
+                          behavior: SnackBarBehavior.floating,
+                          shape: RoundedRectangleBorder(borderRadius: AppRadii.smallBorder),
+                          action: result != null ? SnackBarAction(
+                            label: s.commonUndo,
+                            textColor: Colors.white,
+                            onPressed: () {
+                              ref.read(itemsNotifierProvider.notifier)
+                                  .undoConsume(item.itemId, 1);
+                            },
+                          ) : null,
+                        ),
+                      );
+                    } : null,
+                    onQuickAdd: () async {
+                      final s = S(ref.read(l10nProvider));
+                      final addItem = item.copyWith(
+                        quantity: 1,
+                        updatedAt: DateTime.now(),
+                      );
+                      await ref.read(itemsNotifierProvider.notifier).addItem(addItem);
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).clearSnackBars();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('${item.name} +1 ${s.inventoryQuickAdd}'),
+                          backgroundColor: AppColors.secondary,
+                          behavior: SnackBarBehavior.floating,
+                          shape: RoundedRectangleBorder(borderRadius: AppRadii.smallBorder),
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
             );
@@ -374,13 +396,11 @@ class _CategorySidebar extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.only(top: 4, bottom: 100),
           children: [
-            // "全部"
             _ParentItem(
               label: s.inventoryAll,
               isSelected: selectedParent == null,
               onTap: () => onSelectParent(null),
             ),
-            // Parent categories with expandable children
             for (final group in categoryGroups) ...[
               _ParentItem(
                 label: s.category(group.key),
@@ -388,15 +408,25 @@ class _CategorySidebar extends StatelessWidget {
                 isExpanded: selectedParent == group.key,
                 onTap: () => onSelectParent(group.key),
               ),
-              // Expanded subcategories
-              if (selectedParent == group.key)
-                ...group.children.map((sub) => _SubItem(
-                      label: s.category(sub.key),
-                      isSelected: selectedSub == sub.key,
-                      onTap: () => onSelectSub(
-                        selectedSub == sub.key ? null : sub.key,
-                      ),
-                    )),
+              AnimatedSize(
+                duration: AppDurations.standard,
+                curve: AppCurves.standard,
+                alignment: Alignment.topCenter,
+                child: selectedParent == group.key
+                    ? Column(
+                        children: [
+                          for (final sub in group.children)
+                            _SubItem(
+                              label: s.category(sub.key),
+                              isSelected: selectedSub == sub.key,
+                              onTap: () => onSelectSub(
+                                selectedSub == sub.key ? null : sub.key,
+                              ),
+                            ),
+                        ],
+                      )
+                    : const SizedBox.shrink(),
+              ),
             ],
           ],
         ),
@@ -422,7 +452,9 @@ class _ParentItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: AppDurations.standard,
+        curve: AppCurves.standard,
         height: 52,
         decoration: BoxDecoration(
           border: Border(
@@ -435,25 +467,47 @@ class _ParentItem extends StatelessWidget {
               ? AppColors.surface.withValues(alpha: 0.6)
               : Colors.transparent,
         ),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: AppTextStyles.bodyFont,
-                fontFamilyFallback: AppTextStyles.bodyFontFallback,
-                fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color:
-                    isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
-                height: 1.3,
+        child: Row(
+          children: [
+            Expanded(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: AnimatedDefaultTextStyle(
+                    duration: AppDurations.standard,
+                    curve: AppCurves.standard,
+                    style: TextStyle(
+                      fontFamily: AppTextStyles.bodyFont,
+                      fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                      fontSize: 13,
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                      height: 1.3,
+                    ),
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
+            AnimatedRotation(
+              turns: isExpanded ? 0.5 : 0,
+              duration: AppDurations.standard,
+              curve: AppCurves.emphasized,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Icon(
+                  Icons.keyboard_arrow_down,
+                  size: 16,
+                  color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -475,18 +529,18 @@ class _SubItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: AppDurations.standard,
+        curve: AppCurves.standard,
         height: 40,
         color: isSelected
             ? AppColors.secondaryFixed.withValues(alpha: 0.5)
             : AppColors.surface.withValues(alpha: 0.3),
         padding: const EdgeInsets.symmetric(horizontal: 8),
         alignment: Alignment.center,
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+        child: AnimatedDefaultTextStyle(
+          duration: AppDurations.standard,
+          curve: AppCurves.standard,
           style: TextStyle(
             fontFamily: AppTextStyles.bodyFont,
             fontFamilyFallback: AppTextStyles.bodyFontFallback,
@@ -496,6 +550,12 @@ class _SubItem extends StatelessWidget {
                 ? AppColors.onSecondaryFixedVariant
                 : AppColors.onSurfaceVariant.withValues(alpha: 0.8),
             height: 1.2,
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ),

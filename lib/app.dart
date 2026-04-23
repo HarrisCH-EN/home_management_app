@@ -1,11 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/services/glm_vision_service.dart';
 import 'package:home_management_app/core/theme/app_theme.dart';
+import 'package:home_management_app/core/theme/motion.dart';
 import 'package:home_management_app/data/providers/auth_providers.dart';
 import 'package:home_management_app/data/providers/session_providers.dart';
 import 'package:home_management_app/features/add_item/screens/add_item_screen.dart';
@@ -176,12 +178,27 @@ class App extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
-    final s = S(ref.watch(l10nProvider));
+    final lang = ref.watch(l10nProvider);
+    final s = S(lang);
+    final locale = switch (lang) {
+      AppLang.zh => const Locale('zh', 'CN'),
+      AppLang.en => const Locale('en'),
+    };
 
     return MaterialApp.router(
       title: s.appTitle,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      locale: locale,
+      supportedLocales: const [
+        Locale('zh', 'CN'),
+        Locale('en'),
+      ],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       routerConfig: router,
     );
   }
@@ -231,8 +248,28 @@ class _MainShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final path = state.uri.path;
+
     return Scaffold(
-      body: child,
+      body: AnimatedSwitcher(
+        duration: AppDurations.standard,
+        reverseDuration: AppDurations.quick,
+        switchInCurve: AppCurves.standard,
+        switchOutCurve: AppCurves.accelerate,
+        transitionBuilder: (widget, animation) {
+          final fade = CurvedAnimation(parent: animation, curve: Curves.easeOut);
+          final slide = Tween<Offset>(
+            begin: const Offset(0, 0.03),
+            end: Offset.zero,
+          ).animate(CurvedAnimation(parent: animation, curve: AppCurves.decelerate));
+
+          return FadeTransition(
+            opacity: fade,
+            child: SlideTransition(position: slide, child: widget),
+          );
+        },
+        child: KeyedSubtree(key: ValueKey(path), child: child),
+      ),
       bottomNavigationBar: AppBottomNav(currentIndex: _currentIndex),
     );
   }
