@@ -13,7 +13,6 @@ import 'package:home_management_app/data/providers/session_providers.dart';
 import 'package:home_management_app/features/add_item/screens/add_item_screen.dart';
 import 'package:home_management_app/features/add_item/screens/batch_review_screen.dart';
 import 'package:home_management_app/features/auth/screens/login_screen.dart';
-import 'package:home_management_app/features/barcode_scan/screens/barcode_scan_screen.dart';
 import 'package:home_management_app/features/explore/screens/explore_screen.dart';
 import 'package:home_management_app/features/family/screens/family_screen.dart';
 import 'package:home_management_app/features/home/screens/home_screen.dart';
@@ -126,11 +125,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       path: AppRoutes.statistics,
       pageBuilder: (context, state) =>
           CupertinoPage(child: const SwipeBackWrapper(child: StatisticsScreen())),
-    ),
-    GoRoute(
-      path: '/barcode-scan',
-      pageBuilder: (context, state) =>
-          const CupertinoPage(child: BarcodeScanScreen()),
     ),
     GoRoute(
       path: AppRoutes.storagePresets,

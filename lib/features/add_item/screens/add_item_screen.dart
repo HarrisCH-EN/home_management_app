@@ -50,7 +50,6 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   Item? _loadedItem;
   bool _isLoadingItem = false;
   String? _pickedImagePath;
-  String? _barcode;
 
   bool get _isEditing => widget.item != null || widget.itemId != null;
   Item? get _editingItem => widget.item ?? _loadedItem;
@@ -380,20 +379,6 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
     super.dispose();
   }
 
-  Future<void> _scanBarcode() async {
-    final result = await context.push<Map<String, String>>('/barcode-scan');
-    if (result == null || !mounted) return;
-    setState(() {
-      _barcode = result['barcode'];
-      if (result['name']?.isNotEmpty == true) {
-        _nameController.text = result['name']!;
-      }
-      if (result['brand']?.isNotEmpty == true) {
-        _brandText = result['brand']!;
-      }
-    });
-  }
-
   String _brandText = '';
 
   Widget _buildAddModeHeader(S s) {
@@ -455,35 +440,6 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                       ),
                     ),
                   ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        GestureDetector(
-          onTap: _scanBarcode,
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.outlineVariant, width: 1),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.qr_code_scanner, size: 20, color: AppColors.primary),
-                const SizedBox(width: 8),
-                Text(
-                  _barcode != null ? _barcode! : s.addItemScanBarcode,
-                  style: TextStyle(
-                    fontFamily: AppTextStyles.headlineFont,
-                    fontFamilyFallback: AppTextStyles.headlineFontFallback,
-                    fontSize: 14,
-                    fontStyle: FontStyle.italic,
-                    color: AppColors.primary,
-                  ),
-                ),
               ],
             ),
           ),
@@ -683,7 +639,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
       notes: _notesController.text.trim().isEmpty
           ? null
           : _notesController.text.trim(),
-      barcode: _barcode ?? (_isEditing && editing != null ? editing.barcode : null),
+      barcode: _isEditing && editing != null ? editing.barcode : null,
       createdAt: _isEditing && editing != null ? editing.createdAt : now,
       updatedAt: now,
     );

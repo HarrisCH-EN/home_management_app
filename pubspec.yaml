@@ -27,7 +27,6 @@ dependencies:
   uuid: ^4.5.3
   google_fonts: ^6.2.1
   path_provider: ^2.1.5
-  mobile_scanner: ^6.0.2
   flutter_local_notifications: ^18.0.1
   timezone: ^0.10.0
   crypto: ^3.0.6

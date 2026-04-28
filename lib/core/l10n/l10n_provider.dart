@@ -170,14 +170,6 @@ class S {
   String get editImageCropUnavailable => isZh ? '当前图片暂不支持裁切，请先从相册更换' : 'Cropping is unavailable for this image. Replace it from the gallery first.';
   String get detailImagePreviewHint => isZh ? '点击查看大图' : 'Tap to view larger';
   String get detailImagePreviewClose => isZh ? '关闭' : 'Close';
-  String get addItemScanBarcode => isZh ? '扫条码' : 'Scan Barcode';
-  String get barcodeScanTitle => isZh ? '扫描条码' : 'Scan Barcode';
-  String get barcodeScanHint => isZh ? '将条码对准框内' : 'Align barcode within frame';
-  String get barcodeLookingUp => isZh ? '正在查询商品信息...' : 'Looking up product...';
-  String get barcodeNotFound => isZh ? '未找到商品信息，请手动填写' : 'Product not found, please fill in manually';
-  String get barcodeFoundInInventory => isZh ? '库存中已有此商品' : 'Item already in inventory';
-  String barcodeAddQuantity(String name) => isZh ? '为"$name"补货？' : 'Restock "$name"?';
-  String get barcodeRestockDone => isZh ? '补货成功' : 'Restocked';
   String get batchReviewLoading => isZh ? 'AI 识别中...' : 'AI is recognizing...';
   String batchReviewTitle(int count) =>
       isZh ? '识别结果（$count 件物品）' : 'Recognition Results ($count items)';

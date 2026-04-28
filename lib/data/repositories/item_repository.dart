@@ -57,14 +57,6 @@ class ItemRepository {
     return null;
   }
 
-  Item? findByBarcode(String barcode) {
-    if (barcode.isEmpty) return null;
-    for (final item in _box.values) {
-      if (item.barcode == barcode) return item;
-    }
-    return null;
-  }
-
   String _normalizeName(String value) {
     return value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
   }
