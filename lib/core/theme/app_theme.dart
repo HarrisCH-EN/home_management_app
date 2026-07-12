@@ -156,4 +156,111 @@ class AppTheme {
       ),
     );
   }
+
+  static ThemeData get darkTheme {
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      colorScheme: ColorScheme.dark(
+        primary: AppColors.inversePrimary,
+        onPrimary: AppColors.primary,
+        primaryContainer: AppColors.primary,
+        onPrimaryContainer: AppColors.primaryFixed,
+        secondary: AppColors.secondaryFixedDim,
+        onSecondary: AppColors.onSecondaryFixed,
+        secondaryContainer: AppColors.onSecondaryContainer,
+        onSecondaryContainer: AppColors.secondaryFixed,
+        tertiary: AppColors.tertiaryFixedDim,
+        onTertiary: AppColors.onTertiaryFixed,
+        tertiaryContainer: AppColors.onTertiaryContainer,
+        onTertiaryContainer: AppColors.tertiaryFixed,
+        error: const Color(0xFFFFB4AB),
+        onError: const Color(0xFF690005),
+        errorContainer: const Color(0xFF93000A),
+        onErrorContainer: const Color(0xFFFFDAD6),
+        surface: AppColors.inverseSurface,
+        onSurface: AppColors.inverseOnSurface,
+        surfaceContainerLowest: const Color(0xFF1C1C17),
+        surfaceContainerLow: const Color(0xFF24241F),
+        surfaceContainer: const Color(0xFF2E2E28),
+        surfaceContainerHigh: const Color(0xFF393833),
+        surfaceContainerHighest: const Color(0xFF44433E),
+        onSurfaceVariant: AppColors.inverseOnSurface.withValues(alpha: 0.7),
+        outline: AppColors.inverseOnSurface.withValues(alpha: 0.3),
+        outlineVariant: AppColors.inverseOnSurface.withValues(alpha: 0.15),
+        shadow: Colors.black,
+        scrim: Colors.black,
+        inverseSurface: AppColors.surface,
+        onInverseSurface: AppColors.onSurface,
+        inversePrimary: AppColors.primary,
+        surfaceTint: AppColors.inversePrimary,
+      ),
+      scaffoldBackgroundColor: AppColors.inverseSurface,
+      fontFamily: AppTextStyles.bodyFont,
+      appBarTheme: AppBarTheme(
+        backgroundColor: AppColors.inverseSurface,
+        foregroundColor: AppColors.inverseOnSurface,
+        elevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          fontFamily: AppTextStyles.headlineFont,
+          fontSize: 22,
+          fontWeight: FontWeight.w500,
+          fontStyle: FontStyle.italic,
+          color: AppColors.inverseOnSurface,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: const Color(0xFF24241F),
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: AppRadii.mediumBorder),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: const Color(0xFF44433E),
+        border: OutlineInputBorder(
+          borderRadius: AppRadii.smallBorder,
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: AppRadii.smallBorder,
+          borderSide: BorderSide(color: AppColors.inversePrimary, width: 2),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.inversePrimary,
+          foregroundColor: AppColors.primary,
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          shape: RoundedRectangleBorder(borderRadius: AppRadii.smallBorder),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: AppColors.inversePrimary,
+        foregroundColor: AppColors.primary,
+        elevation: 0,
+        highlightElevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: AppRadii.mediumBorder),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: const Color(0xFF24241F),
+        modalBackgroundColor: const Color(0xFF24241F),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: AppRadii.topSheetBorder),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: const Color(0xFF24241F),
+        shape: RoundedRectangleBorder(borderRadius: AppRadii.extraLargeBorder),
+      ),
+      dividerTheme: DividerThemeData(
+        color: AppColors.inverseOnSurface.withValues(alpha: 0.15),
+        thickness: 1,
+        space: 1,
+      ),
+    );
+  }
 }

@@ -6,10 +6,10 @@ import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/services/glm_vision_service.dart';
-import 'package:home_management_app/core/services/image_crop_service.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
+import 'package:home_management_app/features/add_item/providers/add_item_dependency_providers.dart';
 import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/data/providers/session_providers.dart';
@@ -51,10 +51,9 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
       _error = null;
     });
     try {
-      final results = await GlmVisionService.recognizeMultiple(
-        widget.imagePath,
-        mode: widget.scanMode,
-      );
+      final results = await ref
+          .read(addItemVisionServiceProvider)
+          .recognizeMultiple(widget.imagePath, mode: widget.scanMode);
       if (!mounted) return;
       final importPreferencesRepository = ref.read(
         importPreferencesRepositoryProvider,
@@ -68,13 +67,15 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
               final r = results[index];
               final category =
                   r.category ??
-                  (categoryGroups.isNotEmpty && categoryGroups.first.children.isNotEmpty
+                  (categoryGroups.isNotEmpty &&
+                          categoryGroups.first.children.isNotEmpty
                       ? categoryGroups.first.children.first.key
                       : 'Food_Staple');
-              final location = importPreferencesRepository.resolvePreferredLocation(
-                itemName: r.name,
-                category: category,
-              );
+              final location = importPreferencesRepository
+                  .resolvePreferredLocation(
+                    itemName: r.name,
+                    category: category,
+                  );
               return _EditableItem.fromRecognized(
                 r,
                 imagePath: previews[index].path,
@@ -98,9 +99,11 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
   Future<List<({String? path, bool needsManualCrop})>> _buildPreviewImagePaths(
     List<RecognizedItem> results,
   ) async {
-    if (widget.scanMode == ScanMode.receipt || widget.scanMode == ScanMode.label) {
+    if (widget.scanMode == ScanMode.receipt ||
+        widget.scanMode == ScanMode.label) {
       return [
-        for (final _ in results) (path: widget.imagePath, needsManualCrop: false),
+        for (final _ in results)
+          (path: widget.imagePath, needsManualCrop: false),
       ];
     }
 
@@ -117,12 +120,14 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
             needsManualCrop: widget.scanMode == ScanMode.order,
           );
         }
-        final croppedImagePath = await ImageCropService.cropAndPersist(
-          sourceImagePath: widget.imagePath,
-          cropBox: item.cropBox!,
-          mode: widget.scanMode,
-          siblingCropBoxes: siblingCropBoxes,
-        );
+        final croppedImagePath = await ref
+            .read(addItemCropServiceProvider)
+            .cropAndPersist(
+              sourceImagePath: widget.imagePath,
+              cropBox: item.cropBox!,
+              mode: widget.scanMode,
+              siblingCropBoxes: siblingCropBoxes,
+            );
         if (croppedImagePath != null) {
           return (path: croppedImagePath, needsManualCrop: false);
         }
@@ -139,10 +144,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
   void _applyBulkLocation(String location) {
     setState(() {
       _bulkLocation = location;
-      _items = [
-        for (final item in _items)
-          item.copyWith(location: location),
-      ];
+      _items = [for (final item in _items) item.copyWith(location: location)];
     });
   }
 
@@ -164,7 +166,9 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
           content: Text(s.batchReviewResolvePending),
           backgroundColor: AppColors.tertiary,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       );
       return;
@@ -207,7 +211,9 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
       await ref
           .read(importPreferencesRepositoryProvider)
           .savePreferences(
-            location: _bulkLocation ?? (_items.isNotEmpty ? _items.first.location : null),
+            location:
+                _bulkLocation ??
+                (_items.isNotEmpty ? _items.first.location : null),
             unit: _bulkUnit ?? (_items.isNotEmpty ? _items.first.unit : null),
           );
 
@@ -217,7 +223,9 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
           content: Text(s.batchReviewSaved(_items.length)),
           backgroundColor: AppColors.secondary,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       );
       if (continueImport) {
@@ -232,7 +240,9 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
           content: Text(s.commonError),
           backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       );
     } finally {
@@ -244,47 +254,73 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
 
   Future<void> _showImportPicker() async {
     final s = S(ref.read(l10nProvider));
-    final choice = await showModalBottomSheet<({ScanMode mode, ImageSource source})>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.camera_alt, color: AppColors.primary),
-              title: Text(s.addItemImportObjectTitle),
-              subtitle: Text(s.addItemImportObjectHint),
-              onTap: () => Navigator.pop(ctx, (mode: ScanMode.object, source: ImageSource.camera)),
+    final choice =
+        await showModalBottomSheet<({ScanMode mode, ImageSource source})>(
+          context: context,
+          builder: (ctx) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(
+                    Icons.camera_alt,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(s.addItemImportObjectTitle),
+                  subtitle: Text(s.addItemImportObjectHint),
+                  onTap: () => Navigator.pop(ctx, (
+                    mode: ScanMode.object,
+                    source: ImageSource.camera,
+                  )),
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.photo_library,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(s.addItemImportGalleryTitle),
+                  subtitle: Text(s.addItemImportGalleryHint),
+                  onTap: () => Navigator.pop(ctx, (
+                    mode: ScanMode.object,
+                    source: ImageSource.gallery,
+                  )),
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.receipt_long,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(s.addItemImportOrderTitle),
+                  subtitle: Text(s.addItemImportOrderHint),
+                  onTap: () => Navigator.pop(ctx, (
+                    mode: ScanMode.order,
+                    source: ImageSource.gallery,
+                  )),
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.shopping_cart,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(s.addItemImportReceiptTitle),
+                  subtitle: Text(s.addItemImportReceiptHint),
+                  onTap: () => Navigator.pop(ctx, (
+                    mode: ScanMode.receipt,
+                    source: ImageSource.camera,
+                  )),
+                ),
+              ],
             ),
-            ListTile(
-              leading: const Icon(Icons.photo_library, color: AppColors.primary),
-              title: Text(s.addItemImportGalleryTitle),
-              subtitle: Text(s.addItemImportGalleryHint),
-              onTap: () => Navigator.pop(ctx, (mode: ScanMode.object, source: ImageSource.gallery)),
-            ),
-            ListTile(
-              leading: const Icon(Icons.receipt_long, color: AppColors.primary),
-              title: Text(s.addItemImportOrderTitle),
-              subtitle: Text(s.addItemImportOrderHint),
-              onTap: () => Navigator.pop(ctx, (mode: ScanMode.order, source: ImageSource.gallery)),
-            ),
-            ListTile(
-              leading: const Icon(Icons.shopping_cart, color: AppColors.primary),
-              title: Text(s.addItemImportReceiptTitle),
-              subtitle: Text(s.addItemImportReceiptHint),
-              onTap: () => Navigator.pop(ctx, (mode: ScanMode.receipt, source: ImageSource.camera)),
-            ),
-          ],
-        ),
-      ),
-    );
+          ),
+        );
     if (choice == null || !mounted) return;
 
-    final picker = ImagePicker();
-    final picked = await picker.pickImage(
-      source: choice.source,
-      maxWidth: choice.mode == ScanMode.order ? null : 800,
-    );
+    final picked = await ref
+        .read(addItemImagePickerServiceProvider)
+        .pickImage(
+          source: choice.source,
+          maxWidth: choice.mode == ScanMode.order ? null : 800,
+        );
     if (picked == null || !mounted) return;
 
     context.go(AppRoutes.inventory);
@@ -316,7 +352,9 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
     return GestureDetector(
       onTap: () => _handleManualCrop(index),
       child: Tooltip(
-        message: item.needsManualCrop ? s.batchReviewNeedsCrop : s.batchReviewEditCrop,
+        message: item.needsManualCrop
+            ? s.batchReviewNeedsCrop
+            : s.batchReviewEditCrop,
         child: Stack(
           clipBehavior: Clip.none,
           children: [
@@ -327,7 +365,10 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                 color: AppColors.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(10),
                 border: item.needsManualCrop
-                    ? Border.all(color: AppColors.tertiary.withValues(alpha: 0.7), width: 1.5)
+                    ? Border.all(
+                        color: AppColors.tertiary.withValues(alpha: 0.7),
+                        width: 1.5,
+                      )
                     : null,
               ),
               clipBehavior: Clip.antiAlias,
@@ -339,7 +380,9 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
               child: Container(
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
-                  color: item.needsManualCrop ? AppColors.tertiary : AppColors.primary,
+                  color: item.needsManualCrop
+                      ? AppColors.tertiary
+                      : AppColors.primary,
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.surface, width: 1.5),
                 ),
@@ -360,16 +403,15 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
     final s = S(ref.read(l10nProvider));
     final item = _items[index];
     final sourcePath = item.originalImagePath ?? widget.imagePath;
-    final newPath = await ImageCropService.cropWithUI(
-      sourceImagePath: sourcePath,
-      toolbarTitle: s.batchReviewCropTitle,
-    );
+    final newPath = await ref
+        .read(addItemCropServiceProvider)
+        .cropWithUI(
+          sourceImagePath: sourcePath,
+          toolbarTitle: s.batchReviewCropTitle,
+        );
     if (newPath == null || !mounted) return;
     setState(() {
-      _items[index] = item.copyWith(
-        imagePath: newPath,
-        needsManualCrop: false,
-      );
+      _items[index] = item.copyWith(imagePath: newPath, needsManualCrop: false);
     });
   }
 
@@ -667,7 +709,9 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                   ),
                   Expanded(
                     child: Text(
-                      _isLoading ? s.batchReviewLoading : s.batchReviewTitle(_items.length),
+                      _isLoading
+                          ? s.batchReviewLoading
+                          : s.batchReviewTitle(_items.length),
                       style: TextStyle(
                         fontFamily: AppTextStyles.headlineFont,
                         fontFamilyFallback: AppTextStyles.headlineFontFallback,
@@ -695,25 +739,30 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                           _error is ApiNotConfiguredException
                               ? Icons.key_off
                               : _error is VisionNetworkException
-                                  ? Icons.wifi_off
-                                  : Icons.search_off,
+                              ? Icons.wifi_off
+                              : Icons.search_off,
                           size: 64,
-                          color: AppColors.onSurfaceVariant.withValues(alpha: 0.3),
+                          color: AppColors.onSurfaceVariant.withValues(
+                            alpha: 0.3,
+                          ),
                         ),
                         const SizedBox(height: 16),
                         Text(
                           _error is ApiNotConfiguredException
                               ? s.batchReviewApiNotConfigured
                               : _error is VisionNetworkException
-                                  ? s.batchReviewNetworkError
-                                  : s.batchReviewEmpty,
+                              ? s.batchReviewNetworkError
+                              : s.batchReviewEmpty,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontFamily: AppTextStyles.headlineFont,
-                            fontFamilyFallback: AppTextStyles.headlineFontFallback,
+                            fontFamilyFallback:
+                                AppTextStyles.headlineFontFallback,
                             fontSize: 16,
                             fontStyle: FontStyle.italic,
-                            color: AppColors.onSurfaceVariant.withValues(alpha: 0.6),
+                            color: AppColors.onSurfaceVariant.withValues(
+                              alpha: 0.6,
+                            ),
                           ),
                         ),
                         if (_error is! ApiNotConfiguredException) ...[
@@ -723,9 +772,12 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontFamily: AppTextStyles.bodyFont,
-                              fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                              fontFamilyFallback:
+                                  AppTextStyles.bodyFontFallback,
                               fontSize: 13,
-                              color: AppColors.onSurfaceVariant.withValues(alpha: 0.4),
+                              color: AppColors.onSurfaceVariant.withValues(
+                                alpha: 0.4,
+                              ),
                             ),
                           ),
                         ],
@@ -834,8 +886,12 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
                                   color: item.isReady
-                                      ? AppColors.outlineVariant.withValues(alpha: 0.3)
-                                      : AppColors.tertiary.withValues(alpha: 0.5),
+                                      ? AppColors.outlineVariant.withValues(
+                                          alpha: 0.3,
+                                        )
+                                      : AppColors.tertiary.withValues(
+                                          alpha: 0.5,
+                                        ),
                                 ),
                               ),
                               child: Column(
@@ -847,14 +903,17 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                                       const SizedBox(width: 12),
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Text(
                                               item.name,
                                               style: TextStyle(
-                                                fontFamily: AppTextStyles.headlineFont,
+                                                fontFamily:
+                                                    AppTextStyles.headlineFont,
                                                 fontFamilyFallback:
-                                                    AppTextStyles.headlineFontFallback,
+                                                    AppTextStyles
+                                                        .headlineFontFallback,
                                                 fontSize: 16,
                                                 fontWeight: FontWeight.w600,
                                                 color: AppColors.primary,
@@ -864,11 +923,14 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                                             Text(
                                               '${s.category(item.category)}  ·  ${item.quantity} ${s.unit(item.unit)}${item.price != null ? '  ·  ¥${item.price!.toStringAsFixed(2)}' : ''}',
                                               style: TextStyle(
-                                                fontFamily: AppTextStyles.bodyFont,
+                                                fontFamily:
+                                                    AppTextStyles.bodyFont,
                                                 fontFamilyFallback:
-                                                    AppTextStyles.bodyFontFallback,
+                                                    AppTextStyles
+                                                        .bodyFontFallback,
                                                 fontSize: 12,
-                                                color: AppColors.onSurfaceVariant,
+                                                color:
+                                                    AppColors.onSurfaceVariant,
                                               ),
                                             ),
                                             if (!item.isReady) ...[
@@ -876,9 +938,11 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                                               Text(
                                                 item.reviewMessage(s),
                                                 style: TextStyle(
-                                                  fontFamily: AppTextStyles.bodyFont,
+                                                  fontFamily:
+                                                      AppTextStyles.bodyFont,
                                                   fontFamilyFallback:
-                                                      AppTextStyles.bodyFontFallback,
+                                                      AppTextStyles
+                                                          .bodyFontFallback,
                                                   fontSize: 11,
                                                   color: AppColors.tertiary,
                                                 ),
@@ -888,7 +952,9 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                                         ),
                                       ),
                                       IconButton(
-                                        onPressed: () => setState(() => _items.removeAt(index)),
+                                        onPressed: () => setState(
+                                          () => _items.removeAt(index),
+                                        ),
                                         icon: const Icon(
                                           Icons.close,
                                           size: 18,
@@ -967,6 +1033,7 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
                     ),
                     const SizedBox(height: 12),
                     GestureDetector(
+                      key: const Key('batch_review_save_inventory_button'),
                       onTap: _isSaving
                           ? null
                           : () => _saveAll(continueImport: false),

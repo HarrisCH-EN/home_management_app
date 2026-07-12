@@ -326,12 +326,7 @@ class StatisticsScreen extends ConsumerWidget {
                       const SizedBox(height: 12),
                       GestureDetector(
                         onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(s.detailComingSoonMsg),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
+                          context.go(AppRoutes.inventory);
                         },
                         child: Container(
                           width: double.infinity,
@@ -442,10 +437,14 @@ class StatisticsScreen extends ConsumerWidget {
                       const SizedBox(height: 12),
                       GestureDetector(
                         onTap: () {
+                          final stats = statistics.valueOrNull;
+                          if (stats == null) return;
+                          final message = _buildRecommendationAction(stats, s);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text(s.detailComingSoonMsg),
+                              content: Text(message),
                               behavior: SnackBarBehavior.floating,
+                              duration: const Duration(seconds: 4),
                             ),
                           );
                         },
@@ -858,4 +857,25 @@ String _recommendationText(InventoryStatistics statistics, S s) {
     return '本月 $label 类目更值得重点检查；优先减少重复囤积，并及时处理临期与过期物品，可进一步降低损耗。';
   }
   return 'This month, the $label category needs the most attention. Reduce duplicate stock and handle soon-to-expire items earlier to cut waste.';
+}
+
+String _buildRecommendationAction(InventoryStatistics stats, S s) {
+  if (stats.expiredItems > 0) {
+    return s.isZh
+        ? '有 ${stats.expiredItems} 件物品已过期，建议立即清理以释放空间。'
+        : '${stats.expiredItems} item(s) expired. Consider cleaning up to free space.';
+  }
+  if (stats.expiringSoonItems > 0) {
+    return s.isZh
+        ? '有 ${stats.expiringSoonItems} 件物品即将过期，建议优先使用。'
+        : '${stats.expiringSoonItems} item(s) expiring soon. Use them first.';
+  }
+  if (stats.lowStockItems > 0) {
+    return s.isZh
+        ? '有 ${stats.lowStockItems} 件物品库存不足，可加入购物清单补充。'
+        : '${stats.lowStockItems} item(s) running low. Add them to your shopping list.';
+  }
+  return s.isZh
+      ? '库存状况良好，继续保持合理的采购习惯！'
+      : 'Stock levels look healthy. Keep up the good habits!';
 }

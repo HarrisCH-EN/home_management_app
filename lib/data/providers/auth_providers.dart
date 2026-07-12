@@ -75,6 +75,27 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthSession?>> {
     }
   }
 
+
+  Future<bool> registerLocally({
+    required String phone,
+    required String username,
+    required String password,
+  }) async {
+    state = const AsyncValue.loading();
+    try {
+      final session = await _repository.registerLocally(
+        phone: phone,
+        username: username,
+        password: password,
+      );
+      state = AsyncValue.data(session);
+      return true;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return false;
+    }
+  }
+
   Future<bool> loginWithPassword({
     required String login,
     required String password,

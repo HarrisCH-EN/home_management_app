@@ -6,7 +6,7 @@ import 'package:home_management_app/data/repositories/auth_repository.dart';
 import 'package:home_management_app/data/repositories/family_repository.dart';
 
 final familyRepositoryProvider = Provider<FamilyRepository>((ref) {
-  throw UnimplementedError('Must be overridden in main()');
+  throw UnimplementedError('Must be overridden when family features are re-enabled');
 });
 
 class SessionMember {
@@ -30,20 +30,26 @@ final currentUserProvider = Provider<User?>((ref) {
   return ref.watch(currentAuthSessionProvider)?.user;
 });
 
+final currentUserProfileProvider = Provider<User?>((ref) {
+  return ref.watch(currentUserProvider);
+});
+
 final currentFamilyProvider = Provider<app_family.Family?>((ref) {
-  final repo = ref.watch(familyRepositoryProvider);
-  return repo.getFamily();
+  return null;
 });
 
 final familyMembersProvider = Provider<List<SessionMember>>((ref) {
-  final repo = ref.watch(familyRepositoryProvider);
-  return repo.getMembers().map((member) {
-    return SessionMember(
-      userId: member['user_id'] as String,
-      name: member['name'] as String,
-      role: member['role'] as String,
-    );
-  }).toList();
+  final user = ref.watch(currentUserProfileProvider);
+  if (user == null || user.userId.isEmpty) {
+    return const <SessionMember>[];
+  }
+  return <SessionMember>[
+    SessionMember(
+      userId: user.userId,
+      name: user.displayName,
+      role: user.role.isNotEmpty ? user.role : 'owner',
+    ),
+  ];
 });
 
 final memberNameByIdProvider = Provider<Map<String, String>>((ref) {
@@ -52,16 +58,11 @@ final memberNameByIdProvider = Provider<Map<String, String>>((ref) {
 });
 
 final currentUserIdProvider = Provider<String>((ref) {
-  final user = ref.watch(currentUserProvider);
+  final user = ref.watch(currentUserProfileProvider);
   if (user != null && user.userId.isNotEmpty) {
     return user.userId;
   }
-  final repo = ref.watch(familyRepositoryProvider);
-  return repo.currentUserId;
-});
-
-final currentUserProfileProvider = Provider<User?>((ref) {
-  return ref.watch(currentUserProvider);
+  return 'local_user';
 });
 
 final currentUserNameProvider = Provider<String>((ref) {
@@ -69,9 +70,7 @@ final currentUserNameProvider = Provider<String>((ref) {
   if (user != null && user.displayName.isNotEmpty) {
     return user.displayName;
   }
-  final currentUserId = ref.watch(currentUserIdProvider);
-  final memberNames = ref.watch(memberNameByIdProvider);
-  return memberNames[currentUserId] ?? 'User';
+  return 'User';
 });
 
 final currentUserPhoneProvider = Provider<String?>((ref) {
@@ -91,9 +90,5 @@ final currentUserNeedsProfileSetupProvider = Provider<bool>((ref) {
 
 final currentFamilyIdProvider = Provider<String>((ref) {
   final user = ref.watch(currentUserProfileProvider);
-  if (user != null && user.familyId.isNotEmpty) {
-    return user.familyId;
-  }
-  final family = ref.watch(currentFamilyProvider);
-  return family?.familyId ?? '';
+  return user?.familyId ?? '';
 });

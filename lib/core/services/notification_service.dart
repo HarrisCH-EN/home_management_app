@@ -46,6 +46,10 @@ class NotificationService {
   NotificationSettings _settings = const NotificationSettings();
   NotificationSettings get settings => _settings;
 
+  /// Callback invoked when the user taps a notification.
+  /// Set this from app.dart after the router is created.
+  void Function(String itemId)? onTapCallback;
+
   Future<void> initialize() async {
     tz.initializeTimeZones();
 
@@ -69,8 +73,13 @@ class NotificationService {
   }
 
   void _onNotificationTapped(NotificationResponse response) {
-    // The payload contains the itemId for deeplink navigation.
-    // Actual navigation is handled at the app level via a callback.
+    handleNotificationPayload(response.payload);
+  }
+
+  void handleNotificationPayload(String? itemId) {
+    if (itemId != null && itemId.isNotEmpty) {
+      onTapCallback?.call(itemId);
+    }
   }
 
   Future<void> _loadSettings() async {

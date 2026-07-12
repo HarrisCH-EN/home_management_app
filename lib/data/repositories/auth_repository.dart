@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:home_management_app/data/models/user.dart';
@@ -169,6 +170,63 @@ class AuthRepository {
     );
     await _persistSession(session);
     await _prefs.setString(_currentAuthStageKey, 'profile_setup_required');
+    return session;
+  }
+
+  Future<AuthSession> registerLocally({
+    required String phone,
+    required String username,
+    required String password,
+  }) async {
+    final normalizedPhone = _normalizePhone(phone);
+    final cleanUsername = username.trim();
+    final cleanPassword = password.trim();
+
+    if (normalizedPhone.isEmpty) {
+      throw const FormatException('请输入手机号');
+    }
+    if (cleanUsername.isEmpty) {
+      throw const FormatException('请输入用户名');
+    }
+    if (cleanPassword.length < 4) {
+      throw const FormatException('密码至少 4 位');
+    }
+    if (_loadPhoneUser(normalizedPhone) != null) {
+      throw const FormatException('该手机号已注册');
+    }
+    if (_findUserByUsername(cleanUsername) != null) {
+      throw const FormatException('该用户名已被使用');
+    }
+
+    final now = DateTime.now();
+    final user = User(
+      userId: 'local_${normalizedPhone}_$cleanUsername',
+      phone: normalizedPhone,
+      name: cleanUsername,
+      username: cleanUsername,
+      familyId: '',
+      role: 'owner',
+      createdAt: now,
+      authProvider: 'phone',
+      passwordHash: _hashPassword(cleanPassword),
+      profileCompleted: true,
+      phoneVerifiedAt: now,
+      lastLoginAt: now,
+      lastSyncedAt: now,
+    );
+
+    await _savePhoneUser(user);
+    final session = AuthSession(
+      token: _buildLocalToken('password', user.userId),
+      refreshToken: _buildLocalRefreshToken(
+        'password',
+        user.userId,
+        now.toIso8601String(),
+      ),
+      user: user,
+    );
+    await _persistSession(session);
+    await _prefs.setString(_currentAuthStageKey, 'authenticated');
     return session;
   }
 
@@ -366,6 +424,13 @@ class AuthRepository {
       return byPhone;
     }
 
+    return _findUserByUsername(normalizedLogin);
+  }
+
+  User? _findUserByUsername(String username) {
+    final normalizedUsername = username.trim().toLowerCase();
+    if (normalizedUsername.isEmpty) return null;
+
     final raw = _prefs.getString(_phoneUsersKey);
     if (raw == null) return null;
     try {
@@ -374,7 +439,7 @@ class AuthRepository {
       for (final value in decoded.values) {
         if (value is! Map<String, dynamic>) continue;
         final user = User.fromJson(value);
-        if (user.username.toLowerCase() == normalizedLogin.toLowerCase()) {
+        if (user.username.trim().toLowerCase() == normalizedUsername) {
           return _normalizeUser(user);
         }
       }
@@ -461,10 +526,9 @@ class AuthRepository {
   }
 
   String _generateVerificationCode(String seed) {
-    final base = _digitsOnly(seed).ifEmpty(DateTime.now().millisecondsSinceEpoch.toString());
-    final hash = md5.convert(utf8.encode(base)).toString();
-    final digits = hash.replaceAll(RegExp(r'[^0-9]'), '');
-    return digits.padRight(6, '8').substring(0, 6);
+    final random = Random.secure();
+    final code = random.nextInt(900000) + 100000; // 100000-999999
+    return code.toString();
   }
 
   String _hashPassword(String password) {

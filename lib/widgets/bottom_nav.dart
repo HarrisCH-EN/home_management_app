@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
-import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/motion.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 
@@ -16,24 +15,28 @@ class AppBottomNav extends ConsumerWidget {
     switch (index) {
       case 0:
         context.go(AppRoutes.home);
+        return;
       case 1:
         context.go(AppRoutes.inventory);
+        return;
       case 2:
-        context.go(AppRoutes.explore);
-      case 3:
         context.go(AppRoutes.shopping);
-      case 4:
+        return;
+      case 3:
         context.go(AppRoutes.profile);
+        return;
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S(ref.watch(l10nProvider));
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow.withValues(alpha: 0.9),
+        color: colorScheme.surfaceContainerLow.withValues(alpha: 0.9),
         borderRadius: AppRadii.extraLargeBorder,
         boxShadow: AppShadows.floating,
       ),
@@ -47,6 +50,7 @@ class AppBottomNav extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _NavItem(
+                  tapKey: const Key('bottom_nav_home'),
                   icon: Icons.home_outlined,
                   activeIcon: Icons.home,
                   label: s.navHome,
@@ -54,6 +58,7 @@ class AppBottomNav extends ConsumerWidget {
                   onTap: () => _onTap(context, 0),
                 ),
                 _NavItem(
+                  tapKey: const Key('bottom_nav_inventory'),
                   icon: Icons.inventory_2_outlined,
                   activeIcon: Icons.inventory_2,
                   label: s.navInventory,
@@ -61,25 +66,20 @@ class AppBottomNav extends ConsumerWidget {
                   onTap: () => _onTap(context, 1),
                 ),
                 _NavItem(
-                  icon: Icons.explore_outlined,
-                  activeIcon: Icons.explore,
-                  label: s.navExplore,
+                  tapKey: const Key('bottom_nav_shopping'),
+                  icon: Icons.shopping_basket_outlined,
+                  activeIcon: Icons.shopping_basket,
+                  label: s.navShopping,
                   isSelected: currentIndex == 2,
                   onTap: () => _onTap(context, 2),
                 ),
                 _NavItem(
-                  icon: Icons.shopping_basket_outlined,
-                  activeIcon: Icons.shopping_basket,
-                  label: s.navShopping,
-                  isSelected: currentIndex == 3,
-                  onTap: () => _onTap(context, 3),
-                ),
-                _NavItem(
+                  tapKey: const Key('bottom_nav_profile'),
                   icon: Icons.person_outline,
                   activeIcon: Icons.person,
                   label: s.navProfile,
-                  isSelected: currentIndex == 4,
-                  onTap: () => _onTap(context, 4),
+                  isSelected: currentIndex == 3,
+                  onTap: () => _onTap(context, 3),
                 ),
               ],
             ),
@@ -96,8 +96,10 @@ class _NavItem extends StatefulWidget {
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
+  final Key? tapKey;
 
   const _NavItem({
+    this.tapKey,
     required this.icon,
     required this.activeIcon,
     required this.label,
@@ -121,16 +123,20 @@ class _NavItemState extends State<_NavItem> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final isSelected = widget.isSelected;
-    final foregroundColor = isSelected ? AppColors.onPrimary : AppColors.onSurfaceVariant;
+    final foregroundColor = isSelected
+        ? colorScheme.onPrimary
+        : colorScheme.onSurfaceVariant;
     final backgroundColor = isSelected
-        ? AppColors.primary.withValues(alpha: _pressed ? 0.92 : 1)
-        : AppColors.primary.withValues(alpha: _pressed ? 0.08 : 0);
+        ? colorScheme.primary.withValues(alpha: _pressed ? 0.92 : 1)
+        : colorScheme.primary.withValues(alpha: _pressed ? 0.08 : 0);
     final scale = _pressed ? 0.96 : 1.0;
     final iconOffsetY = isSelected ? (_pressed ? -1.0 : -2.0) : 0.0;
 
     return Flexible(
       child: GestureDetector(
+        key: widget.tapKey,
         onTap: widget.onTap,
         onTapDown: (_) => _setPressed(true),
         onTapUp: (_) => _setPressed(false),

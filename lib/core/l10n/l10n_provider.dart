@@ -305,14 +305,20 @@ class S {
 
   String exploreCategoryTitle(String key) {
     switch (key) {
-      case 'Culinary':
-        return isZh ? '美食' : 'Culinary';
-      case 'Wardrobe':
-        return isZh ? '衣橱' : 'Wardrobe';
+      case 'Food':
+        return isZh ? '食品' : 'Food';
+      case 'Drinks':
+        return isZh ? '饮品' : 'Drinks';
       case 'Medicine':
         return isZh ? '药品' : 'Medicine';
-      case 'Household':
-        return isZh ? '家居' : 'Household';
+      case 'Home':
+        return isZh ? '家居' : 'Home';
+      case 'Pet':
+        return isZh ? '宠物' : 'Pet';
+      case 'Care':
+        return isZh ? '个护' : 'Personal Care';
+      case 'Clothing':
+        return isZh ? '衣物' : 'Clothing';
       default:
         return key;
     }
@@ -320,25 +326,33 @@ class S {
 
   String exploreCategorySubtitle(String key) {
     switch (key) {
-      case 'Culinary':
-        return isZh ? '周日清晨的味道' : 'The Taste of Sunday Mornings';
-      case 'Wardrobe':
-        return isZh ? '你的个人风格档案' : 'Your Personal Style Archive';
+      case 'Food':
+        return isZh ? '主食、零食、调味品等' : 'Staples, snacks, seasonings & more';
+      case 'Drinks':
+        return isZh ? '茶、咖啡、酒水、果汁' : 'Tea, coffee, alcohol & juice';
       case 'Medicine':
-        return isZh ? '健康与保健柜' : 'Health & Wellness Cabinet';
-      case 'Household':
-        return isZh ? '家庭必需品与护理' : 'Home Essentials & Care';
+        return isZh ? '药品、保健品、急救用品' : 'Drugs, supplements & first aid';
+      case 'Home':
+        return isZh ? '清洁、厨具、工具等' : 'Cleaning, kitchenware & tools';
+      case 'Pet':
+        return isZh ? '宠物食品与用品' : 'Pet food & supplies';
+      case 'Care':
+        return isZh ? '护肤品、洗护用品' : 'Skincare & wash products';
+      case 'Clothing':
+        return isZh ? '衣物、鞋子' : 'Garments & shoes';
       default:
         return key;
     }
   }
+
+  String exploreItemCount(int count) => isZh ? '$count 件物品' : '$count items';
 
   String exploreVolume(int num, int section) => isZh
       ? '第$num卷 — 第${section.toString().padLeft(2, '0')}节'
       : 'Volume ${_roman(num)} — Section ${section.toString().padLeft(2, '0')}';
 
   String _roman(int n) {
-    const map = {1: 'I', 2: 'II', 3: 'III', 4: 'IV'};
+    const map = {1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V', 6: 'VI', 7: 'VII'};
     return map[n] ?? n.toString();
   }
 
@@ -395,6 +409,8 @@ class S {
   String get profileBackupHistory => isZh ? '历史记录' : 'History';
   String get profileTheme => isZh ? '主题偏好' : 'Theme Preferences';
   String get profileThemeLight => isZh ? '浅色' : 'Light';
+  String get profileThemeDark => isZh ? '深色' : 'Dark';
+  String get profileThemeSystem => isZh ? '跟随系统' : 'System';
   String get profileNotifications => isZh ? '通知设置' : 'Notification Settings';
   String get profileNotificationsEnabled =>
       isZh ? '启用库存提醒' : 'Enable Inventory Reminders';

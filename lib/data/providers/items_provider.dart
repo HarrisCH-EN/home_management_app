@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/services/notification_service.dart';
@@ -17,13 +18,42 @@ final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {
   throw UnimplementedError('Must be overridden in main()');
 });
 
+abstract interface class ItemNotificationScheduler {
+  Future<void> scheduleForItem(Item item);
+
+  Future<void> cancelForItem(String itemId);
+}
+
+class NotificationServiceItemScheduler implements ItemNotificationScheduler {
+  NotificationServiceItemScheduler({NotificationService? service})
+    : _service = service ?? NotificationService();
+
+  final NotificationService _service;
+
+  @override
+  Future<void> scheduleForItem(Item item) {
+    return _service.scheduleForItem(item);
+  }
+
+  @override
+  Future<void> cancelForItem(String itemId) {
+    return _service.cancelForItem(itemId);
+  }
+}
+
+final itemNotificationSchedulerProvider = Provider<ItemNotificationScheduler>((
+  ref,
+) {
+  return NotificationServiceItemScheduler();
+});
+
 /// Provider to fetch transactions for a specific item.
 final itemTransactionsProvider =
     FutureProvider.family<List<ItemTransaction>, String>((ref, itemId) async {
-  ref.watch(dataVersionProvider);
-  final repo = ref.watch(transactionRepositoryProvider);
-  return repo.listByItem(itemId, limit: 10);
-});
+      ref.watch(dataVersionProvider);
+      final repo = ref.watch(transactionRepositoryProvider);
+      return repo.listByItem(itemId, limit: 10);
+    });
 
 /// Incremented after every data mutation to notify dependent providers.
 final dataVersionProvider = StateProvider<int>((ref) => 0);
@@ -34,14 +64,15 @@ final allItemsProvider = FutureProvider<List<Item>>((ref) async {
   return repo.getAll();
 });
 
-final itemsByCategoryProvider = FutureProvider.family<List<Item>, String?>(
-  (ref, category) async {
-    ref.watch(dataVersionProvider);
-    final repo = ref.watch(itemRepositoryProvider);
-    if (category == null || category == 'All') return repo.getAll();
-    return repo.getByCategory(category);
-  },
-);
+final itemsByCategoryProvider = FutureProvider.family<List<Item>, String?>((
+  ref,
+  category,
+) async {
+  ref.watch(dataVersionProvider);
+  final repo = ref.watch(itemRepositoryProvider);
+  if (category == null || category == 'All') return repo.getAll();
+  return repo.getByCategory(category);
+});
 
 final expiringItemsProvider = FutureProvider<List<Item>>((ref) async {
   ref.watch(dataVersionProvider);
@@ -70,13 +101,14 @@ final itemByIdProvider = FutureProvider.family<Item?, String>((
   return repo.getById(itemId);
 });
 
-final searchedItemsProvider = FutureProvider.family<List<Item>, String>(
-  (ref, query) async {
-    final s = S(ref.watch(l10nProvider));
-    final items = await ref.watch(allItemsProvider.future);
-    return searchItemsByQuery(items, query, s);
-  },
-);
+final searchedItemsProvider = FutureProvider.family<List<Item>, String>((
+  ref,
+  query,
+) async {
+  final s = S(ref.watch(l10nProvider));
+  final items = await ref.watch(allItemsProvider.future);
+  return searchItemsByQuery(items, query, s);
+});
 
 List<Item> searchItemsByQuery(List<Item> items, String query, S s) {
   final normalizedQuery = normalizeSearchText(query);
@@ -85,19 +117,23 @@ List<Item> searchItemsByQuery(List<Item> items, String query, S s) {
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
   }
 
-  final scored = items
-      .map((item) => (item: item, score: _matchScore(item, normalizedQuery, s)))
-      .where((entry) => entry.score > 0)
-      .toList()
-    ..sort((a, b) {
-      final byScore = b.score.compareTo(a.score);
-      if (byScore != 0) return byScore;
+  final scored =
+      items
+          .map(
+            (item) =>
+                (item: item, score: _matchScore(item, normalizedQuery, s)),
+          )
+          .where((entry) => entry.score > 0)
+          .toList()
+        ..sort((a, b) {
+          final byScore = b.score.compareTo(a.score);
+          if (byScore != 0) return byScore;
 
-      final byUpdatedAt = b.item.updatedAt.compareTo(a.item.updatedAt);
-      if (byUpdatedAt != 0) return byUpdatedAt;
+          final byUpdatedAt = b.item.updatedAt.compareTo(a.item.updatedAt);
+          if (byUpdatedAt != 0) return byUpdatedAt;
 
-      return a.item.name.compareTo(b.item.name);
-    });
+          return a.item.name.compareTo(b.item.name);
+        });
 
   return scored.map((entry) => entry.item).toList();
 }
@@ -172,10 +208,11 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
   final ItemRepository _repository;
   final TransactionRepository _txRepo;
   final Ref _ref;
+  final ItemNotificationScheduler _notifications;
   static const _uuid = Uuid();
 
-  ItemsNotifier(this._repository, this._txRepo, this._ref)
-      : super(const AsyncValue.loading()) {
+  ItemsNotifier(this._repository, this._txRepo, this._ref, this._notifications)
+    : super(const AsyncValue.loading()) {
     loadItems();
   }
 
@@ -193,7 +230,14 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
     _ref.read(dataVersionProvider.notifier).state++;
   }
 
-  final _notifications = NotificationService();
+  void _runNotificationTask(Future<void> task) {
+    unawaited(
+      task.catchError((Object error, StackTrace stackTrace) {
+        // Inventory changes are already persisted; notification failures
+        // should never surface as unhandled async errors.
+      }),
+    );
+  }
 
   Future<void> _recordTx({
     required String itemId,
@@ -202,27 +246,39 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
     required TransactionSource source,
     String? note,
   }) async {
-    await _txRepo.addTransaction(ItemTransaction(
-      txId: _uuid.v4(),
-      itemId: itemId,
-      type: type,
-      quantity: quantity,
-      timestamp: DateTime.now(),
-      operatorId: '',
-      note: note,
-      source: source,
-    ));
+    await _txRepo.addTransaction(
+      ItemTransaction(
+        txId: _uuid.v4(),
+        itemId: itemId,
+        type: type,
+        quantity: quantity,
+        timestamp: DateTime.now(),
+        operatorId: '',
+        note: note,
+        source: source,
+      ),
+    );
   }
 
   String _itemKey(String name, String brand, String category) {
-    final normalizedName = name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    final normalizedName = name.trim().toLowerCase().replaceAll(
+      RegExp(r'\s+'),
+      ' ',
+    );
     final normalizedBrand = brand.trim().toLowerCase();
     return '$category::$normalizedBrand::$normalizedName';
   }
 
-  Future<void> addItem(Item item, {TransactionSource source = TransactionSource.manual}) async {
+  Future<void> addItem(
+    Item item, {
+    TransactionSource source = TransactionSource.manual,
+  }) async {
     try {
-      final existing = _repository.findByNameAndBrand(item.name, item.brand, item.category);
+      final existing = _repository.findByNameAndBrand(
+        item.name,
+        item.brand,
+        item.category,
+      );
       if (existing != null) {
         final totalQty = existing.quantity + item.quantity;
         // Keep the larger maxQuantity — don't clobber it with totalQty
@@ -236,7 +292,9 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
           expireDate: item.expireDate ?? existing.expireDate,
           produceDate: item.produceDate ?? existing.produceDate,
           // Non-null incoming fields override
-          location: item.location.isNotEmpty ? item.location : existing.location,
+          location: item.location.isNotEmpty
+              ? item.location
+              : existing.location,
           imageUrl: item.imageUrl ?? existing.imageUrl,
           price: item.price ?? existing.price,
           notes: (item.notes != null && item.notes!.isNotEmpty)
@@ -251,10 +309,11 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
           quantity: item.quantity,
           source: source,
         );
-        _notifications.scheduleForItem(merged);
+        _runNotificationTask(_notifications.scheduleForItem(merged));
       } else {
         // Respect form-provided maxQuantity; fallback to quantity if not set
-        final effectiveMax = item.maxQuantity > 0 && item.maxQuantity != item.quantity
+        final effectiveMax =
+            item.maxQuantity > 0 && item.maxQuantity != item.quantity
             ? item.maxQuantity
             : (item.quantity > 0 ? item.quantity : 1);
         final newItem = item.copyWith(maxQuantity: effectiveMax);
@@ -265,7 +324,7 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
           quantity: newItem.quantity,
           source: source,
         );
-        _notifications.scheduleForItem(newItem);
+        _runNotificationTask(_notifications.scheduleForItem(newItem));
       }
       await loadItems();
       _bumpVersion();
@@ -307,7 +366,8 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
             produceDate: item.produceDate ?? base.produceDate,
           );
         } else {
-          final effectiveMax = item.maxQuantity > 0 && item.maxQuantity != item.quantity
+          final effectiveMax =
+              item.maxQuantity > 0 && item.maxQuantity != item.quantity
               ? item.maxQuantity
               : (item.quantity > 0 ? item.quantity : 1);
           pendingByKey[key] = item.copyWith(
@@ -319,6 +379,7 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
 
       for (final item in pendingByKey.values) {
         await _repository.addItem(item);
+        _runNotificationTask(_notifications.scheduleForItem(item));
       }
       // Record transactions for all batch items
       for (final item in items) {
@@ -345,7 +406,7 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
   Future<void> updateItem(Item item) async {
     try {
       await _repository.updateItem(item);
-      _notifications.scheduleForItem(item);
+      _runNotificationTask(_notifications.scheduleForItem(item));
       await loadItems();
       _bumpVersion();
     } catch (e, st) {
@@ -356,7 +417,7 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
   Future<void> deleteItem(String itemId) async {
     try {
       await _repository.deleteItem(itemId);
-      _notifications.cancelForItem(itemId);
+      _runNotificationTask(_notifications.cancelForItem(itemId));
       await loadItems();
       _bumpVersion();
     } catch (e, st) {
@@ -365,7 +426,12 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
   }
 
   /// Consume [amount] units of an item. Returns the updated item on success, null on failure.
-  Future<Item?> consumeItem(String itemId, {int amount = 1, String? note, TransactionSource source = TransactionSource.quickConsume}) async {
+  Future<Item?> consumeItem(
+    String itemId, {
+    int amount = 1,
+    String? note,
+    TransactionSource source = TransactionSource.quickConsume,
+  }) async {
     try {
       final item = _repository.getById(itemId);
       if (item != null && item.quantity > 0) {
@@ -383,7 +449,7 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
           note: note,
         );
         if (updated.quantity <= 0) {
-          _notifications.cancelForItem(itemId);
+          _runNotificationTask(_notifications.cancelForItem(itemId));
         }
         await loadItems();
         _bumpVersion();
@@ -417,7 +483,8 @@ class ItemsNotifier extends StateNotifier<AsyncValue<List<Item>>> {
 
 final itemsNotifierProvider =
     StateNotifierProvider<ItemsNotifier, AsyncValue<List<Item>>>((ref) {
-  final repo = ref.watch(itemRepositoryProvider);
-  final txRepo = ref.watch(transactionRepositoryProvider);
-  return ItemsNotifier(repo, txRepo, ref);
-});
+      final repo = ref.watch(itemRepositoryProvider);
+      final txRepo = ref.watch(transactionRepositoryProvider);
+      final notifications = ref.watch(itemNotificationSchedulerProvider);
+      return ItemsNotifier(repo, txRepo, ref, notifications);
+    });

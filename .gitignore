@@ -12,6 +12,9 @@
 .swiftpm/
 migrate_working_dir/
 
+# API keys
+lib/core/config/api_key.dart
+
 # IntelliJ related
 *.iml
 *.ipr
@@ -43,3 +46,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Claude worktrees
+.claude/worktrees/

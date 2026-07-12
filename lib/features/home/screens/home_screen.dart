@@ -150,6 +150,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: _QuickActionCard(
+                              key: const Key('home_manual_add_action'),
                               icon: Icons.edit_note,
                               label: s.homeAddItem,
                               backgroundColor: AppColors.surfaceContainerHigh,
@@ -731,6 +732,7 @@ class _QuickActionCard extends StatefulWidget {
   final VoidCallback onTap;
 
   const _QuickActionCard({
+    super.key,
     required this.icon,
     required this.label,
     required this.backgroundColor,

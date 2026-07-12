@@ -5,6 +5,8 @@ import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
+import 'package:home_management_app/data/models/item.dart';
+import 'package:home_management_app/data/providers/items_provider.dart';
 
 class _ExploreCategory {
   final String key;
@@ -20,6 +22,8 @@ class _ExploreCategory {
   });
 }
 
+enum _ExploreFilter { all, recentlyScanned, uncategorized }
+
 class ExploreScreen extends ConsumerStatefulWidget {
   const ExploreScreen({super.key});
 
@@ -30,32 +34,51 @@ class ExploreScreen extends ConsumerStatefulWidget {
 class _ExploreScreenState extends ConsumerState<ExploreScreen>
     with SingleTickerProviderStateMixin {
   int _activeIndex = 0;
+  _ExploreFilter _activeFilter = _ExploreFilter.all;
   late AnimationController _animationController;
   late Animation<double> _animation;
 
   static const _categories = [
     _ExploreCategory(
-      key: 'Culinary',
-      icon: Icons.bakery_dining,
+      key: 'Food',
+      icon: Icons.restaurant,
       accentColor: AppColors.primary,
       bookmarkLeftPercent: 0.04,
     ),
     _ExploreCategory(
-      key: 'Wardrobe',
-      icon: Icons.dry_cleaning,
+      key: 'Drinks',
+      icon: Icons.local_cafe,
       accentColor: AppColors.secondary,
-      bookmarkLeftPercent: 0.26,
+      bookmarkLeftPercent: 0.15,
     ),
     _ExploreCategory(
       key: 'Medicine',
       icon: Icons.medication,
       accentColor: AppColors.tertiary,
+      bookmarkLeftPercent: 0.26,
+    ),
+    _ExploreCategory(
+      key: 'Home',
+      icon: Icons.shelves,
+      accentColor: AppColors.primaryContainer,
+      bookmarkLeftPercent: 0.37,
+    ),
+    _ExploreCategory(
+      key: 'Pet',
+      icon: Icons.pets,
+      accentColor: AppColors.secondary,
       bookmarkLeftPercent: 0.48,
     ),
     _ExploreCategory(
-      key: 'Household',
-      icon: Icons.shelves,
-      accentColor: AppColors.primaryContainer,
+      key: 'Care',
+      icon: Icons.spa,
+      accentColor: AppColors.tertiary,
+      bookmarkLeftPercent: 0.59,
+    ),
+    _ExploreCategory(
+      key: 'Clothing',
+      icon: Icons.checkroom,
+      accentColor: AppColors.primary,
       bookmarkLeftPercent: 0.70,
     ),
   ];
@@ -93,9 +116,35 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen>
     }
   }
 
+  int _itemCountForCategory(String categoryKey, List<Item> items) {
+    return items.where((item) {
+      final parentKey = CategoryGroup.parentKeyOf(item.category);
+      return parentKey == categoryKey;
+    }).length;
+  }
+
+  List<Item> _filteredItems(List<Item> items) {
+    switch (_activeFilter) {
+      case _ExploreFilter.all:
+        return items;
+      case _ExploreFilter.recentlyScanned:
+        final cutoff = DateTime.now().subtract(const Duration(days: 7));
+        return items.where((item) => item.createdAt.isAfter(cutoff)).toList();
+      case _ExploreFilter.uncategorized:
+        return items.where((item) {
+          final parentKey = CategoryGroup.parentKeyOf(item.category);
+          return parentKey == null;
+        }).toList();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S(ref.watch(l10nProvider));
+    final allItemsAsync = ref.watch(allItemsProvider);
+    final allItems = allItemsAsync.valueOrNull ?? [];
+    final filtered = _filteredItems(allItems);
+
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
@@ -138,7 +187,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen>
                           _goToNext();
                         }
                       },
-                      child: Stack(children: _buildStackedCards(cardHeight, s)),
+                      child: Stack(
+                        children: _buildStackedCards(cardHeight, s, filtered),
+                      ),
                     ),
                   );
                 },
@@ -166,10 +217,27 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen>
                       ),
                     ),
                   ),
-                  _FilterChip(label: s.exploreAllArtifacts, selected: true),
-                  _FilterChip(label: s.exploreRecentlyScanned),
-                  _FilterChip(label: s.exploreFragile),
-                  _FilterChip(label: s.exploreUncategorized),
+                  GestureDetector(
+                    onTap: () => setState(() => _activeFilter = _ExploreFilter.all),
+                    child: _FilterChip(
+                      label: s.exploreAllArtifacts,
+                      selected: _activeFilter == _ExploreFilter.all,
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => setState(() => _activeFilter = _ExploreFilter.recentlyScanned),
+                    child: _FilterChip(
+                      label: s.exploreRecentlyScanned,
+                      selected: _activeFilter == _ExploreFilter.recentlyScanned,
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => setState(() => _activeFilter = _ExploreFilter.uncategorized),
+                    child: _FilterChip(
+                      label: s.exploreUncategorized,
+                      selected: _activeFilter == _ExploreFilter.uncategorized,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -179,7 +247,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen>
     );
   }
 
-  List<Widget> _buildStackedCards(double cardHeight, S s) {
+  List<Widget> _buildStackedCards(double cardHeight, S s, List<Item> items) {
     final cards = <Widget>[];
 
     for (int i = _categories.length - 1; i >= 0; i--) {
@@ -191,6 +259,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen>
       final translateY = -distanceFromActive * 12.0;
       final scale = 1.0 - (distanceFromActive * 0.03);
       final opacity = 1.0 - (distanceFromActive * 0.2);
+
+      final itemCount = _itemCountForCategory(category.key, items);
 
       cards.add(
         AnimatedBuilder(
@@ -220,7 +290,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen>
           child: _StackedCard(
             title: s.exploreCategoryTitle(category.key),
             subtitle: s.exploreCategorySubtitle(category.key),
-            volume: s.exploreVolume(i + 1, i + 1),
+            volume: s.exploreItemCount(itemCount),
             openLabel: s.exploreOpenArchive,
             icon: category.icon,
             accentColor: category.accentColor,

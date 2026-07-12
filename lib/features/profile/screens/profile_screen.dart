@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -9,6 +10,7 @@ import 'package:home_management_app/core/l10n/l10n_provider.dart';
 import 'package:home_management_app/core/services/notification_service.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
+import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/models/item_transaction.dart';
 import 'package:home_management_app/data/models/user.dart';
 import 'package:home_management_app/data/providers/auth_providers.dart';
@@ -18,6 +20,19 @@ import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/providers/statistics_provider.dart';
 import 'package:home_management_app/data/repositories/import_preferences_repository.dart';
 import 'package:path_provider/path_provider.dart';
+
+typedef NotificationSettingsSave =
+    Future<void> Function(NotificationSettings settings, List<Item> items);
+
+final notificationSettingsSaveProvider = Provider<NotificationSettingsSave>((
+  ref,
+) {
+  final service = NotificationService();
+  return (settings, items) async {
+    await service.updateSettings(settings);
+    await service.rescheduleAll(items);
+  };
+});
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -29,13 +44,10 @@ class ProfileScreen extends ConsumerWidget {
     final currentUserName = ref.watch(currentUserNameProvider);
     final currentUserAvatar = ref.watch(currentUserAvatarProvider);
     final currentUser = ref.watch(currentUserProvider);
-    final currentFamily = ref.watch(currentFamilyProvider);
-    final familyMembers = ref.watch(familyMembersProvider);
     final statistics = ref.watch(inventoryStatisticsProvider);
     final phoneText = currentUser?.phone.isNotEmpty == true
         ? _maskPhone(currentUser!.phone)
         : s.loginButton;
-    final familyName = currentFamily?.name ?? s.commonUnknownFamily;
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -92,12 +104,12 @@ class ProfileScreen extends ConsumerWidget {
                               runSpacing: 8,
                               children: [
                                 _ProfileInfoChip(
-                                  icon: Icons.home_outlined,
-                                  label: familyName,
+                                  icon: Icons.person_outline,
+                                  label: s.isZh ? '本地账号' : 'Local Account',
                                 ),
                                 _ProfileInfoChip(
-                                  icon: Icons.group_outlined,
-                                  label: s.profileActiveMembers(familyMembers.length),
+                                  icon: Icons.offline_bolt_outlined,
+                                  label: s.isZh ? '单人版 1.0' : 'Single-user 1.0',
                                 ),
                               ],
                             ),
@@ -118,77 +130,50 @@ class ProfileScreen extends ConsumerWidget {
                     color: AppColors.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryFixed,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(
-                              Icons.home,
-                              size: 22,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  currentFamily?.name ?? s.familyTitle,
-                                  style: TextStyle(
-                                    fontFamily: AppTextStyles.headlineFont,
-                                    fontFamilyFallback: const ['NotoSansSC'],
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.primary,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  s.profileActiveMembers(familyMembers.length),
-                                  style: const TextStyle(
-                                    fontFamily: AppTextStyles.bodyFont,
-                                    fontFamilyFallback: ['NotoSansSC'],
-                                    fontSize: 12,
-                                    color: AppColors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryFixed,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.offline_bolt,
+                          size: 22,
+                          color: AppColors.primary,
+                        ),
                       ),
-                      const SizedBox(height: 12),
-                      GestureDetector(
-                        onTap: () => context.push('/family'),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          decoration: BoxDecoration(
-                            color: AppColors.secondary,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Center(
-                            child: Text(
-                              s.profileInviteMember,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              s.isZh ? '本地优先模式' : 'Local-first mode',
+                              style: TextStyle(
+                                fontFamily: AppTextStyles.headlineFont,
+                                fontFamilyFallback: const ['NotoSansSC'],
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              s.isZh
+                                  ? '当前 1.0 版本面向个人独立使用：探索和家庭共享已隐藏，核心流程可在设备本地独立运行。'
+                                  : 'The current 1.0 build is optimized for personal local use: Explore and family sharing are hidden, while the core flow runs fully on-device.',
                               style: const TextStyle(
                                 fontFamily: AppTextStyles.bodyFont,
                                 fontFamilyFallback: ['NotoSansSC'],
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1,
-                                color: AppColors.onSecondary,
+                                fontSize: 12,
+                                color: AppColors.onSurfaceVariant,
+                                height: 1.4,
                               ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
                     ],
@@ -227,7 +212,8 @@ class ProfileScreen extends ConsumerWidget {
                       child: _ContributionCard(
                         label: s.profileWasteSaved,
                         value: statistics.when(
-                          data: (value) => '${(value.wasteReductionRate * 100).round()}%',
+                          data: (value) =>
+                              '${(value.wasteReductionRate * 100).round()}%',
                           loading: () => s.dashPlaceholder,
                           error: (error, stackTrace) => s.dashPlaceholder,
                         ),
@@ -261,31 +247,7 @@ class ProfileScreen extends ConsumerWidget {
                     title: s.profileExportData,
                     subtitle: s.profileExportFormat,
                     onTap: () async {
-                      await _exportData(
-                        context,
-                        ref,
-                        currentUser: currentUser,
-                        familyName: currentFamily?.name,
-                        familyMembers: familyMembers,
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  _ProfileToolItem(
-                    icon: Icons.cloud_sync,
-                    title: s.profileCloudBackup,
-                    subtitle: s.profileBackupHistory,
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(s.detailComingSoonMsg),
-                          backgroundColor: AppColors.secondary,
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      );
+                      await _exportData(context, ref, currentUser: currentUser);
                     },
                   ),
                 ]),
@@ -295,64 +257,6 @@ class ProfileScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 100),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  _ProfileToolItem(
-                    icon: Icons.palette_outlined,
-                    title: s.profileTheme,
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        s.profileThemeLight,
-                        style: const TextStyle(
-                          fontFamily: AppTextStyles.bodyFont,
-                          fontFamilyFallback: ['NotoSansSC'],
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    onTap: () {
-                      showModalBottomSheet(
-                        context: context,
-                        builder: (ctx) => SafeArea(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Text(
-                                  s.profileTheme,
-                                  style: const TextStyle(
-                                    fontFamily: AppTextStyles.headlineFont,
-                                    fontFamilyFallback: ['NotoSansSC'],
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              ListTile(
-                                leading: const Icon(Icons.light_mode),
-                                title: Text(s.profileThemeLight),
-                                onTap: () => Navigator.pop(ctx),
-                              ),
-                              ListTile(
-                                leading: const Icon(Icons.dark_mode),
-                                title: Text(s.profileTheme),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 8),
                   _ProfileToolItem(
                     icon: Icons.notifications_outlined,
                     title: s.profileNotifications,
@@ -452,6 +356,7 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   GestureDetector(
+                    key: const Key('profile_sign_out_button'),
                     onTap: () {
                       showDialog(
                         context: context,
@@ -482,6 +387,7 @@ class ProfileScreen extends ConsumerWidget {
                               ),
                             ),
                             TextButton(
+                              key: const Key('profile_sign_out_confirm_button'),
                               onPressed: () async {
                                 Navigator.of(ctx).pop();
                                 await ref
@@ -543,8 +449,6 @@ class ProfileScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref, {
     required User? currentUser,
-    required String? familyName,
-    required List<SessionMember> familyMembers,
   }) async {
     final s = S(ref.read(l10nProvider));
     final itemRepository = ref.read(itemRepositoryProvider);
@@ -553,7 +457,6 @@ class ProfileScreen extends ConsumerWidget {
     final importPreferencesRepository = ref.read(
       importPreferencesRepositoryProvider,
     );
-    final familyRepository = ref.read(familyRepositoryProvider);
     final notificationSettings = NotificationService().settings;
     final statistics = InventoryStatistics.fromItems(itemRepository.getAll());
     final importPreferences = importPreferencesRepository.getPreferences();
@@ -570,19 +473,12 @@ class ProfileScreen extends ConsumerWidget {
       'exported_at': timestamp.toIso8601String(),
       'app': 'home_management_app',
       'user': currentUser?.toJson(),
-      'family': {
-        'family_id': familyRepository.getFamily()?.familyId,
-        'name': familyName ?? familyRepository.getFamilyName(),
-        'invite_code': familyRepository.getInviteCode(),
-        'members': familyMembers
-            .map(
-              (member) => {
-                'user_id': member.userId,
-                'name': member.name,
-                'role': member.role,
-              },
-            )
-            .toList(),
+      'runtime_scope': {
+        'local_first': true,
+        'single_user': true,
+        'family_ui_hidden': true,
+        'explore_ui_hidden': true,
+        'ai_import_requires_external_service': true,
       },
       'inventory': {
         'items': items.map((item) => item.toJson()).toList(),
@@ -609,12 +505,7 @@ class ProfileScreen extends ConsumerWidget {
             )
             .toList(),
         'category_shares': statistics.categoryShares
-            .map(
-              (share) => {
-                'key': share.key,
-                'value': share.value,
-              },
-            )
+            .map((share) => {'key': share.key, 'value': share.value})
             .toList(),
       },
       'preferences': {
@@ -622,7 +513,8 @@ class ProfileScreen extends ConsumerWidget {
           'default_location': importPreferences.location,
           'default_unit': importPreferences.unit,
           'item_location_presets': importPreferences.itemLocationPresets,
-          'category_location_presets': importPreferences.categoryLocationPresets,
+          'category_location_presets':
+              importPreferences.categoryLocationPresets,
         },
         'notifications': {
           'enabled': notificationSettings.enabled,
@@ -689,7 +581,9 @@ class ProfileScreen extends ConsumerWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
           padding: EdgeInsets.fromLTRB(
-            24, 24, 24,
+            24,
+            24,
+            24,
             MediaQuery.of(ctx).viewInsets.bottom + 24,
           ),
           child: Column(
@@ -769,33 +663,51 @@ class ProfileScreen extends ConsumerWidget {
               if (settings.enabled) ...[
                 const SizedBox(height: 16),
                 // Lead days
-                Text(
-                  s.profileNotificationsLeadDays,
-                  style: const TextStyle(
-                    fontFamily: AppTextStyles.bodyFont,
-                    fontFamilyFallback: ['NotoSansSC'],
-                    fontSize: 13,
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 8),
                 Row(
-                  children: [1, 3, 7].map((days) {
-                    final selected = settings.leadDays == days;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text('$days'),
-                        selected: selected,
-                        selectedColor: AppColors.primaryFixed,
-                        onSelected: (_) {
-                          setSheetState(() {
-                            settings = settings.copyWith(leadDays: days);
-                          });
-                        },
+                  children: [
+                    Text(
+                      s.profileNotificationsLeadDays,
+                      style: const TextStyle(
+                        fontFamily: AppTextStyles.bodyFont,
+                        fontFamilyFallback: ['NotoSansSC'],
+                        fontSize: 13,
+                        color: AppColors.onSurfaceVariant,
                       ),
-                    );
-                  }).toList(),
+                    ),
+                    const Spacer(),
+                    Text(
+                      s.profileNotificationsLeadDaysValue(
+                        _clampNotificationLeadDays(settings.leadDays),
+                      ),
+                      style: const TextStyle(
+                        fontFamily: AppTextStyles.bodyFont,
+                        fontFamilyFallback: ['NotoSansSC'],
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+                Slider(
+                  min: 1,
+                  max: 10,
+                  divisions: 9,
+                  value: _clampNotificationLeadDays(
+                    settings.leadDays,
+                  ).toDouble(),
+                  label: s.profileNotificationsLeadDaysValue(
+                    _clampNotificationLeadDays(settings.leadDays),
+                  ),
+                  activeColor: AppColors.primary,
+                  inactiveColor: AppColors.surfaceContainerHighest,
+                  onChanged: (value) {
+                    setSheetState(() {
+                      settings = settings.copyWith(
+                        leadDays: _clampNotificationLeadDays(value.round()),
+                      );
+                    });
+                  },
                 ),
                 const SizedBox(height: 16),
                 // Notification time
@@ -818,14 +730,21 @@ class ProfileScreen extends ConsumerWidget {
                     }
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.access_time, size: 20, color: AppColors.primary),
+                        const Icon(
+                          Icons.access_time,
+                          size: 20,
+                          color: AppColors.primary,
+                        ),
                         const SizedBox(width: 12),
                         Text(
                           s.profileNotificationsTime,
@@ -856,12 +775,16 @@ class ProfileScreen extends ConsumerWidget {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () async {
-                    await service.updateSettings(settings);
-                    // Reschedule all notifications with new settings
+                  onPressed: () {
+                    final savedSettings = settings.copyWith(
+                      leadDays: _clampNotificationLeadDays(settings.leadDays),
+                    );
                     final items = ref.read(itemRepositoryProvider).getAll();
-                    await service.rescheduleAll(items);
-                    if (!ctx.mounted) return;
+                    final saveSettings = ref.read(
+                      notificationSettingsSaveProvider,
+                    );
+                    final saveFuture = saveSettings(savedSettings, items);
+
                     Navigator.pop(ctx);
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -874,6 +797,10 @@ class ProfileScreen extends ConsumerWidget {
                         ),
                       ),
                     );
+
+                    // Save and reschedule in the background so slow platform
+                    // scheduling never delays the user's feedback.
+                    unawaited(saveFuture.catchError((_) {}));
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
@@ -900,6 +827,8 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 }
+
+int _clampNotificationLeadDays(int days) => days.clamp(1, 10).toInt();
 
 String _maskPhone(String phone) {
   final digits = phone.trim();
@@ -1053,7 +982,9 @@ class _ProfileAvatarFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final trimmed = displayName.trim();
-    final initial = trimmed.isEmpty ? 'U' : trimmed.characters.first.toUpperCase();
+    final initial = trimmed.isEmpty
+        ? 'U'
+        : trimmed.characters.first.toUpperCase();
 
     return Center(
       child: Text(
@@ -1182,10 +1113,7 @@ class _StoragePresetsScreenState extends ConsumerState<StoragePresetsScreen> {
               context.go(AppRoutes.profile);
             }
           },
-          icon: const Icon(
-            Icons.arrow_back,
-            color: AppColors.primary,
-          ),
+          icon: const Icon(Icons.arrow_back, color: AppColors.primary),
         ),
         title: Text(
           s.profileStoragePresetsTitle,
@@ -1238,10 +1166,8 @@ class _StoragePresetsScreenState extends ConsumerState<StoragePresetsScreen> {
                     initialName: entry.key,
                     initialLocation: entry.value,
                   ),
-                  onDelete: () => _confirmDeleteItemPreset(
-                    context,
-                    itemName: entry.key,
-                  ),
+                  onDelete: () =>
+                      _confirmDeleteItemPreset(context, itemName: entry.key),
                 ),
               ),
             ),
@@ -1287,8 +1213,8 @@ class _StoragePresetsScreenState extends ConsumerState<StoragePresetsScreen> {
     final nameController = TextEditingController(text: initialName ?? '');
     String selectedLocation =
         AppConstants.defaultLocations.contains(initialLocation)
-            ? initialLocation!
-            : AppConstants.defaultLocations.first;
+        ? initialLocation!
+        : AppConstants.defaultLocations.first;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -1358,7 +1284,10 @@ class _StoragePresetsScreenState extends ConsumerState<StoragePresetsScreen> {
                   onPressed: () async {
                     final name = nameController.text.trim();
                     if (name.isEmpty) return;
-                    await _repository.saveItemLocationPreset(name, selectedLocation);
+                    await _repository.saveItemLocationPreset(
+                      name,
+                      selectedLocation,
+                    );
                     if (!ctx.mounted) return;
                     Navigator.pop(ctx);
                     _reloadPrefs();
@@ -1391,8 +1320,8 @@ class _StoragePresetsScreenState extends ConsumerState<StoragePresetsScreen> {
         : CategoryGroup.allKeys.first;
     String selectedLocation =
         AppConstants.defaultLocations.contains(initialLocation)
-            ? initialLocation!
-            : AppConstants.defaultLocations.first;
+        ? initialLocation!
+        : AppConstants.defaultLocations.first;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -1647,6 +1576,7 @@ class _PresetTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
+      key: key,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),

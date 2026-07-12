@@ -5,15 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
+import 'package:home_management_app/core/services/glm_vision_service.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
-import 'package:home_management_app/core/services/glm_vision_service.dart';
 import 'package:home_management_app/data/models/item.dart';
 import 'package:home_management_app/data/providers/app_providers.dart';
 import 'package:home_management_app/data/providers/items_provider.dart';
 import 'package:home_management_app/data/providers/session_providers.dart';
+import 'package:home_management_app/features/add_item/providers/add_item_dependency_providers.dart';
 import 'package:home_management_app/widgets/item_emoji_icon.dart';
-import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
@@ -35,6 +35,7 @@ class AddItemScreen extends ConsumerStatefulWidget {
 
 class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   late final TextEditingController _nameController;
+  late final TextEditingController _brandController;
   late final TextEditingController _notesController;
   late CategoryGroup _selectedGroup;
   late SubCategory _selectedSubCategory;
@@ -51,11 +52,19 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   bool _isLoadingItem = false;
   String? _pickedImagePath;
 
-  bool get _isEditing => widget.item != null || widget.itemId != null;
+  bool get _requestedEdit => widget.item != null || widget.itemId != null;
   Item? get _editingItem => widget.item ?? _loadedItem;
+  bool get _isEditing => _editingItem != null;
+  bool get _isMissingEditTarget =>
+      widget.item == null &&
+      widget.itemId != null &&
+      !_isLoadingItem &&
+      _loadedItem == null;
   String? get _editableLocalImagePath {
     final currentPath = _pickedImagePath ?? _editingItem?.imageUrl;
-    if (currentPath == null || currentPath.isEmpty || currentPath.startsWith('http')) {
+    if (currentPath == null ||
+        currentPath.isEmpty ||
+        currentPath.startsWith('http')) {
       return null;
     }
     return currentPath;
@@ -63,47 +72,77 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
 
   Future<void> _pickImage() async {
     final s = S(ref.read(l10nProvider));
-    final choice = await showModalBottomSheet<({ScanMode mode, ImageSource source})>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.camera_alt, color: AppColors.primary),
-              title: Text(s.addItemImportObjectTitle),
-              subtitle: Text(s.addItemImportObjectHint),
-              onTap: () => Navigator.pop(ctx, (mode: ScanMode.object, source: ImageSource.camera)),
+    final choice =
+        await showModalBottomSheet<({ScanMode mode, ImageSource source})>(
+          context: context,
+          builder: (ctx) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  key: const Key('add_item_import_object_option'),
+                  leading: const Icon(
+                    Icons.camera_alt,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(s.addItemImportObjectTitle),
+                  subtitle: Text(s.addItemImportObjectHint),
+                  onTap: () => Navigator.pop(ctx, (
+                    mode: ScanMode.object,
+                    source: ImageSource.camera,
+                  )),
+                ),
+                ListTile(
+                  key: const Key('add_item_import_gallery_option'),
+                  leading: const Icon(
+                    Icons.photo_library,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(s.addItemImportGalleryTitle),
+                  subtitle: Text(s.addItemImportGalleryHint),
+                  onTap: () => Navigator.pop(ctx, (
+                    mode: ScanMode.object,
+                    source: ImageSource.gallery,
+                  )),
+                ),
+                ListTile(
+                  key: const Key('add_item_import_order_option'),
+                  leading: const Icon(
+                    Icons.receipt_long,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(s.addItemImportOrderTitle),
+                  subtitle: Text(s.addItemImportOrderHint),
+                  onTap: () => Navigator.pop(ctx, (
+                    mode: ScanMode.order,
+                    source: ImageSource.gallery,
+                  )),
+                ),
+                ListTile(
+                  key: const Key('add_item_import_receipt_option'),
+                  leading: const Icon(
+                    Icons.shopping_cart,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(s.addItemImportReceiptTitle),
+                  subtitle: Text(s.addItemImportReceiptHint),
+                  onTap: () => Navigator.pop(ctx, (
+                    mode: ScanMode.receipt,
+                    source: ImageSource.camera,
+                  )),
+                ),
+              ],
             ),
-            ListTile(
-              leading: const Icon(Icons.photo_library, color: AppColors.primary),
-              title: Text(s.addItemImportGalleryTitle),
-              subtitle: Text(s.addItemImportGalleryHint),
-              onTap: () => Navigator.pop(ctx, (mode: ScanMode.object, source: ImageSource.gallery)),
-            ),
-            ListTile(
-              leading: const Icon(Icons.receipt_long, color: AppColors.primary),
-              title: Text(s.addItemImportOrderTitle),
-              subtitle: Text(s.addItemImportOrderHint),
-              onTap: () => Navigator.pop(ctx, (mode: ScanMode.order, source: ImageSource.gallery)),
-            ),
-            ListTile(
-              leading: const Icon(Icons.shopping_cart, color: AppColors.primary),
-              title: Text(s.addItemImportReceiptTitle),
-              subtitle: Text(s.addItemImportReceiptHint),
-              onTap: () => Navigator.pop(ctx, (mode: ScanMode.receipt, source: ImageSource.camera)),
-            ),
-          ],
-        ),
-      ),
-    );
+          ),
+        );
     if (choice == null) return;
 
-    final picker = ImagePicker();
-    final picked = await picker.pickImage(
-      source: choice.source,
-      maxWidth: choice.mode == ScanMode.order ? null : 800,
-    );
+    final picked = await ref
+        .read(addItemImagePickerServiceProvider)
+        .pickImage(
+          source: choice.source,
+          maxWidth: choice.mode == ScanMode.order ? null : 800,
+        );
     if (picked == null) return;
 
     setState(() {
@@ -131,7 +170,10 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library, color: AppColors.primary),
+              leading: const Icon(
+                Icons.photo_library,
+                color: AppColors.primary,
+              ),
               title: Text(s.addItemScanLabelGallery),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
@@ -141,14 +183,17 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
     );
     if (source == null) return;
 
-    final picker = ImagePicker();
-    final picked = await picker.pickImage(source: source, maxWidth: 800);
+    final picked = await ref
+        .read(addItemImagePickerServiceProvider)
+        .pickImage(source: source, maxWidth: 800);
     if (picked == null || !mounted) return;
 
     setState(() => _isScanning = true);
 
     try {
-      final labelInfo = await GlmVisionService.recognizeLabel(picked.path);
+      final labelInfo = await ref
+          .read(addItemVisionServiceProvider)
+          .recognizeLabel(picked.path);
       if (!mounted) return;
 
       if (labelInfo.isEmpty) {
@@ -157,23 +202,36 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
             content: Text(s.addItemScanLabelEmpty),
             backgroundColor: AppColors.tertiary,
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
         );
         return;
       }
 
       setState(() {
-        if (labelInfo.produceDate != null) _producedOn = labelInfo.produceDate;
-        if (labelInfo.expireDate != null) _expiresBy = labelInfo.expireDate;
+        if (labelInfo.produceDate != null) {
+          _producedOn = labelInfo.produceDate;
+        }
+        if (labelInfo.expireDate != null) {
+          _expiresBy = labelInfo.expireDate;
+        }
 
         final parts = <String>[];
-        if (labelInfo.origin != null) parts.add('${s.isZh ? '产地' : 'Origin'}: ${labelInfo.origin}');
+        if (labelInfo.origin != null) {
+          parts.add('${s.isZh ? '??' : 'Origin'}: ${labelInfo.origin}');
+        }
+        if (labelInfo.notes != null) {
+          parts.add(labelInfo.notes!);
+        }
         if (labelInfo.notes != null) parts.add(labelInfo.notes!);
         if (parts.isNotEmpty) {
           final existing = _notesController.text.trim();
           final newText = parts.join('\n');
-          _notesController.text = existing.isEmpty ? newText : '$existing\n$newText';
+          _notesController.text = existing.isEmpty
+              ? newText
+              : '$existing\n$newText';
         }
       });
 
@@ -182,7 +240,9 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
           content: Text(s.addItemScanLabelDone),
           backgroundColor: AppColors.secondary,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       );
     } catch (_) {
@@ -192,7 +252,9 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
           content: Text(s.commonError),
           backgroundColor: AppColors.tertiary,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       );
     } finally {
@@ -201,8 +263,9 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   }
 
   Future<void> _replaceImageFromGallery() async {
-    final picker = ImagePicker();
-    final picked = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1600);
+    final picked = await ref
+        .read(addItemImagePickerServiceProvider)
+        .pickImage(source: ImageSource.gallery, maxWidth: 1600);
     if (picked == null || !mounted) return;
     setState(() => _pickedImagePath = picked.path);
   }
@@ -216,35 +279,19 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
           content: Text(s.editImageCropUnavailable),
           backgroundColor: AppColors.tertiary,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       );
       return;
     }
 
-    final cropped = await ImageCropper().cropImage(
-      sourcePath: sourcePath,
-      compressFormat: ImageCompressFormat.jpg,
-      compressQuality: 95,
-      uiSettings: [
-        AndroidUiSettings(
-          toolbarTitle: s.editImageCrop,
-          toolbarColor: AppColors.primary,
-          toolbarWidgetColor: Colors.white,
-          hideBottomControls: false,
-          lockAspectRatio: false,
-          initAspectRatio: CropAspectRatioPreset.original,
-        ),
-        IOSUiSettings(
-          title: s.editImageCrop,
-          rotateButtonsHidden: false,
-          aspectRatioLockEnabled: false,
-          resetAspectRatioEnabled: true,
-        ),
-      ],
-    );
-    if (cropped == null || !mounted) return;
-    setState(() => _pickedImagePath = cropped.path);
+    final croppedPath = await ref
+        .read(addItemCropServiceProvider)
+        .cropWithUI(sourceImagePath: sourcePath, toolbarTitle: s.editImageCrop);
+    if (croppedPath == null || !mounted) return;
+    setState(() => _pickedImagePath = croppedPath);
   }
 
   Future<void> _showEditImageActions() async {
@@ -257,7 +304,10 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_library, color: AppColors.primary),
+              leading: const Icon(
+                Icons.photo_library,
+                color: AppColors.primary,
+              ),
               title: Text(s.editImageReplace),
               onTap: () => Navigator.pop(ctx, 'replace'),
             ),
@@ -271,7 +321,10 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
               onTap: canCrop ? () => Navigator.pop(ctx, 'crop') : null,
             ),
             ListTile(
-              leading: const Icon(Icons.close, color: AppColors.onSurfaceVariant),
+              leading: const Icon(
+                Icons.close,
+                color: AppColors.onSurfaceVariant,
+              ),
               title: Text(s.commonCancel),
               onTap: () => Navigator.pop(ctx),
             ),
@@ -301,10 +354,13 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   void initState() {
     super.initState();
     _nameController = TextEditingController();
+    _brandController = TextEditingController();
     _notesController = TextEditingController();
     _selectedGroup = categoryGroups.first;
     _selectedSubCategory = _selectedGroup.children.first;
-    final importPrefs = ref.read(importPreferencesRepositoryProvider).getPreferences();
+    final importPrefs = ref
+        .read(importPreferencesRepositoryProvider)
+        .getPreferences();
     _applyPreferredLocationForCategory(_selectedSubCategory.key);
     _selectedUnit = importPrefs.unit ?? 'units';
     _quantity = 1;
@@ -326,6 +382,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
 
   void _initFromItem(Item item) {
     _nameController.text = item.name;
+    _brandController.text = item.brand;
     _notesController.text = item.notes ?? '';
 
     final subCat = CategoryGroup.findByKey(item.category);
@@ -375,16 +432,16 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _brandController.dispose();
     _notesController.dispose();
     super.dispose();
   }
-
-  String _brandText = '';
 
   Widget _buildAddModeHeader(S s) {
     return Column(
       children: [
         GestureDetector(
+          key: const Key('add_item_import_card'),
           onTap: _pickImage,
           child: Container(
             height: 160,
@@ -403,13 +460,18 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                   Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.camera_alt_outlined, size: 40, color: AppColors.onSurfaceVariant),
+                      Icon(
+                        Icons.camera_alt_outlined,
+                        size: 40,
+                        color: AppColors.onSurfaceVariant,
+                      ),
                       const SizedBox(height: 8),
                       Text(
                         s.addItemPhoto,
                         style: TextStyle(
                           fontFamily: AppTextStyles.headlineFont,
-                          fontFamilyFallback: AppTextStyles.headlineFontFallback,
+                          fontFamilyFallback:
+                              AppTextStyles.headlineFontFallback,
                           fontSize: 14,
                           fontStyle: FontStyle.italic,
                           color: AppColors.onSurfaceVariant,
@@ -435,8 +497,15 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                       onTap: () => setState(() => _pickedImagePath = null),
                       child: Container(
                         padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
-                        child: const Icon(Icons.close, size: 18, color: Colors.white),
+                        decoration: const BoxDecoration(
+                          color: Colors.black45,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.close,
+                          size: 18,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
@@ -473,41 +542,75 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                         ? Image.network(
                             displayImagePath,
                             fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => item != null
-                                ? ItemEmojiIcon(name: item.name, category: item.category, size: 80)
-                                : const Icon(Icons.inventory_2, size: 48, color: AppColors.onSurfaceVariant),
+                            errorBuilder: (context, error, stackTrace) =>
+                                item != null
+                                ? ItemEmojiIcon(
+                                    name: item.name,
+                                    category: item.category,
+                                    size: 80,
+                                  )
+                                : const Icon(
+                                    Icons.inventory_2,
+                                    size: 48,
+                                    color: AppColors.onSurfaceVariant,
+                                  ),
                           )
                         : Image.file(
                             File(displayImagePath),
                             fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => item != null
-                                ? ItemEmojiIcon(name: item.name, category: item.category, size: 80)
-                                : const Icon(Icons.inventory_2, size: 48, color: AppColors.onSurfaceVariant),
+                            errorBuilder: (context, error, stackTrace) =>
+                                item != null
+                                ? ItemEmojiIcon(
+                                    name: item.name,
+                                    category: item.category,
+                                    size: 80,
+                                  )
+                                : const Icon(
+                                    Icons.inventory_2,
+                                    size: 48,
+                                    color: AppColors.onSurfaceVariant,
+                                  ),
                           ))
                   else if (item != null)
-                    ItemEmojiIcon(name: item.name, category: item.category, size: 80)
+                    ItemEmojiIcon(
+                      name: item.name,
+                      category: item.category,
+                      size: 80,
+                    )
                   else
-                    const Icon(Icons.inventory_2, size: 48, color: AppColors.onSurfaceVariant),
+                    const Icon(
+                      Icons.inventory_2,
+                      size: 48,
+                      color: AppColors.onSurfaceVariant,
+                    ),
                   Positioned(
                     left: 12,
                     right: 12,
                     bottom: 12,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.black45,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.edit_outlined, size: 16, color: Colors.white),
+                          const Icon(
+                            Icons.edit_outlined,
+                            size: 16,
+                            color: Colors.white,
+                          ),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               s.editImageTapHint,
                               style: TextStyle(
                                 fontFamily: AppTextStyles.bodyFont,
-                                fontFamilyFallback: AppTextStyles.bodyFontFallback,
+                                fontFamilyFallback:
+                                    AppTextStyles.bodyFontFallback,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                                 color: Colors.white,
@@ -541,7 +644,10 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                         const SizedBox(
                           width: 32,
                           height: 32,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.primary,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -558,13 +664,18 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                   : Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.document_scanner_outlined, size: 36, color: AppColors.primary),
+                        Icon(
+                          Icons.document_scanner_outlined,
+                          size: 36,
+                          color: AppColors.primary,
+                        ),
                         const SizedBox(height: 8),
                         Text(
                           s.addItemScanLabel,
                           style: TextStyle(
                             fontFamily: AppTextStyles.headlineFont,
-                            fontFamilyFallback: AppTextStyles.headlineFontFallback,
+                            fontFamilyFallback:
+                                AppTextStyles.headlineFontFallback,
                             fontSize: 14,
                             fontStyle: FontStyle.italic,
                             color: AppColors.primary,
@@ -621,7 +732,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
           ? editing.familyId
           : currentFamilyId,
       name: name,
-      brand: _isEditing && editing != null ? editing.brand : _brandText,
+      brand: _brandController.text.trim(),
       category: _selectedSubCategory.key,
       quantity: _quantity,
       maxQuantity: _maxQuantity,
@@ -645,6 +756,10 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
     );
 
     try {
+      if (_requestedEdit && editing == null) {
+        throw StateError(s.detailNotFound);
+      }
+
       if (_isEditing) {
         await ref.read(itemsNotifierProvider.notifier).updateItem(item);
       } else {
@@ -705,10 +820,66 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
       );
     }
 
+    if (_isMissingEditTarget) {
+      return Scaffold(
+        backgroundColor: AppColors.surface,
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.inventory_2_outlined,
+                    size: 56,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    s.detailNotFound,
+                    style: const TextStyle(
+                      fontFamily: AppTextStyles.headlineFont,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onSurface,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    s.commonGoHome,
+                    style: const TextStyle(
+                      fontFamily: AppTextStyles.bodyFont,
+                      fontSize: 14,
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go(AppRoutes.inventory);
+                      }
+                    },
+                    child: Text(s.commonGoHome),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
         child: CustomScrollView(
+          key: const Key('add_item_scroll_view'),
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
@@ -747,7 +918,9 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-                child: _isEditing ? _buildEditModeHeader(s) : _buildAddModeHeader(s),
+                child: _isEditing
+                    ? _buildEditModeHeader(s)
+                    : _buildAddModeHeader(s),
               ),
             ),
             SliverToBoxAdapter(
@@ -757,6 +930,17 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                   label: s.addItemName,
                   hint: s.addItemNameHint,
                   controller: _nameController,
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                child: _FormTextField(
+                  label: s.addItemBrand,
+                  hint: s.addItemBrand,
+                  controller: _brandController,
+                  fieldKey: const Key('add_item_brand_field'),
                 ),
               ),
             ),
@@ -869,7 +1053,9 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                             label: s.addItemProducedOn,
                             selectDateLabel: s.addItemSelectDate,
                             selectedDate: _producedOn,
-                            formattedDate: _producedOn != null ? s.formatDate(_producedOn!) : null,
+                            formattedDate: _producedOn != null
+                                ? s.formatDate(_producedOn!)
+                                : null,
                             onTap: () async {
                               final date = await showDatePicker(
                                 context: context,
@@ -880,7 +1066,9 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                                 firstDate: DateTime(2020),
                                 lastDate: DateTime.now(),
                               );
-                              if (date != null) setState(() => _producedOn = date);
+                              if (date != null) {
+                                setState(() => _producedOn = date);
+                              }
                             },
                           ),
                         ),
@@ -890,7 +1078,9 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                             label: s.addItemExpiresBy,
                             selectDateLabel: s.addItemSelectDate,
                             selectedDate: _expiresBy,
-                            formattedDate: _expiresBy != null ? s.formatDate(_expiresBy!) : null,
+                            formattedDate: _expiresBy != null
+                                ? s.formatDate(_expiresBy!)
+                                : null,
                             onTap: () async {
                               final date = await showDatePicker(
                                 context: context,
@@ -899,11 +1089,15 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                                     : const Locale('en'),
                                 initialDate:
                                     _expiresBy ??
-                                    DateTime.now().add(const Duration(days: 30)),
+                                    DateTime.now().add(
+                                      const Duration(days: 30),
+                                    ),
                                 firstDate: DateTime.now(),
                                 lastDate: DateTime(2030),
                               );
-                              if (date != null) setState(() => _expiresBy = date);
+                              if (date != null) {
+                                setState(() => _expiresBy = date);
+                              }
                             },
                           ),
                         ),
@@ -992,6 +1186,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 32, 24, 100),
                 child: GestureDetector(
+                  key: const Key('add_item_save_button'),
                   onTap: _isSaving ? null : _saveItem,
                   child: Container(
                     width: double.infinity,
@@ -1045,11 +1240,13 @@ class _FormTextField extends StatelessWidget {
   final String label;
   final String hint;
   final TextEditingController controller;
+  final Key? fieldKey;
 
   const _FormTextField({
     required this.label,
     required this.hint,
     required this.controller,
+    this.fieldKey,
   });
 
   @override
@@ -1069,6 +1266,7 @@ class _FormTextField extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         TextField(
+          key: fieldKey,
           controller: controller,
           decoration: InputDecoration(
             hintText: hint,

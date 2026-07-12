@@ -1,0 +1,6 @@
+/// API keys — copy this file to api_key.dart and fill in your actual keys.
+class ApiKey {
+  ApiKey._();
+
+  static const String glmApiKey = 'YOUR_GLM_API_KEY';
+}
