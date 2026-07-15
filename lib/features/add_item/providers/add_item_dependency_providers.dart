@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:home_management_app/core/services/glm_vision_service.dart';
+import 'package:home_management_app/core/services/qwen_vision_service.dart';
 import 'package:home_management_app/core/services/image_crop_service.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -20,12 +20,12 @@ class DefaultAddItemVisionService implements AddItemVisionService {
     String imagePath, {
     ScanMode mode = ScanMode.object,
   }) {
-    return GlmVisionService.recognizeMultiple(imagePath, mode: mode);
+    return QwenVisionService.recognizeMultiple(imagePath, mode: mode);
   }
 
   @override
   Future<LabelInfo> recognizeLabel(String imagePath) {
-    return GlmVisionService.recognizeLabel(imagePath);
+    return QwenVisionService.recognizeLabel(imagePath);
   }
 }
 

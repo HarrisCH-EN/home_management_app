@@ -2,5 +2,5 @@
 class ApiKey {
   ApiKey._();
 
-  static const String glmApiKey = 'YOUR_GLM_API_KEY';
+  static const String qwenApiKey = 'YOUR_QWEN_API_KEY';
 }

@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:home_management_app/core/services/glm_vision_service.dart';
+import 'package:home_management_app/core/services/qwen_vision_service.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_cropper/image_cropper.dart';
@@ -263,8 +263,12 @@ class ImageCropService {
       await imagesDir.create(recursive: true);
     }
     final destPath = '${imagesDir.path}/${const Uuid().v4()}.jpg';
-    await File(cropped.path).copy(destPath);
-    return destPath;
+    try {
+      await File(cropped.path).copy(destPath);
+      return destPath;
+    } catch (_) {
+      return null;
+    }
   }
 }
 

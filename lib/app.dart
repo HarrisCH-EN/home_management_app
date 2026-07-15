@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
-import 'package:home_management_app/core/services/glm_vision_service.dart';
+import 'package:home_management_app/core/services/qwen_vision_service.dart';
 import 'package:home_management_app/core/services/notification_service.dart';
 import 'package:home_management_app/core/theme/app_theme.dart';
 import 'package:home_management_app/data/providers/auth_providers.dart';
@@ -245,6 +245,7 @@ class _MainShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      key: ValueKey('shell_${state.uri.path}'),
       body: ShellRouteBody(child: child),
       bottomNavigationBar: AppBottomNav(currentIndex: _currentIndex),
     );

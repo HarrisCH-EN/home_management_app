@@ -54,7 +54,8 @@ class NormalizedCropBox {
   }
 
   @override
-  String toString() => 'NormalizedCropBox(x=$x, y=$y, width=$width, height=$height)';
+  String toString() =>
+      'NormalizedCropBox(x=$x, y=$y, width=$width, height=$height)';
 }
 
 class RecognizedItem {
@@ -134,11 +135,13 @@ class RecognizedItem {
       if (c.toLowerCase() == cat.toLowerCase()) return c;
     }
     for (final group in categoryGroups) {
-      if (group.labelZh == cat || group.labelEn.toLowerCase() == cat.toLowerCase()) {
+      if (group.labelZh == cat ||
+          group.labelEn.toLowerCase() == cat.toLowerCase()) {
         return group.children.first.key;
       }
       for (final child in group.children) {
-        if (child.labelZh == cat || child.labelEn.toLowerCase() == cat.toLowerCase()) {
+        if (child.labelZh == cat ||
+            child.labelEn.toLowerCase() == cat.toLowerCase()) {
           return child.key;
         }
       }
@@ -204,17 +207,44 @@ class RecognizedItem {
 class LabelInfo {
   final DateTime? produceDate;
   final DateTime? expireDate;
+  final String? shelfLifeText;
+  final String? ingredientsRawText;
+  final String? allergensRawText;
   final String? origin;
   final String? notes;
 
-  const LabelInfo({this.produceDate, this.expireDate, this.origin, this.notes});
+  const LabelInfo({
+    this.produceDate,
+    this.expireDate,
+    this.shelfLifeText,
+    this.ingredientsRawText,
+    this.allergensRawText,
+    this.origin,
+    this.notes,
+  });
 
-  bool get isEmpty => produceDate == null && expireDate == null && origin == null && notes == null;
+  bool get isEmpty =>
+      produceDate == null &&
+      expireDate == null &&
+      shelfLifeText == null &&
+      ingredientsRawText == null &&
+      allergensRawText == null &&
+      origin == null &&
+      notes == null;
 
   factory LabelInfo.fromJson(Map<String, dynamic> json) {
     return LabelInfo(
-      produceDate: _parseDate(json['produceDate']),
-      expireDate: _parseDate(json['expireDate']),
+      produceDate: _parseDate(json['produceDate'] ?? json['produce_date']),
+      expireDate: _parseDate(json['expireDate'] ?? json['expire_date']),
+      shelfLifeText: _normalizeText(
+        json['shelfLifeText'] ?? json['shelf_life_text'],
+      ),
+      ingredientsRawText: _normalizeText(
+        json['ingredientsRawText'] ?? json['ingredients_raw_text'],
+      ),
+      allergensRawText: _normalizeText(
+        json['allergensRawText'] ?? json['allergens_raw_text'],
+      ),
       origin: _normalizeText(json['origin']),
       notes: _normalizeText(json['notes']),
     );
@@ -230,7 +260,14 @@ class LabelInfo {
   static String? _normalizeText(dynamic raw) {
     if (raw == null) return null;
     final value = raw.toString().trim();
-    if (value.isEmpty || value == 'null' || value == '无') return null;
+    if (value.isEmpty ||
+        value == 'null' ||
+        value == 'unknown' ||
+        value == 'n/a' ||
+        value == '\u65e0' ||
+        value == '\u672a\u77e5') {
+      return null;
+    }
     return value;
   }
 }
@@ -249,16 +286,35 @@ class VisionNetworkException implements Exception {
   String toString() => 'Network error: $message';
 }
 
+/// Thrown when the cloud vision provider rejects the request.
+class VisionAccessDeniedException implements Exception {
+  const VisionAccessDeniedException(this.statusCode, {this.message});
+
+  final int statusCode;
+  final String? message;
+
+  @override
+  String toString() => message == null || message!.isEmpty
+      ? 'Cloud recognition access denied (HTTP $statusCode)'
+      : 'Cloud recognition access denied (HTTP $statusCode): $message';
+}
+
 /// Thrown when the model returns no items.
 class EmptyResultException implements Exception {
   @override
   String toString() => 'No items recognized';
 }
 
-class GlmVisionService {
+class QwenVisionService {
   static final _dio = Dio();
 
-  static Future<Map<String, dynamic>?> _callApi(String imagePath, String prompt) async {
+  static String get labelPromptForTesting => _buildPrompt(ScanMode.label);
+  static String get receiptPromptForTesting => _buildPrompt(ScanMode.receipt);
+
+  static Future<Map<String, dynamic>?> _callApi(
+    String imagePath,
+    String prompt,
+  ) async {
     if (!ApiConfig.isConfigured) throw ApiNotConfiguredException();
 
     try {
@@ -267,15 +323,15 @@ class GlmVisionService {
       final base64Image = base64Encode(bytes);
 
       final response = await _dio.post(
-        ApiConfig.glmBaseUrl,
+        ApiConfig.qwenBaseUrl,
         options: Options(
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ${ApiConfig.glmApiKey}',
+            'Authorization': 'Bearer ${ApiConfig.qwenApiKey}',
           },
         ),
         data: {
-          'model': ApiConfig.glmModel,
+          'model': ApiConfig.qwenModel,
           'messages': [
             {
               'role': 'user',
@@ -303,8 +359,57 @@ class GlmVisionService {
 
       return _extractJsonObject(content);
     } on DioException catch (e) {
-      throw VisionNetworkException(e.message ?? 'Connection failed');
+      final statusCode = e.response?.statusCode;
+      if (statusCode == 401 || statusCode == 403) {
+        throw VisionAccessDeniedException(
+          statusCode!,
+          message: _extractErrorMessage(e.response?.data),
+        );
+      }
+      throw VisionNetworkException(_describeNetworkFailure(e));
     }
+  }
+
+  static String _describeNetworkFailure(DioException error) {
+    final statusCode = error.response?.statusCode;
+    if (statusCode != null) {
+      return 'Cloud recognition request failed (HTTP $statusCode)';
+    }
+
+    switch (error.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+        return 'Connection timed out';
+      case DioExceptionType.connectionError:
+        return 'Unable to reach the cloud recognition service';
+      case DioExceptionType.cancel:
+        return 'Cloud recognition request was cancelled';
+      case DioExceptionType.badCertificate:
+        return 'Cloud recognition certificate validation failed';
+      case DioExceptionType.unknown:
+      case DioExceptionType.badResponse:
+        return error.message ?? 'Connection failed';
+    }
+  }
+
+  static String? _extractErrorMessage(dynamic data) {
+    if (data is Map<String, dynamic>) {
+      final directMessage = data['message'];
+      if (directMessage is String && directMessage.trim().isNotEmpty) {
+        return directMessage.trim();
+      }
+
+      final error = data['error'];
+      if (error is Map<String, dynamic>) {
+        final nestedMessage = error['message'];
+        if (nestedMessage is String && nestedMessage.trim().isNotEmpty) {
+          return nestedMessage.trim();
+        }
+      }
+    }
+
+    return null;
   }
 
   static Future<RecognizedItem?> recognize(String imagePath) async {
@@ -468,7 +573,8 @@ class GlmVisionService {
     required ScanMode mode,
     List<String>? fallbackNames,
   }) async {
-    final names = fallbackNames ??
+    final names =
+        fallbackNames ??
         items
             .where((item) => item.cropBox == null && item.name != null)
             .map((item) => item.name!)
@@ -478,7 +584,8 @@ class GlmVisionService {
     final json = await _callApi(imagePath, _buildCropPrompt(mode, names));
     if (json == null) return items;
 
-    final cropItems = (json['items'] as List?)
+    final cropItems =
+        (json['items'] as List?)
             ?.whereType<Map<String, dynamic>>()
             .map(RecognizedItem.fromJson)
             .where((item) => item.name != null && item.cropBox != null)
@@ -493,7 +600,9 @@ class GlmVisionService {
           item
         else
           (() {
-            final index = remaining.indexWhere((candidate) => candidate.name == item.name);
+            final index = remaining.indexWhere(
+              (candidate) => candidate.name == item.name,
+            );
             if (index == -1) return item;
             final match = remaining.removeAt(index);
             return item.copyWith(cropBox: match.cropBox);
@@ -613,16 +722,21 @@ class GlmVisionService {
       case ScanMode.order:
         return '';
       case ScanMode.receipt:
-        return '这是一张购物小票/收据，请识别其中所有商品，返回JSON格式：'
-            '{"items":[{"name":"商品名称","brand":null,"category":null,"quantity":数量,"unit":null,"price":单价},...]}'
-            '只提取商品信息，忽略小计/总计/税费/优惠/会员卡号等非商品内容。数量如果不确定就设为1。';
+        return 'This is a shopping receipt. Recognize every purchased product and return JSON only in this format:'
+            '{"items":[{"name":"product name","brand":"brand or null","category":"category key or null","quantity":1,"unit":"unit or null","price":0.0}]}'
+            'Infer category from each product name whenever possible. Food, drinks, medicine, and supplements must not use a null category because they require mandatory production and expiry dates in the next stage.'
+            'category must be one of these keys, otherwise null: ${CategoryGroup.allKeys.join(', ')}.'
+            'unit must be one of these values, otherwise null: ${AppConstants.defaultUnits.join(', ')}.'
+            'Ignore subtotal, total, tax, discounts, membership numbers, timestamps, and all other non-product lines. Use quantity 1 when uncertain.';
       case ScanMode.label:
-        return '请识别图片中的产品标签信息，只返回JSON，不要返回解释文字。格式：'
-            '{"produceDate":"YYYY-MM-DD或null","expireDate":"YYYY-MM-DD或null","origin":"产地或null","notes":"配料表或其他重要信息或null"}'
-            '重点识别生产日期、保质期/过期日期、产地/来源。'
-            '如果只有保质期（如12个月）而有生产日期，请计算出过期日期。'
-            '日期必须使用 YYYY-MM-DD 格式。'
-            '无法确定的字段填 null。';
+        return 'Recognize the product label information in the image. Return JSON only with no explanation. Format:'
+            '{"produceDate":"YYYY-MM-DD or null","expireDate":"YYYY-MM-DD or null","shelfLifeText":"raw shelf-life text or null","ingredientsRawText":"raw ingredients text or null","allergensRawText":"raw allergens text or null","origin":"origin or null","notes":"other important notes or null"}'
+            'Focus on production date, shelf life or expiry date, ingredients, allergens, and origin.'
+            'If the label has a production date plus shelf-life text such as 12 months, keep shelfLifeText and calculate expireDate.'
+            'If the label also shows an explicitly printed expiry date, use that explicit expiry date in expireDate instead of the derived one.'
+            'Only fill allergensRawText when allergens are explicitly stated on the label; otherwise return null.'
+            'Dates must use YYYY-MM-DD format.'
+            'Use null for anything uncertain.';
     }
   }
 }

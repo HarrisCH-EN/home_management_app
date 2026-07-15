@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -5,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
-import 'package:home_management_app/core/services/glm_vision_service.dart';
+import 'package:home_management_app/core/services/qwen_vision_service.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
@@ -349,58 +350,37 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
       );
     }
 
-    return GestureDetector(
-      onTap: () => _handleManualCrop(index),
-      child: Tooltip(
-        message: item.needsManualCrop
-            ? s.batchReviewNeedsCrop
-            : s.batchReviewEditCrop,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(10),
-                border: item.needsManualCrop
-                    ? Border.all(
-                        color: AppColors.tertiary.withValues(alpha: 0.7),
-                        width: 1.5,
-                      )
-                    : null,
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: content,
-            ),
-            Positioned(
-              right: -4,
-              bottom: -4,
-              child: Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: item.needsManualCrop
-                      ? AppColors.tertiary
-                      : AppColors.primary,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.surface, width: 1.5),
-                ),
-                child: Icon(
-                  item.needsManualCrop ? Icons.crop : Icons.edit,
-                  size: 10,
-                  color: AppColors.onPrimary,
-                ),
-              ),
-            ),
-          ],
-        ),
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(10),
       ),
+      clipBehavior: Clip.antiAlias,
+      child: content,
     );
   }
 
   Future<void> _handleManualCrop(int index) async {
     final s = S(ref.read(l10nProvider));
+
+    // image_cropper native plugin SIGSEGVs on Android 16 (API 36).
+    // Disable cropping on affected versions.
+    if (Platform.isAndroid) {
+      final version = Platform.operatingSystemVersion;
+      final apiLevel = int.tryParse(
+        RegExp(r'API (\d+)').firstMatch(version)?.group(1) ?? '',
+      );
+      if (apiLevel != null && apiLevel >= 36) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(s.batchReviewCropFailed)),
+        );
+        return;
+      }
+    }
+
     final item = _items[index];
     final sourcePath = item.originalImagePath ?? widget.imagePath;
     final newPath = await ref
@@ -726,7 +706,11 @@ class _BatchReviewScreenState extends ConsumerState<BatchReviewScreen> {
               ),
             ),
             if (_isLoading)
-              const Expanded(child: Center(child: CircularProgressIndicator()))
+              Expanded(
+                child: _LoadingPhraseCarousel(
+                  phrases: s.batchReviewLoadingPhrases,
+                ),
+              )
             else if (_items.isEmpty)
               Expanded(
                 child: Center(
@@ -1170,6 +1154,89 @@ class _EditableItem {
       needsCategoryReview: r.category == null,
       needsUnitReview: false,
       needsManualCrop: needsManualCrop,
+    );
+  }
+}
+
+class _LoadingPhraseCarousel extends StatefulWidget {
+  const _LoadingPhraseCarousel({required this.phrases});
+
+  final List<String> phrases;
+
+  @override
+  State<_LoadingPhraseCarousel> createState() => _LoadingPhraseCarouselState();
+}
+
+class _LoadingPhraseCarouselState extends State<_LoadingPhraseCarousel> {
+  int _index = 0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.phrases.isNotEmpty) {
+      _scheduleNext();
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _scheduleNext() {
+    _timer = Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      setState(() {
+        _index = (_index + 1) % widget.phrases.length;
+      });
+      _scheduleNext();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.phrases.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const SizedBox(
+            width: 48,
+            height: 48,
+            child: CircularProgressIndicator(strokeWidth: 3),
+          ),
+          const SizedBox(height: 28),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 500),
+            child: Text(
+              widget.phrases[_index],
+              key: ValueKey<int>(_index),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: AppTextStyles.bodyFont,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
+                height: 1.5,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Phase 1/2 · Cloud Recognition',
+            style: TextStyle(
+              fontFamily: AppTextStyles.bodyFont,
+              fontSize: 12,
+              color: AppColors.onSurfaceVariant.withValues(alpha: 0.6),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

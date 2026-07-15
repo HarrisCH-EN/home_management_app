@@ -122,6 +122,9 @@ class S {
   String get addItemPhoto => isZh ? '拍照或导入图片' : 'Capture or Import Image';
   String get addItemPhotoHint =>
       isZh ? '支持实物、订单截图、小票与相册图片' : 'Supports object photos, order screenshots, receipts, and gallery images';
+  String get addItemPhotoFailed =>
+      isZh ? '拍照或选取图片失败，请检查相机权限' : 'Failed to capture or select photo. Please check camera permission.';
+  String get originLabel => isZh ? '产地' : 'Origin';
   String get batchSaveAndContinue => isZh ? '保存并继续导入' : 'Save & Continue';
   String get batchSaveAndViewInventory => isZh ? '保存并查看库存' : 'Save & View Inventory';
   String get addItemName => isZh ? '物品名称' : 'Item Name';
@@ -171,6 +174,27 @@ class S {
   String get detailImagePreviewHint => isZh ? '点击查看大图' : 'Tap to view larger';
   String get detailImagePreviewClose => isZh ? '关闭' : 'Close';
   String get batchReviewLoading => isZh ? 'AI 识别中...' : 'AI is recognizing...';
+  List<String> get batchReviewLoadingPhrases => isZh
+      ? [
+          '🤔 思考中...',
+          '🧠 推理中...',
+          '🔍 识别中...',
+          '📊 分析中...',
+          '📷 解读照片中...',
+          '✨ 召唤视觉大模型...',
+          '🎯 提取物品信息...',
+          '💡 正在理解画面...',
+        ]
+      : [
+          '🤔 Thinking...',
+          '🧠 Reasoning...',
+          '🔍 Recognizing...',
+          '📊 Analyzing...',
+          '📷 Interpreting photo...',
+          '✨ Summoning vision AI...',
+          '🎯 Extracting items...',
+          '💡 Making sense of it...',
+        ];
   String batchReviewTitle(int count) =>
       isZh ? '识别结果（$count 件物品）' : 'Recognition Results ($count items)';
   String get batchReviewEmpty => isZh ? '未识别到物品' : 'No items recognized';
@@ -196,6 +220,7 @@ class S {
   String get batchReviewEditCrop => isZh ? '编辑裁切' : 'Edit crop';
   String get batchReviewNeedsCrop => isZh ? '待裁切' : 'Needs crop';
   String get batchReviewCropTitle => isZh ? '调整商品图' : 'Adjust product image';
+  String get batchReviewCropFailed => isZh ? '裁剪失败，请重试' : 'Crop failed, please retry';
   String get statsRecommendationAction => isZh ? '应用建议' : 'Apply Recommendation';
 
   // Units

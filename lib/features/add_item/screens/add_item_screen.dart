@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_management_app/core/constants/app_constants.dart';
 import 'package:home_management_app/core/l10n/l10n_provider.dart';
-import 'package:home_management_app/core/services/glm_vision_service.dart';
+import 'package:home_management_app/core/services/qwen_vision_service.dart';
 import 'package:home_management_app/core/theme/colors.dart';
 import 'package:home_management_app/core/theme/typography.dart';
 import 'package:home_management_app/data/models/item.dart';
@@ -137,22 +137,36 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
         );
     if (choice == null) return;
 
-    final picked = await ref
-        .read(addItemImagePickerServiceProvider)
-        .pickImage(
-          source: choice.source,
-          maxWidth: choice.mode == ScanMode.order ? null : 800,
-        );
+    final XFile? picked;
+    try {
+      // Skip maxWidth for camera photos — native resize can SIGSEGV on Android 16.
+      final maxWidth = choice.source == ImageSource.camera
+          ? null
+          : (choice.mode == ScanMode.order ? null : 800.0);
+      picked = await ref
+          .read(addItemImagePickerServiceProvider)
+          .pickImage(source: choice.source, maxWidth: maxWidth);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(s.addItemPhotoFailed),
+          backgroundColor: AppColors.tertiary,
+        ),
+      );
+      return;
+    }
     if (picked == null) return;
 
+    final imagePath = picked.path;
     setState(() {
-      _pickedImagePath = picked.path;
+      _pickedImagePath = imagePath;
     });
 
     if (!mounted) return;
     context.push(
       '/batch-review',
-      extra: {'imagePath': picked.path, 'scanMode': choice.mode.index},
+      extra: {'imagePath': imagePath, 'scanMode': choice.mode.index},
     );
   }
 
@@ -220,7 +234,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
 
         final parts = <String>[];
         if (labelInfo.origin != null) {
-          parts.add('${s.isZh ? '??' : 'Origin'}: ${labelInfo.origin}');
+          parts.add('${s.originLabel}: ${labelInfo.origin}');
         }
         if (labelInfo.notes != null) {
           parts.add(labelInfo.notes!);
